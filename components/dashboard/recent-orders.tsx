@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight, CircleCheckIcon, LoaderIcon } from "lucide-react";
+import {
+  IconArrowUpRight,
+  IconCircleCheck,
+  IconLoader,
+} from "@tabler/icons-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -16,7 +20,7 @@ const orders = [
     id: "ORD001",
     name: "Maria Santos",
     product: "Strawberry Dream",
-    status: "In progress",
+    status: "In process",
     amount: "$250.00",
   },
   {
@@ -37,7 +41,7 @@ const orders = [
     id: "ORD004",
     name: "Mark Lim",
     product: "Berry Celebration",
-    status: "In progress",
+    status: "In process",
     amount: "$145.00",
   },
   {
@@ -65,7 +69,7 @@ export function RecentOrders() {
           className="inline-flex items-center gap-1 text-sm font-medium"
         >
           View all
-          <ArrowUpRight className="size-4" />
+          <IconArrowUpRight className="size-4" />
         </Link>
       </div>
 
@@ -97,9 +101,9 @@ export function RecentOrders() {
                     className="px-1.5 text-muted-foreground"
                   >
                     {order.status === "Done" ? (
-                      <CircleCheckIcon className="fill-green-500 dark:fill-green-400" />
+                      <IconCircleCheck className="fill-green-500 dark:fill-green-400" />
                     ) : (
-                      <LoaderIcon />
+                      <IconLoader />
                     )}
                     {order.status}
                   </Badge>

@@ -11,12 +11,12 @@ import {
 } from "../ui/sidebar";
 import Link from "next/link";
 import {
-  CakeSlice,
-  ClipboardList,
-  LayoutDashboard,
-  Package,
-  Users,
-} from "lucide-react";
+  IconCake,
+  IconClipboardList,
+  IconLayoutDashboard,
+  IconPackage,
+  IconUsers,
+} from "@tabler/icons-react";
 import { NavMain } from "./nav-main";
 import { NavSecondary } from "./nav-secondary";
 import { NavUser } from "./nav-user";
@@ -31,27 +31,27 @@ const data = {
     {
       title: "Overview",
       url: "/admin",
-      icon: LayoutDashboard,
+      icon: IconLayoutDashboard,
     },
     {
       title: "Orders",
       url: "/admin/orders",
-      icon: ClipboardList,
+      icon: IconClipboardList,
     },
     {
       title: "Products",
       url: "/admin/products",
-      icon: CakeSlice,
+      icon: IconCake,
     },
     {
       title: "Customers",
       url: "/admin/customers",
-      icon: Users,
+      icon: IconUsers,
     },
     {
       title: "Inventory",
       url: "/admin/inventory",
-      icon: Package,
+      icon: IconPackage,
     },
   ],
 };
@@ -66,7 +66,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               render={<Link href="/admin" />}
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <CakeSlice className="size-5!" />
+              <IconCake className="size-5!" />
               <span className="text-lg font-semibold">Sweet & Co.</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

@@ -17,12 +17,12 @@ import {
   useSidebar,
 } from "../ui/sidebar";
 import {
-  Bell,
-  CreditCard,
-  EllipsisVertical,
-  LogOut,
-  UserRound,
-} from "lucide-react";
+  IconBell,
+  IconCreditCard,
+  IconDotsVertical,
+  IconLogout,
+  IconUserCode,
+} from "@tabler/icons-react";
 
 export function NavUser({
   user,
@@ -56,7 +56,7 @@ export function NavUser({
                 {user.email}
               </span>
             </div>
-            <EllipsisVertical className="ml-auto size-4" />
+            <IconDotsVertical className="ml-auto size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
@@ -83,21 +83,21 @@ export function NavUser({
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem>
-                <UserRound />
+                <IconUserCode />
                 Account
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <CreditCard />
+                <IconCreditCard />
                 Billing
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <Bell />
+                <IconBell />
                 Notifications
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem>
-              <LogOut />
+              <IconLogout />
               Log out
             </DropdownMenuItem>
           </DropdownMenuContent>

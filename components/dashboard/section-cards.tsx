@@ -1,4 +1,7 @@
-import { AlertTriangle, TrendingUp } from "lucide-react";
+import {
+  IconAlertTriangle,
+  IconTrendingUp,
+} from "@tabler/icons-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -14,7 +17,7 @@ const stats = [
     title: "Monthly sales",
     value: "$12,450.00",
     change: "+12.5%",
-    icon: TrendingUp,
+    icon: IconTrendingUp,
     footer: "Trending up this month",
     sub: "Compared to last month",
   },
@@ -22,7 +25,7 @@ const stats = [
     title: "Orders",
     value: "342",
     change: "+8.2%",
-    icon: TrendingUp,
+    icon: IconTrendingUp,
     footer: "18 pending orders",
     sub: "6 ready for pickup",
   },
@@ -30,7 +33,7 @@ const stats = [
     title: "New customers",
     value: "58",
     change: "+3.1%",
-    icon: TrendingUp,
+    icon: IconTrendingUp,
     footer: "Growing this month",
     sub: "21 returning customers",
   },
@@ -38,7 +41,7 @@ const stats = [
     title: "Low stock",
     value: "5",
     change: "Alert",
-    icon: AlertTriangle,
+    icon:   IconAlertTriangle,
     footer: "Butter, flour and 3 more",
     sub: "Restock soon",
   },

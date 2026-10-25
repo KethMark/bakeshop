@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { IconArrowUpRight } from "@tabler/icons-react";
 
 import {
   Table,
@@ -33,7 +33,7 @@ export function TopProducts() {
           className="inline-flex items-center gap-1 text-sm font-medium"
         >
           See Catalog
-          <ArrowUpRight className="size-4" />
+          <IconArrowUpRight className="size-4" />
         </Link>
       </div>
 
