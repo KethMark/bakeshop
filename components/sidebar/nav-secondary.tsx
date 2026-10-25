@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { ArrowUpRight } from "lucide-react";
+import { IconArrowUpRight } from "@tabler/icons-react";
 import {
   SidebarGroup,
   SidebarMenu,
@@ -26,7 +26,7 @@ export function NavSecondary() {
               <DialogTrigger
                 render={<SidebarMenuButton/>}
               >
-                <ArrowUpRight />
+                <IconArrowUpRight />
                 <span>Ask Sugar</span>
               </DialogTrigger>
               <DialogContent className="sm:max-w-sm">

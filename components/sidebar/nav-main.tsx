@@ -1,6 +1,6 @@
 "use client"
 
-import { LucideIcon } from "lucide-react";
+import { type Icon } from "@tabler/icons-react"
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -17,7 +17,7 @@ export function NavMain({
   items: {
     title: string;
     url: string;
-    icon?: LucideIcon;
+    icon?: Icon;
   }[];
 }) {
   const pathname = usePathname();
@@ -26,7 +26,6 @@ export function NavMain({
       <SidebarGroupLabel>Workspace</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
-          const Icon = item.icon;
           const isActive =
             pathname === item.url || pathname.startsWith(item.url + "/admin");
             
@@ -35,9 +34,9 @@ export function NavMain({
               <SidebarMenuButton
                 render={<Link href={item.url} />}
                 isActive={isActive}
-                className=" px-4"
+                className="px-4"
               >
-                {Icon && <Icon />}
+                {item.icon && <item.icon/>}
                 <span>{item.title}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
