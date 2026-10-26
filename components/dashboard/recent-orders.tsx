@@ -65,7 +65,7 @@ export function RecentOrders() {
         </div>
 
         <Link
-          href="/orders"
+          href="/admin/orders"
           className="inline-flex items-center gap-1 text-sm font-medium"
         >
           View all

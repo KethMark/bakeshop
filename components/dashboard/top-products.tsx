@@ -29,7 +29,7 @@ export function TopProducts() {
         </div>
 
         <Link
-          href="/products"
+          href="/admin/products"
           className="inline-flex items-center gap-1 text-sm font-medium"
         >
           See Catalog
