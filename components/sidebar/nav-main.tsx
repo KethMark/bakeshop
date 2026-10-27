@@ -28,15 +28,15 @@ export function NavMain({
         {items.map((item) => {
           const isActive =
             pathname === item.url || pathname.startsWith(item.url + "/admin");
-            
+
           return (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
                 render={<Link href={item.url} />}
                 isActive={isActive}
-                className="px-4"
+                className="px-4 [&>svg]:size-5"
               >
-                {item.icon && <item.icon/>}
+                {item.icon && <item.icon stroke={1.5} />}
                 <span>{item.title}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>

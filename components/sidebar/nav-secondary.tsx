@@ -1,13 +1,3 @@
-"use client";
-
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { IconArrowUpRight } from "@tabler/icons-react";
 import {
   SidebarGroup,
@@ -15,6 +5,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "../ui/sidebar";
+import Link from "next/link";
 
 export function NavSecondary() {
   return (
@@ -22,22 +13,13 @@ export function NavSecondary() {
       <SidebarGroup>
         <SidebarMenu>
           <SidebarMenuItem>
-            <Dialog>
-              <DialogTrigger
-                render={<SidebarMenuButton/>}
+              <SidebarMenuButton
+                render={<Link href="/sugar"/>}
+                className="[&>svg]:size-5"
               >
-                <IconArrowUpRight />
-                <span>Ask Sugar</span>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-sm">
-                <DialogHeader>
-                  <DialogTitle>Ask Sugar</DialogTitle>
-                  <DialogDescription>
-                    Get help with your bakery workspace.
-                  </DialogDescription>
-                </DialogHeader>
-              </DialogContent>
-            </Dialog>
+                <IconArrowUpRight  stroke={1.5}/>
+                Ask Sugar
+              </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroup>

@@ -11,11 +11,12 @@ import {
 } from "../ui/sidebar";
 import Link from "next/link";
 import {
-  IconCake,
   IconClipboardList,
   IconLayoutDashboard,
   IconPackage,
   IconUsers,
+  IconBox,
+  IconBowlChopsticks
 } from "@tabler/icons-react";
 import { NavMain } from "./nav-main";
 import { NavSecondary } from "./nav-secondary";
@@ -41,7 +42,7 @@ const data = {
     {
       title: "Products",
       url: "/admin/products",
-      icon: IconCake,
+      icon: IconBox,
     },
     {
       title: "Customers",
@@ -66,7 +67,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               render={<Link href="/admin" />}
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <IconCake className="size-5!" />
+              <IconBowlChopsticks className="size-6!" stroke={1.5} />
               <span className="text-lg font-semibold">Sweet & Co.</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
