@@ -43,6 +43,10 @@ const formSchema = z.object({
     .string()
     .min(1, "Please enter the number sold")
     .regex(/^\d+$/, "Sold must be a whole number, 0 or more"),
+  stock: z
+    .string()
+    .min(1, "Please enter the stock quantity")
+    .regex(/^\d+$/, "Stock must be a whole number, 0 or more"),
   image: z.instanceof(File, { message: "Please upload an image" }),
 });
 
@@ -57,6 +61,7 @@ export function AddProduct() {
       category: "",
       price: "",
       sold: "",
+      stock: "",
       image: undefined as File | undefined,
     },
     validators: {
@@ -67,6 +72,7 @@ export function AddProduct() {
         ...value,
         price: Number(value.price),
         sold: Number(value.sold),
+        stock: Number(value.stock),
       };
       console.log(product);
       form.reset();
@@ -229,6 +235,34 @@ export function AddProduct() {
                 }}
               </form.Field>
             </div>
+
+            <form.Field name="stock">
+              {(field) => {
+                const isInvalid =
+                  field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid} className="gap-1">
+                    <FieldLabel htmlFor={field.name} className="gap-1">
+                      Stock Quantity <span className="text-destructive">*</span>
+                    </FieldLabel>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      placeholder="0"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      inputMode="numeric"
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      aria-invalid={isInvalid}
+                      className="rounded-md"
+                    />
+                    {isInvalid && (
+                      <FieldError errors={field.state.meta.errors} />
+                    )}
+                  </Field>
+                );
+              }}
+            </form.Field>
 
             <form.Field name="image">
               {(field) => {

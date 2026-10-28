@@ -1,8 +1,18 @@
+
 export default function Page() {
   return (
-    <main className="flex flex-1 flex-col gap-4 p-4">
-      <h1 className="text-2xl font-semibold">Customers</h1>
-      <p>Manage customer information and relationships.</p>
-    </main>
+    <div className="flex flex-col gap-6 p-4 lg:p-6">
+      <div>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">
+          Relationships workspace
+        </p>
+        <h1 className="font-serif text-4xl">Customers</h1>
+        <p className="text-xs text-muted-foreground">
+          Understand regulars and create sweeter experiences.
+        </p>
+      </div>
+
+     
+    </div>
   );
 }
