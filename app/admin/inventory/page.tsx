@@ -1,8 +1,21 @@
+import { InventoryCards } from "@/components/Inventory/inventory-card";
+
 export default function Page() {
   return (
-    <main className="flex flex-1 flex-col gap-4 p-4">
-      <h1 className="text-2xl font-semibold">Inventory</h1>
-      <p>Track bakery stock and ingredients.</p>
-    </main>
+    <div className="flex flex-col gap-6 p-4 lg:p-6">
+      <div>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">
+          OPERATIONS WORKSPACE
+        </p>
+        <h1 className="font-serif text-4xl">Inventory</h1>
+        <p className="text-xs text-muted-foreground">
+          Know what is ready, low, and needed for tomorrow.
+        </p>
+      </div>
+
+      <div className="@container/main">
+        <InventoryCards />
+      </div>
+    </div>
   );
 }

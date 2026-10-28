@@ -1,8 +1,16 @@
+"use client";
+
 import Image from "next/image";
-import { IconDots } from "@tabler/icons-react";
+import { IconDots, IconTrash } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function ProductCards({
   products,
@@ -37,9 +45,28 @@ export function ProductCards({
                 {product.category}
               </p>
             </div>
-            <Button variant="ghost" size="icon" aria-label="More options">
-              <IconDots />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="More options"
+                  >
+                    <IconDots />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => console.log("delete", product.name)} 
+                >
+                  <IconTrash stroke={1.5} />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           <div className="flex items-center justify-between border-t pt-4">
