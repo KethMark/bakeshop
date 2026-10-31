@@ -1,4 +1,4 @@
-import { InventoryCards } from "@/components/Inventory/inventory-card";
+import { InventoryCards } from "@/components/inventory/inventory-card";
 
 export default function Page() {
   return (

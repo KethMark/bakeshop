@@ -4,15 +4,12 @@ import {
   createColumnHelper,
 } from "@tanstack/react-table";
 import {
-  useSortable,
 } from "@dnd-kit/sortable";
 import {
   IconCircleCheck,
-  IconGripVertical,
   IconLoader,
 } from "@tabler/icons-react";
 
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -23,9 +20,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { DataTableColumnHeader } from "./data-table-header";
-import { type DataTableFeatures } from "./data-table-features"
+import { DataTableColumnHeader } from "../data-table/data-table-header";
+import { type DataTableFeatures } from "../data-table/data-table-features"
 import { Order } from "./schema";
+import { DragHandle } from "../data-table/data-table-drag-handle";
+import { multiSelectFilter } from "../data-table/data-table-filters";
 
 const columnHelper = createColumnHelper<
   DataTableFeatures,
@@ -44,24 +43,7 @@ const products = [
   { label: "Berry Celebration", value: "Berry Celebration" },
 ];
 
-function DragHandle({ id }: { id: number }) {
-  const { attributes, listeners } = useSortable({ id });
-
-  return (
-    <Button
-      {...attributes}
-      {...listeners}
-      variant="ghost"
-      size="icon"
-      className="size-7 text-muted-foreground hover:bg-transparent"
-    >
-      <IconGripVertical className="size-3 text-muted-foreground" />
-      <span className="sr-only">Drag to reorder</span>
-    </Button>
-  );
-}
-
-export const columns = columnHelper.columns([
+export const orderColumns = columnHelper.columns([
   columnHelper.display({
     id: "drag",
     header: () => null,
@@ -88,13 +70,7 @@ export const columns = columnHelper.columns([
       />
     ),
     cell: ({ row }) => <div>{row.original.product}</div>,
-    filterFn: (row, id, value) => {
-      if (!Array.isArray(value) || value.length === 0) {
-        return true;
-      }
-
-      return value.includes(row.getValue(id));
-    },
+    filterFn: multiSelectFilter
   }),
 
   columnHelper.accessor("amount", {
@@ -167,12 +143,6 @@ export const columns = columnHelper.columns([
       );
     },
 
-    filterFn: (row, id, value) => {
-      if (!Array.isArray(value) || value.length === 0) {
-        return true;
-      }
-
-      return value.includes(row.getValue(id));
-    },
+    filterFn: multiSelectFilter
   }),
 ]);

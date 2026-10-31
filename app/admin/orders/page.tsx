@@ -1,5 +1,6 @@
-import { DataTable } from "@/components/orders/data-table";
-import { TableData } from "@/lib/data";
+import { DataTable } from "@/components/data-table/data-table";
+import { orderColumns } from "@/components/orders/columns";
+import { orderData } from "@/lib/data";
 
 export default function Page() {
   return (
@@ -14,7 +15,7 @@ export default function Page() {
         </p>
       </div>
 
-      <DataTable data={TableData} />
+      <DataTable data={orderData} columns={orderColumns} />
     </div>
   );
 }
