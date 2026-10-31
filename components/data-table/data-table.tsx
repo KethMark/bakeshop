@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import {
+  ColumnDef,
   FlexRender,
   useTable,
   type ColumnFiltersState,
@@ -52,18 +53,17 @@ import {
   type DragEndEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
-import { features, type DataTableFeatures  } from "./data-table-features";
-import { Order } from "./schema";
-import { columns } from "./columns";
+import { features, type DataTableFeatures } from "./data-table-features";
 
-function DraggableRow({
+function DraggableRow<TData extends { id: UniqueIdentifier }>({
   row,
 }: {
-  row: Row<DataTableFeatures, Order>;
+  row: Row<DataTableFeatures, TData>;
 }) {
   const { transform, transition, setNodeRef, isDragging } = useSortable({
     id: row.original.id,
   });
+
   return (
     <TableRow
       data-state={row.getIsSelected() && "selected"}
@@ -84,10 +84,12 @@ function DraggableRow({
   );
 }
 
-export function DataTable({
+export function DataTable<TData extends { id: number }>({
   data: initialData,
+  columns,
 }: {
-  data: Order[];
+  data: TData[];
+  columns: ColumnDef<DataTableFeatures, TData>[];
 }) {
   const [data, setData] = React.useState(() => initialData);
   const [rowSelection, setRowSelection] = React.useState({});
@@ -124,9 +126,9 @@ export function DataTable({
     },
     meta: {
       updateData: (rowId, columnId, value) =>
-        setData((oldData) =>
-          oldData.map((row) =>
-            row.id === rowId ? { ...row, [columnId]: value } : row,
+        setData((old) =>
+          old.map((row) =>
+            row.id === rowId ? ({ ...row, [columnId]: value } as TData) : row,
           ),
         ),
     },

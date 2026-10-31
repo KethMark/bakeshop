@@ -1,3 +1,6 @@
+import { customerColumns } from "@/components/customers/columns";
+import { DataTable } from "@/components/data-table/data-table";
+import { customerData } from "@/lib/data";
 
 export default function Page() {
   return (
@@ -12,7 +15,7 @@ export default function Page() {
         </p>
       </div>
 
-     
+     <DataTable data={customerData} columns={customerColumns} />
     </div>
   );
 }
