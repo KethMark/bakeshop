@@ -109,7 +109,7 @@ export const customerData: Customer[] = [
     orders: 3,
     totalSpent: "$310.00",
     createdAt: "2026-02-21T11:00:00Z",
-    address: "8 Sampaguita Lane, Barangay Banilad, Cebu City",
+    address: "8 Sampaguita Lane, Barangay Banilad, Cebu City philippines",
   },
   {
     id: 4,
