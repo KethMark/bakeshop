@@ -57,7 +57,7 @@ export const customerColumns = columnHelper.columns([
   columnHelper.accessor("address", {
     header: "Address",
     cell: ({ row }) => (
-      <div className="max-w-64 truncate" title={row.original.address}>
+      <div className="max-w-80 truncate" title={row.original.address}>
         {row.original.address}
       </div>
     ),
