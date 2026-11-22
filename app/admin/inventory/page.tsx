@@ -1,4 +1,5 @@
 import { InventoryCards } from "@/components/inventory/inventory-card";
+import { products } from "@/lib/products";
 
 export default function Page() {
   return (
@@ -14,7 +15,7 @@ export default function Page() {
       </div>
 
       <div className="@container/main">
-        <InventoryCards />
+        <InventoryCards products={products}/>
       </div>
     </div>
   );

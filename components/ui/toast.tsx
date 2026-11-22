@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button"
 import { XIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const toast = ToastPrimitive.createToastManager()
+const drawerToast = ToastPrimitive.createToastManager()
+
+type ToastPosition = "bottom-right" | "top-center"
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />
@@ -17,12 +20,21 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
-function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+function ToastViewport({
+  className,
+  position = "bottom-right",
+  ...props
+}: ToastPrimitive.Viewport.Props & {
+  position?: ToastPosition
+}) {
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed z-100 outline-none",
+        position === "top-center"
+          ? "inset-x-4 top-[max(1rem,env(safe-area-inset-top))] mx-auto w-auto max-w-sm"
+          : "inset-x-4 bottom-4 mx-auto w-auto max-w-sm sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
       {...props}
@@ -43,7 +55,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
         "data-limited:opacity-0 data-starting-style:[transform:translateY(150%)]",
         "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]",
         "data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
-        "data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
+        "data-ending-style:data-[swipe-direction=left]:transform-[translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
         "data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
         "data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
         "data-expanded:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
@@ -74,7 +86,7 @@ function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
-      className={cn("text-sm font-medium", className)}
+      className={cn("text-xs font-medium", className)}
       {...props}
     />
   )
@@ -87,7 +99,7 @@ function ToastDescription({
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-xs text-muted-foreground", className)}
       {...props}
     />
   )
@@ -179,22 +191,66 @@ function ToastIcon({ type }: { type: string | undefined }) {
   )
 }
 
-function ToastList() {
+function ToastList({
+  position = "bottom-right",
+}: {
+  position?: ToastPosition
+}) {
   const { toasts } = ToastPrimitive.useToastManager()
+  const isTop = position === "top-center"
 
-  return toasts.map((toastItem) => (
-    <Toast key={toastItem.id} toast={toastItem}>
-      <ToastContent>
+  return toasts.map((toastItem) => {
+    const content = (
+      <ToastContent
+        className={isTop ? "data-behind:opacity-100" : undefined}
+      >
         <ToastIcon type={toastItem.type} />
+
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <ToastTitle />
           <ToastDescription />
         </div>
-        <ToastAction />
+
+        {toastItem.actionProps && <ToastAction />}
         <ToastClose />
       </ToastContent>
-    </Toast>
-  ))
+    )
+
+    if (isTop) {
+      return (
+        <ToastPrimitive.Root
+          key={toastItem.id}
+          toast={toastItem}
+          data-slot="toast"
+          swipeDirection={["up", "left", "right"]}
+          className={cn(
+            "group/toast pointer-events-auto absolute top-0 left-0 w-full",
+            "z-[calc(1000-var(--toast-index))]",
+            "rounded-2xl border bg-popover text-popover-foreground shadow-lg",
+            "outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            "[--gap:0.75rem]",
+            "[--offset-y:calc(var(--toast-offset-y)+var(--toast-index)*var(--gap))]",
+            "transform-[translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--offset-y)+var(--toast-swipe-movement-y)))]",
+            "transition-[transform,opacity] duration-300 ease-out",
+            "data-starting-style:opacity-0",
+            "data-starting-style:transform-[translateY(-100%)]",
+            "data-ending-style:opacity-0",
+            "data-ending-style:transform-[translateY(-100%)]",
+            "data-limited:pointer-events-none data-limited:opacity-0",
+            "motion-reduce:transition-none"
+          )}
+        >
+          {content}
+        </ToastPrimitive.Root>
+      )
+    }
+
+    return (
+      <Toast key={toastItem.id} toast={toastItem}>
+        {content}
+      </Toast>
+    )
+  })
 }
 
 function Toaster({
@@ -203,14 +259,25 @@ function Toaster({
   ...props
 }: ToastPrimitive.Provider.Props) {
   return (
-    <ToastProvider toastManager={toastManager} {...props}>
-      {children}
-      <ToastPortal>
-        <ToastViewport>
-          <ToastList />
-        </ToastViewport>
-      </ToastPortal>
-    </ToastProvider>
+    <>
+      <ToastProvider toastManager={toastManager} {...props}>
+        {children}
+
+        <ToastPortal>
+          <ToastViewport>
+            <ToastList />
+          </ToastViewport>
+        </ToastPortal>
+      </ToastProvider>
+
+      <ToastProvider toastManager={drawerToast} {...props}>
+        <ToastPortal>
+          <ToastViewport position="top-center">
+            <ToastList position="top-center" />
+          </ToastViewport>
+        </ToastPortal>
+      </ToastProvider>
+    </>
   )
 }
 
@@ -230,5 +297,6 @@ export {
   ToastViewport,
   createToastManager,
   toast,
+  drawerToast,
   useToastManager,
 }
