@@ -5,6 +5,7 @@ import * as z from "zod";
 import { IconPlus } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -28,7 +29,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { IconArrowRight } from "@tabler/icons-react";
 import React from "react";
+import { Textarea } from "../ui/textarea";
 
 const categories = ["Cakes", "Cupcakes", "Tarts", "Seasonal"];
 
@@ -48,10 +51,31 @@ const formSchema = z.object({
     .min(1, "Please enter the stock quantity")
     .regex(/^\d+$/, "Stock must be a whole number, 0 or more"),
   image: z.instanceof(File, { message: "Please upload an image" }),
+  description: z
+    .string()
+    .min(1, "Please enter a product description")
+    .max(500, "Description must not exceed 500 characters"),
+});
+
+const overviewSchema = formSchema.pick({
+  name: true,
+  category: true,
+  image: true,
+});
+
+const inventorySchema = formSchema.pick({
+  stock: true,
+  price: true,
+  sold: true,
+});
+
+const descriptionSchema = formSchema.pick({
+  description: true,
 });
 
 export function AddProduct() {
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const [activeTab, setActiveTab] = React.useState("overview");
   const clearImage = () => {
     if (fileRef.current) fileRef.current.value = "";
   };
@@ -63,6 +87,7 @@ export function AddProduct() {
       sold: "",
       stock: "",
       image: undefined as File | undefined,
+      description: "",
     },
     validators: {
       onSubmit: formSchema,
@@ -74,9 +99,12 @@ export function AddProduct() {
         sold: Number(value.sold),
         stock: Number(value.stock),
       };
+
       console.log(product);
+
       form.reset();
       clearImage();
+      setActiveTab("overview");
     },
   });
 
@@ -98,224 +126,352 @@ export function AddProduct() {
           </DialogDescription>
         </DialogHeader>
 
-        <form
-          id="add-product-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit();
-          }}
-        >
-          <FieldGroup>
-            <form.Field name="name">
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid} className="gap-1">
-                    <FieldLabel htmlFor={field.name} className="gap-1">
-                      Name <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      placeholder="Strawberry Dream"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                      className="rounded-md text-sm"
-                    />
-                    {isInvalid && (
-                      <FieldError errors={field.state.meta.errors} />
-                    )}
-                  </Field>
-                );
-              }}
-            </form.Field>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <form.Subscribe selector={(state) => state.values}>
+            {(values) => {
+              const isOverviewValid = overviewSchema.safeParse(values).success;
+              const isInventoryValid =
+                inventorySchema.safeParse(values).success;
 
-            <form.Field name="category">
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid} className="gap-1">
-                    <FieldLabel htmlFor={field.name} className="gap-1">
-                      Category <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Select
-                      name={field.name}
-                      value={field.state.value}
-                      onValueChange={(value) => {
-                        if (value !== null) {
-                          field.handleChange(value);
-                        }
+              return (
+                <TabsList className="mb-4 flex justify-start rounded-md">
+                  <TabsTrigger value="overview">Overview</TabsTrigger>
+
+                  <TabsTrigger value="inventory" disabled={!isOverviewValid}>
+                    Inventory
+                  </TabsTrigger>
+
+                  <TabsTrigger
+                    value="description"
+                    disabled={!isOverviewValid || !isInventoryValid}
+                  >
+                    Description
+                  </TabsTrigger>
+                </TabsList>
+              );
+            }}
+          </form.Subscribe>
+          <form
+            id="add-product-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              form.handleSubmit();
+            }}
+          >
+            <TabsContent value="overview" className="rounded-md">
+              <FieldGroup>
+                <form.Field name="name">
+                  {(field) => {
+                    const isInvalid =
+                      field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid} className="gap-1">
+                        <FieldLabel htmlFor={field.name} className="gap-1">
+                          Name <span className="text-destructive">*</span>
+                        </FieldLabel>
+                        <Input
+                          id={field.name}
+                          name={field.name}
+                          placeholder="Strawberry Dream"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                          className="rounded-md text-sm"
+                        />
+                        {isInvalid && (
+                          <FieldError errors={field.state.meta.errors} />
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+
+                <form.Field name="category">
+                  {(field) => {
+                    const isInvalid =
+                      field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid} className="gap-1">
+                        <FieldLabel htmlFor={field.name} className="gap-1">
+                          Category <span className="text-destructive">*</span>
+                        </FieldLabel>
+                        <Select
+                          name={field.name}
+                          value={field.state.value}
+                          onValueChange={(value) => {
+                            if (value !== null) {
+                              field.handleChange(value);
+                            }
+                          }}
+                        >
+                          <SelectTrigger
+                            id={field.name}
+                            className="rounded-md"
+                            aria-invalid={isInvalid}
+                          >
+                            <SelectValue placeholder="Select a category" />
+                          </SelectTrigger>
+                          <SelectContent
+                            alignItemWithTrigger={false}
+                            side="bottom"
+                            sideOffset={4}
+                            className="w-(--anchor-width)"
+                          >
+                            {categories.map((category) => (
+                              <SelectItem key={category} value={category}>
+                                {category}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {isInvalid && (
+                          <FieldError errors={field.state.meta.errors} />
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+                <form.Field name="image">
+                  {(field) => {
+                    const isInvalid =
+                      field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field className="w-full gap-1">
+                        <FieldLabel htmlFor={field.name} className="gap-1">
+                          Upload File{" "}
+                          <span className="text-destructive">*</span>
+                        </FieldLabel>
+                        <Input
+                          id={field.name}
+                          name={field.name}
+                          type="file"
+                          ref={fileRef}
+                          accept="image/*"
+                          onChange={(e) =>
+                            field.handleChange(e.target.files?.[0])
+                          }
+                          className="rounded-md text-muted-foreground file:border-input file:text-foreground p-0 pr-3 italic file:mr-3 file:h-full file:border-0 file:border-r file:border-solid file:bg-transparent file:px-3 file:text-sm file:font-medium file:not-italic"
+                        />
+                        {isInvalid ? (
+                          <FieldError errors={field.state.meta.errors} />
+                        ) : (
+                          <p className="text-muted-foreground text-xs">
+                            Choose a file to upload.
+                          </p>
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </FieldGroup>
+            </TabsContent>
+
+            <TabsContent value="inventory" className="rounded-md">
+              <FieldGroup>
+                <form.Field name="stock">
+                  {(field) => {
+                    const isInvalid =
+                      field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid} className="gap-1">
+                        <FieldLabel htmlFor={field.name} className="gap-1">
+                          Stock Quantity{" "}
+                          <span className="text-destructive">*</span>
+                        </FieldLabel>
+                        <Input
+                          id={field.name}
+                          name={field.name}
+                          placeholder="4"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          inputMode="numeric"
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                          className="rounded-md"
+                        />
+                        {isInvalid && (
+                          <FieldError errors={field.state.meta.errors} />
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+                <form.Field name="price">
+                  {(field) => {
+                    const isInvalid =
+                      field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid} className="gap-1">
+                        <FieldLabel htmlFor={field.name} className="gap-1">
+                          Price <span className="text-destructive">*</span>
+                        </FieldLabel>
+                        <Input
+                          id={field.name}
+                          name={field.name}
+                          placeholder="48.00"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          aria-invalid={isInvalid}
+                          className="rounded-md"
+                        />
+                        {isInvalid && (
+                          <FieldError errors={field.state.meta.errors} />
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+
+                <form.Field name="sold">
+                  {(field) => {
+                    const isInvalid =
+                      field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid} className="gap-1">
+                        <FieldLabel htmlFor={field.name} className="gap-1">
+                          Sold <span className="text-destructive">*</span>
+                        </FieldLabel>
+                        <Input
+                          id={field.name}
+                          name={field.name}
+                          value={field.state.value}
+                          placeholder="8"
+                          onBlur={field.handleBlur}
+                          inputMode="numeric"
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          className="rounded-md"
+                          aria-invalid={isInvalid}
+                        />
+                        {isInvalid && (
+                          <FieldError errors={field.state.meta.errors} />
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </FieldGroup>
+            </TabsContent>
+            <TabsContent value="description" className="rounded-md">
+              <FieldGroup>
+                <form.Field name="description">
+                  {(field) => {
+                    const isInvalid =
+                      field.state.meta.isTouched && !field.state.meta.isValid;
+
+                    const characterCount = field.state.value.length;
+                    const maxLength = 500;
+
+                    return (
+                      <Field data-invalid={isInvalid} className="gap-1">
+                        <FieldLabel htmlFor={field.name} className="gap-1">
+                          Description{" "}
+                          <span className="text-destructive">*</span>
+                        </FieldLabel>
+
+                        <Textarea
+                          id={field.name}
+                          name={field.name}
+                          placeholder="Describe your product..."
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          maxLength={maxLength}
+                          aria-invalid={isInvalid}
+                          className="min-h-56 resize-none rounded-md text-sm"
+                        />
+
+                        <div className="flex items-center justify-between">
+                          {isInvalid ? (
+                            <FieldError errors={field.state.meta.errors} />
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              Describe your product in detail.
+                            </span>
+                          )}
+
+                          <span className="text-xs text-muted-foreground">
+                            {characterCount}/{maxLength}
+                          </span>
+                        </div>
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </FieldGroup>
+            </TabsContent>
+          </form>
+        </Tabs>
+        <form.Subscribe selector={(state) => state.values}>
+          {(values) => {
+            const isOverviewValid = overviewSchema.safeParse(values).success;
+            const isInventoryValid = inventorySchema.safeParse(values).success;
+            const isDescriptionValid =
+              descriptionSchema.safeParse(values).success;
+
+            const isFormValid =
+              isOverviewValid && isInventoryValid && isDescriptionValid;
+
+            return (
+              <DialogFooter>
+                <Field orientation="horizontal">
+                  {activeTab !== "overview" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setActiveTab(
+                          activeTab === "description"
+                            ? "inventory"
+                            : "overview",
+                        );
                       }}
-                    >
-                      <SelectTrigger
-                        id={field.name}
-                        className="rounded-md"
-                        aria-invalid={isInvalid}
-                      >
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                      <SelectContent
-                        alignItemWithTrigger={false}
-                        side="bottom"
-                        sideOffset={4}
-                        className="w-(--anchor-width)"
-                      >
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {category}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {isInvalid && (
-                      <FieldError errors={field.state.meta.errors} />
-                    )}
-                  </Field>
-                );
-              }}
-            </form.Field>
-
-            <div className="grid grid-cols-2 gap-4">
-              <form.Field name="price">
-                {(field) => {
-                  const isInvalid =
-                    field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid} className="gap-1">
-                      <FieldLabel htmlFor={field.name} className="gap-1">
-                        Price <span className="text-destructive">*</span>
-                      </FieldLabel>
-                      <Input
-                        id={field.name}
-                        name={field.name}
-                        placeholder="48.00"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                        className="rounded-md"
-                      />
-                      {isInvalid && (
-                        <FieldError errors={field.state.meta.errors} />
-                      )}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-
-              <form.Field name="sold">
-                {(field) => {
-                  const isInvalid =
-                    field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid} className="gap-1">
-                      <FieldLabel htmlFor={field.name} className="gap-1">
-                        Sold <span className="text-destructive">*</span>
-                      </FieldLabel>
-                      <Input
-                        id={field.name}
-                        name={field.name}
-                        value={field.state.value}
-                        placeholder="0"
-                        onBlur={field.handleBlur}
-                        inputMode="numeric"
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        className="rounded-md"
-                        aria-invalid={isInvalid}
-                      />
-                      {isInvalid && (
-                        <FieldError errors={field.state.meta.errors} />
-                      )}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            </div>
-
-            <form.Field name="stock">
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid} className="gap-1">
-                    <FieldLabel htmlFor={field.name} className="gap-1">
-                      Stock Quantity <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      placeholder="0"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      inputMode="numeric"
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
                       className="rounded-md"
-                    />
-                    {isInvalid && (
-                      <FieldError errors={field.state.meta.errors} />
-                    )}
-                  </Field>
-                );
-              }}
-            </form.Field>
+                    >
+                      Back
+                    </Button>
+                  )}
 
-            <form.Field name="image">
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field className="w-full gap-1">
-                    <FieldLabel htmlFor={field.name} className="gap-1">
-                      Upload File <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      type="file"
-                      ref={fileRef}
-                      accept="image/*"
-                      onChange={(e) => field.handleChange(e.target.files?.[0])}
-                      className="rounded-md text-muted-foreground file:border-input file:text-foreground p-0 pr-3 italic file:mr-3 file:h-full file:border-0 file:border-r file:border-solid file:bg-transparent file:px-3 file:text-sm file:font-medium file:not-italic"
-                    />
-                    <p className="text-muted-foreground text-xs">
-                      choose a file to upload.
-                    </p>
-                    {isInvalid && (
-                      <FieldError errors={field.state.meta.errors} />
-                    )}
-                  </Field>
-                );
-              }}
-            </form.Field>
-          </FieldGroup>
-        </form>
-        <DialogFooter>
-          <Field orientation="horizontal">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                form.reset();
-                clearImage();
-              }}
-              className="rounded-md"
-            >
-              Reset
-            </Button>
-            <Button
-              type="submit"
-              form="add-product-form"
-              className="text-sm rounded-md"
-            >
-              Submit
-            </Button>
-          </Field>
-        </DialogFooter>
+                  {activeTab === "overview" && (
+                    <Button
+                      type="button"
+                      disabled={!isOverviewValid}
+                      onClick={() => setActiveTab("inventory")}
+                      className="rounded-md"
+                    >
+                      Next
+                      <IconArrowRight stroke={1.5}/>
+                    </Button>
+                  )}
+
+                  {activeTab === "inventory" && (
+                    <Button
+                      type="button"
+                      disabled={!isInventoryValid}
+                      onClick={() => setActiveTab("description")}
+                      className="rounded-md"
+                    >
+                      Next
+                      <IconArrowRight stroke={1.5}/>
+                    </Button>
+                  )}
+
+                  {activeTab === "description" && (
+                    <Button
+                      type="submit"
+                      form="add-product-form"
+                      disabled={!isFormValid}
+                      className="rounded-md text-sm"
+                    >
+                      Submit
+                    </Button>
+                  )}
+                </Field>
+              </DialogFooter>
+            );
+          }}
+        </form.Subscribe>
       </DialogContent>
     </Dialog>
   );

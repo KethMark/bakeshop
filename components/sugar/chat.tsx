@@ -6,10 +6,11 @@ import {
   IconPaperclip,
   IconPlus,
   IconArrowLeft,
+  IconDownload,
+  IconX,
 } from "@tabler/icons-react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { IconX } from "@tabler/icons-react";
 import { getMessageText } from "@/lib/ai";
 import {
   DropdownMenu,
@@ -31,12 +32,16 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Message, MessageContent } from "../ui/message";
 import { motion, useReducedMotion } from "motion/react";
 import { Bubble, BubbleContent } from "../ui/bubble";
-import {
-  Trace,
-} from "@/components/ui/trace";
+import { Trace } from "@/components/ui/trace";
 import { Markdown } from "./markdown";
 import React from "react";
 import type { UIDataTypes, UIMessage } from "ai";
@@ -60,53 +65,164 @@ const initialMessages = chat.get(0);
 const transport = chat.transport({ delayMs: 20 });
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
 
+type PreviewImage = { url: string; filename: string };
+type SelectedImage = PreviewImage & { file: File };
+
+const ChatMessageRow = React.memo(function ChatMessageRow({
+  message,
+  streaming,
+  shouldReduceMotion,
+  openPreview,
+}: {
+  message: ChatMessage;
+  streaming: boolean;
+  shouldReduceMotion: boolean | null;
+  openPreview: (image: PreviewImage) => void;
+}) {
+  if (message.role === "user") {
+    const images = message.parts.filter(
+      (part): part is Extract<ChatMessage["parts"][number], { type: "file" }> =>
+        part.type === "file" && part.mediaType.startsWith("image/"),
+    );
+    const textParts = message.parts.filter((part) => part.type === "text");
+    const hasText = textParts.some((part) => part.text.trim().length > 0);
+
+    return (
+      <MotionMessageScrollerItem
+        messageId={message.id}
+        scrollAnchor
+        initial={shouldReduceMotion ? false : "initial"}
+        animate="animate"
+      >
+        <Message align="end">
+          <MessageContent className="flex flex-col items-end gap-2">
+            {images.length > 0 && (
+              <div className="flex flex-wrap justify-end gap-2">
+                {images.map((part, index) => (
+                  <Button
+                    key={index}
+                    type="button"
+                    onClick={() => {
+                      openPreview({
+                        url: part.url,
+                        filename: part.filename ?? "attached-image",
+                      });
+                    }}
+                    className="relative h-48 w-64 shrink-0 overflow-hidden rounded-xl border bg-muted cursor-zoom-in"
+                  >
+                    <Image
+                      src={part.url}
+                      alt={part.filename ?? "Uploaded image"}
+                      fill
+                      unoptimized
+                      sizes="256px"
+                      className="object-cover transition-transform duration-200 hover:scale-105"
+                    />
+                  </Button>
+                ))}
+              </div>
+            )}
+            {hasText && (
+              <Bubble align="end" variant="muted" className="rounded-xl">
+                <BubbleContent>
+                  {textParts.map((part, index) => (
+                    <span key={index}>{part.text}</span>
+                  ))}
+                </BubbleContent>
+              </Bubble>
+            )}
+          </MessageContent>
+        </Message>
+      </MotionMessageScrollerItem>
+    );
+  }
+
+  const steps = message.parts.filter(
+    (part) => part.type === "reasoning" || part.type === "tool-runCommand",
+  );
+  const reply = getMessageText(message);
+
+  return (
+    <MessageScrollerItem messageId={message.id}>
+      <Message>
+        <MessageContent className="gap-3">
+          {steps.length > 0 && (
+            <Trace>
+              {steps.map((part, index) => (
+                <StepRow key={index} part={part} streaming={streaming} />
+              ))}
+            </Trace>
+          )}
+          {reply && <Markdown>{reply}</Markdown>}
+        </MessageContent>
+      </Message>
+    </MessageScrollerItem>
+  );
+});
+
 export function SugarChat() {
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status } = useChat<ChatMessage>({
     messages: initialMessages,
     transport,
   });
 
-  const [selectedImages, setSelectedImages] = React.useState<File[]>([]);
+  const [selectedImages, setSelectedImages] = React.useState<SelectedImage[]>(
+    [],
+  );
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [previewImage, setPreviewImage] = React.useState<PreviewImage | null>(
+    null,
+  );
+  const [isPreviewOpen, setIsPreviewOpen] = React.useState(false);
+  const objectUrls = React.useRef(new Set<string>());
+
+  // Retain a removed/sent attachment while its preview is still closing.
+  React.useEffect(() => {
+    const activeUrls = new Set(selectedImages.map((image) => image.url));
+    if (previewImage) activeUrls.add(previewImage.url);
+
+    for (const url of objectUrls.current) {
+      if (!activeUrls.has(url)) {
+        URL.revokeObjectURL(url);
+        objectUrls.current.delete(url);
+      }
+    }
+  }, [selectedImages, previewImage]);
+
+  React.useEffect(() => {
+    const urls = objectUrls.current;
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+    };
+  }, []);
+
+  const openPreview = React.useCallback((image: PreviewImage) => {
+    setPreviewImage(image);
+    setIsPreviewOpen(true);
+  }, []);
 
   function handleImageSelect(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
+    const images = Array.from(event.currentTarget.files ?? [])
+      .filter((file) => file.type.startsWith("image/"))
+      .map((file) => {
+        const url = URL.createObjectURL(file);
+        objectUrls.current.add(url);
+        return { file, url, filename: file.name };
+      });
 
-    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
-
-    setSelectedImages((prev) => [...prev, ...imageFiles]);
-
-    event.target.value = "";
+    if (images.length)
+      setSelectedImages((previous) => [...previous, ...images]);
+    event.currentTarget.value = "";
   }
 
-  function ImagePreview({ file }: { file: File }) {
-    const [preview, setPreview] = React.useState("");
-
-    React.useEffect(() => {
-      const url = URL.createObjectURL(file);
-      setPreview(url);
-
-      return () => URL.revokeObjectURL(url);
-    }, [file]);
-
-    if (!preview) return null;
-
-    return (
-      <Image
-        src={preview}
-        alt={file.name}
-        fill
-        unoptimized
-        className="object-cover"
-      />
+  function removeImage(url: string) {
+    setSelectedImages((previous) =>
+      previous.filter((image) => image.url !== url),
     );
   }
 
-  function removeImage(index: number) {
-    setSelectedImages((prev) => prev.filter((_, i) => i !== index));
-  }
-
-  const nextMessage = chat.next(messages);
+  const nextMessage = React.useMemo(() => chat.next(messages), [messages]);
   const formRef = React.useRef<HTMLFormElement>(null);
   const isBusy = status === "submitted" || status === "streaming";
   const [draft, setDraft] = React.useState<string | null>(null);
@@ -122,15 +238,12 @@ export function SugarChat() {
 
     if (!canSend) return;
 
-    const dataTransfer = new DataTransfer();
-
-    selectedImages.forEach((file) => {
-      dataTransfer.items.add(file);
-    });
-
     if (draft === null && nextMessage && selectedImages.length === 0) {
       void sendMessage(nextMessage);
     } else {
+      const dataTransfer = new DataTransfer();
+      selectedImages.forEach(({ file }) => dataTransfer.items.add(file));
+
       void sendMessage({
         text: text.trim(),
         files: dataTransfer.files,
@@ -139,14 +252,36 @@ export function SugarChat() {
 
     setDraft(null);
     setSelectedImages([]);
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
   }
 
+  const handleDownloadImage = async () => {
+    if (!previewImage) return;
+
+    try {
+      const response = await fetch(previewImage.url);
+
+      if (!response.ok) {
+        throw new Error("Failed to download image");
+      }
+
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = previewImage.filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      URL.revokeObjectURL(objectUrl);
+    } catch (error) {
+      console.error("Image download failed:", error);
+    }
+  };
+
   return (
-    <MessageScrollerProvider>
+    <MessageScrollerProvider autoScroll>
       <div className="relative flex w-full h-dvh flex-col  [[data-slot=preview]:has(&)]:bg-background [[data-slot=preview]:has(&)>div]:p-0!">
         <Button
           variant="outline"
@@ -171,107 +306,15 @@ export function SugarChat() {
                     aria-busy={isBusy}
                     className="mx-auto w-full max-w-175 gap-6 px-8 py-0"
                   >
-                    {messages.map((message) => {
-                      if (message.role === "user") {
-                        return (
-                          <MotionMessageScrollerItem
-                            key={message.id}
-                            messageId={message.id}
-                            scrollAnchor
-                            initial={shouldReduceMotion ? false : "initial"}
-                            animate="animate"
-                          >
-                            <Message align="end">
-                              <MessageContent className="flex flex-col items-end gap-2">
-                                {message.parts.some(
-                                  (part) =>
-                                    part.type === "file" &&
-                                    part.mediaType?.startsWith("image/"),
-                                ) && (
-                                  <div className="flex flex-wrap justify-end gap-2">
-                                    {message.parts.map((part, index) => {
-                                      if (
-                                        part.type === "file" &&
-                                        part.mediaType?.startsWith("image/")
-                                      ) {
-                                        return (
-                                          <div
-                                            key={index}
-                                            className="relative aspect-video w-64 overflow-hidden rounded-xl border bg-muted"
-                                          >
-                                            <Image
-                                              src={part.url}
-                                              alt={
-                                                part.filename ??
-                                                "Uploaded image"
-                                              }
-                                              fill
-                                              unoptimized
-                                              className="object-cover"
-                                            />
-                                          </div>
-                                        );
-                                      }
-                                      return null;
-                                    })}
-                                  </div>
-                                )}
-                                {message.parts.some(
-                                  (part) =>
-                                    part.type === "text" && part.text.trim(),
-                                ) && (
-                                  <Bubble
-                                    align="end"
-                                    variant="muted"
-                                    className="rounded-xl"
-                                  >
-                                    <BubbleContent>
-                                      {message.parts.map((part, index) =>
-                                        part.type === "text" ? (
-                                          <span key={index}>{part.text}</span>
-                                        ) : null,
-                                      )}
-                                    </BubbleContent>
-                                  </Bubble>
-                                )}
-                              </MessageContent>
-                            </Message>
-                          </MotionMessageScrollerItem>
-                        );
-                      }
-
-                      const streaming = isBusy && message === messages.at(-1);
-                      const steps = message.parts.filter(
-                        (part) =>
-                          part.type === "reasoning" ||
-                          part.type === "tool-runCommand",
-                      );
-                      const reply = getMessageText(message);
-
-                      return (
-                        <MessageScrollerItem
-                          key={message.id}
-                          messageId={message.id}
-                        >
-                          <Message>
-                            <MessageContent className="gap-3">
-                              {steps.length > 0 && (
-                                <Trace>
-                                  {steps.map((part, index) => (
-                                    <StepRow
-                                      key={index}
-                                      part={part}
-                                      streaming={streaming}
-                                    />
-                                  ))}
-                                </Trace>
-                              )}
-                              {reply && <Markdown>{reply}</Markdown>}
-                            </MessageContent>
-                          </Message>
-                        </MessageScrollerItem>
-                      );
-                    })}
+                    {messages.map((message, index) => (
+                      <ChatMessageRow
+                        key={message.id}
+                        message={message}
+                        streaming={isBusy && index === messages.length - 1}
+                        shouldReduceMotion={shouldReduceMotion}
+                        openPreview={openPreview}
+                      />
+                    ))}
                   </MessageScrollerContent>
                 </MessageScrollerViewport>
                 <MessageScrollerButton />
@@ -294,19 +337,35 @@ export function SugarChat() {
                 {selectedImages.length > 0 && (
                   <InputGroupAddon align="block-start" className="w-full">
                     <div className="flex w-full flex-wrap gap-2 px-2 pt-2">
-                      {selectedImages.map((file, index) => (
+                      {selectedImages.map((image) => (
                         <div
-                          key={`${file.name}-${index}`}
+                          key={image.url}
                           className="group relative size-20 shrink-0 overflow-hidden rounded-md border bg-muted"
                         >
-                          <ImagePreview file={file} />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => openPreview(image)}
+                            className="relative size-full cursor-zoom-in rounded-none p-0"
+                            aria-label={`Preview ${image.filename}`}
+                          >
+                            <Image
+                              src={image.url}
+                              alt={image.filename}
+                              fill
+                              unoptimized
+                              sizes="80px"
+                              className="object-cover"
+                            />
+                          </Button>
+
                           <Button
                             type="button"
                             size="icon-xs"
                             variant="secondary"
-                            onClick={() => removeImage(index)}
+                            onClick={() => removeImage(image.url)}
                             className="absolute right-1 top-1 size-5 rounded-full opacity-0 transition-opacity group-hover:opacity-100"
-                            aria-label={`Remove ${file.name}`}
+                            aria-label={`Remove ${image.filename}`}
                           >
                             <IconX className="size-3" stroke={1.5} />
                           </Button>
@@ -394,6 +453,50 @@ export function SugarChat() {
                 <div className="hidden w-24 sm:block" />
               </div>
             </form>
+            <Dialog
+              open={isPreviewOpen}
+              onOpenChange={setIsPreviewOpen}
+              onOpenChangeComplete={(open) => {
+                if (!open) setPreviewImage(null);
+              }}
+            >
+              <DialogContent className="w-[calc(100vw-3rem)] max-h-[calc(100dvh-1rem)] max-w-5xl gap-3 overflow-y-auto border-none bg-background/95 p-3 shadow-xl sm:gap-6 sm:p-4 [&_button]:cursor-pointer">
+                <DialogDescription className="sr-only">
+                  Preview and download your attached image.
+                </DialogDescription>
+
+                {previewImage && (
+                  <>
+                    <div className="relative flex max-h-[75dvh] min-h-0 w-full items-center justify-center overflow-hidden rounded-lg bg-muted/30">
+                      <Image
+                        src={previewImage.url}
+                        alt={previewImage.filename}
+                        width={1600}
+                        height={1200}
+                        unoptimized
+                        className="max-h-[75dvh] w-auto max-w-full object-contain"
+                      />
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={handleDownloadImage}
+                      className="absolute right-3.5 top-12 z-50 size-8"
+                      aria-label="Download image"
+                      title="Download image"
+                    >
+                      <IconDownload className="size-4" stroke={1.5} />
+                    </Button>
+                  </>
+                )}
+
+                <DialogFooter className="truncate text-center sm:justify-center text-xs">
+                  {previewImage?.filename ?? "Image Preview"}
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
       </div>

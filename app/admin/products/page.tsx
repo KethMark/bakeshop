@@ -1,23 +1,7 @@
 import { AddProduct } from "@/components/products/add-product";
 import { ProductCards } from "@/components/products/card-product";
+import { products } from "@/lib/products";
 
-const products = [
-  { name: "Strawberry Dream", category: "Cakes", price: "$48.00", sold: 24 },
-  { name: "Chocolate Ganache", category: "Cakes", price: "$52.00", sold: 18 },
-  {
-    name: "Vanilla Bean Cupcake",
-    category: "Cupcakes",
-    price: "$4.50",
-    sold: 64,
-  },
-  {
-    name: "Berry Celebration",
-    category: "Seasonal",
-    price: "$68.00",
-    sold: 12,
-  },
-  { name: "Lemon Meringue Tart", category: "Tarts", price: "$36.00", sold: 9 },
-];
 
 export default function Page() {
   return (
