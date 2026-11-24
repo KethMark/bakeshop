@@ -12,6 +12,7 @@ app.use(cors({
 
 app.use("/api/v1/products", productRouter);
 
+
 app.listen(port, "127.0.0.1", () => {
   console.log(`Bakeshop API running at http://127.0.0.1:${port}`);
 });

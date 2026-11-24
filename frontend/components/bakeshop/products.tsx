@@ -20,10 +20,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { peso, products } from "@/lib/products";
+import { peso } from "@/lib/products";
 import { ProductDetailsDrawer } from "./products-details";
 import { IconMaximize, IconShoppingBagPlus } from "@tabler/icons-react";
 import type { ProductDetails } from "./products-details";
+import { useProducts } from "@/hooks/use-products";
 
 export const categories = [
   { value: "cakes", label: "Cakes" },
@@ -38,6 +39,7 @@ type MainProps = {
 };
 
 export function Product({ onAddToCart, onBuyNow }: MainProps) {
+  const { data: products } = useProducts();
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const [preview, setPreview] = useState<{
@@ -56,7 +58,7 @@ export function Product({ onAddToCart, onBuyNow }: MainProps) {
           ))}
         </TabsList>
 
-        {categories.map((category) => {
+        {products && categories.map((category) => {
           const categoryProducts = products.filter(
             (product) => product.category === category.label,
           );

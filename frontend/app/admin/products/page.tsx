@@ -1,9 +1,11 @@
+"use client"
+
 import { AddProduct } from "@/components/products/add-product";
 import { ProductCards } from "@/components/products/card-product";
-import { products } from "@/lib/products";
-
+import { useProducts } from "@/hooks/use-products";
 
 export default function Page() {
+  const { data: products } = useProducts();
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
       <div className="flex items-center justify-between gap-4">
@@ -18,7 +20,7 @@ export default function Page() {
         </div>
         <AddProduct />
       </div>
-      <ProductCards products={products} />
+      {products && <ProductCards products={products}/>}
     </div>
   );
 }

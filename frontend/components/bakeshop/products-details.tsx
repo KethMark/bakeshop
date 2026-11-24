@@ -14,10 +14,9 @@ import {
 } from "@/components/ui/drawer";
 import React from "react";
 import { IconShoppingBagPlus  } from "@tabler/icons-react";
+import { Product } from "@/lib/products";
 
-import type { products } from "@/lib/products";
-
-export type ProductDetails = (typeof products)[number];
+export type ProductDetails = Product;
 
 type ProductDetailsDrawerProps = {
   product: ProductDetails;

@@ -1,7 +1,10 @@
+"use client"
+
 import { InventoryCards } from "@/components/inventory/inventory-card";
-import { products } from "@/lib/products";
+import { useProducts } from "@/hooks/use-products";
 
 export default function Page() {
+  const { data: products } = useProducts();
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
       <div>
@@ -15,7 +18,7 @@ export default function Page() {
       </div>
 
       <div className="@container/main">
-        <InventoryCards products={products}/>
+        {products && <InventoryCards products={products} />}
       </div>
     </div>
   );
