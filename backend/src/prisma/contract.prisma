@@ -1,0 +1,130 @@
+// use prisma-8
+
+enum AccountRole {
+  USER
+  ADMIN
+}
+
+enum LoginProvider {
+  GOOGLE
+  APPLE
+}
+
+enum Category {
+  Cakes
+  Cupcakes
+  Tarts
+  Seasonal
+}
+
+enum PaymentMethod {
+  gcash
+  cod
+  card
+}
+
+model Account {
+  id          Int         @id @default(autoincrement())
+  displayName String
+  role        AccountRole @default(USER)
+  createdAt   DateTime    @default(now())
+
+  loginIdentities LoginIdentity[]
+  customer        Customer?
+}
+
+model LoginIdentity {
+  id              Int           @id @default(autoincrement())
+  accountId       Int
+  provider        LoginProvider
+  providerSubject String
+
+  account Account @relation(fields: [accountId], references: [id])
+
+  @@unique([provider, providerSubject])
+}
+
+model Customer {
+  id        Int @id @default(autoincrement())
+  accountId Int @unique
+
+  account   Account           @relation(fields: [accountId], references: [id])
+  addresses CustomerAddress[]
+  orders    CustomerOrder[]
+  cartItems CartItem[]
+}
+
+model CustomerAddress {
+  id         Int    @id @default(autoincrement())
+  customerId Int
+  street     String
+  barangay   String
+  city       String
+  province   String
+  phone      String
+
+  customer Customer @relation(fields: [customerId], references: [id])
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  category    Category
+  price       Decimal(precision: 12, scale: 2)
+  sold        Int
+  stock       Int
+  image       String
+  description String
+
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+}
+
+model CartItem {
+  customerId Int
+  productId  Int
+  quantity   Int
+  selected   Boolean
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  product  Product  @relation(fields: [productId], references: [id])
+
+  @@id([customerId, productId])
+}
+
+model CustomerOrder {
+  id            Int           @id @default(autoincrement())
+  customerId    Int
+  orderId       String        @unique
+  status        String
+  paymentMethod PaymentMethod
+  shippingFee   Decimal(precision: 12, scale: 2)
+  createdAt     DateTime      @default(now())
+
+  customer Customer       @relation(fields: [customerId], references: [id])
+  delivery OrderDelivery?
+  items    OrderItem[]
+}
+
+model OrderDelivery {
+  orderId  Int @id
+  street   String
+  barangay String
+  city     String
+  province String
+  phone    String
+
+  order CustomerOrder @relation(fields: [orderId], references: [id])
+}
+
+model OrderItem {
+  orderId   Int
+  productId Int
+  quantity  Int
+  unitPrice Decimal(precision: 12, scale: 2)
+
+  order   CustomerOrder @relation(fields: [orderId], references: [id])
+  product Product       @relation(fields: [productId], references: [id])
+
+  @@id([orderId, productId])
+}
