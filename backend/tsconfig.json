@@ -9,6 +9,7 @@
     // See also https://aka.ms/tsconfig/module
     "module": "preserve",
     "target": "esnext",
+    "typeRoots": ["./node_modules/@types"],
     "types": [
       "node"
     ],
