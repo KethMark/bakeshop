@@ -1,6 +1,6 @@
 import "dotenv/config";
 import express, { type Express } from 'express';
-import { productRouter } from './routers/product.router';
+import { productRouter } from './routers/product.router.js';
 import cors from "cors";
 
 const app: Express = express();
