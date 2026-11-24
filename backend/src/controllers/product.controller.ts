@@ -112,3 +112,26 @@ export async function createProduct(req: Request, res: Response) {
     image: imageUrl,
   });
 }
+
+export async function listProducts(_req: Request, res: Response) {
+  const rows = await db.orm.public.Product
+    .orderBy((product) => product.id.desc())
+    .all();
+
+  const products = await Promise.all(
+    rows.map(async (product) => ({
+      ...product,
+      price: Number(product.price),
+      image: await getSignedUrl(
+        productStorage,
+        new GetObjectCommand({
+          Bucket: productImageBucket,
+          Key: product.image,
+        }),
+        { expiresIn: 3600 },
+      ),
+    })),
+  );
+
+  res.json(products);
+}

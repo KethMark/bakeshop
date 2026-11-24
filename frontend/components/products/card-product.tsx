@@ -66,6 +66,7 @@ export function ProductCards({ products }: { products: Product[] }) {
                           src={product.image}
                           alt={product.name}
                           fill
+                          loading="eager"
                           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
                           className="object-cover"
                         />

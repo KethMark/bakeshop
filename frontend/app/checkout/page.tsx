@@ -1,13 +1,13 @@
 export const instant = false;
 
 import { buttonVariants } from "@/components/ui/button";
-import { products } from "@/lib/products";
 import Link from "next/link";
 import { IconArrowNarrowLeft } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { CheckoutProducts } from "@/components/checkout/checkout-products";
 import { CheckoutOrderSummary } from "@/components/checkout/checkout-order-summary";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
+import { getProducts } from "@/lib/get-products";
 
 type CheckoutPageProps = {
   searchParams: Promise<{ item?: string | string[] }>;
@@ -24,6 +24,7 @@ export default async function CheckoutPage({
 }: CheckoutPageProps) {
   const { item } = await searchParams;
   const entries = Array.isArray(item) ? item : item ? [item] : [];
+  const products = entries.length > 0 ? await getProducts() : [];
 
   const selectedItems = entries.flatMap((entry) => {
     const match = /^(\d+):(\d+)$/.exec(entry);

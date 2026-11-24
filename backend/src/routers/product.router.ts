@@ -1,7 +1,7 @@
 import { Router, type ErrorRequestHandler } from "express";
 import multer from "multer";
 
-import { createProduct } from "../controllers/product.controller.js";
+import { createProduct, listProducts } from "../controllers/product.controller.js";
 
 export const productRouter: Router = Router();
 
@@ -14,6 +14,8 @@ const readProductForm = multer({
     fieldSize: 8 * 1024,
   },
 }).single("image");
+
+productRouter.get("/", listProducts);
 
 productRouter.post(
   "/",
@@ -42,14 +44,18 @@ productRouter.post(
   createProduct,
 );
 
-const handleProductError: ErrorRequestHandler = (error, _req, res, next) => {
+const handleProductError: ErrorRequestHandler = (error, req, res, next) => {
   if (res.headersSent) {
     next(error);
     return;
   }
 
-  console.error("Product creation failed", error);
-  res.status(500).json({ message: "Could not save the product." });
+  const message = req.method === "POST"
+    ? "Could not save the product."
+    : "Could not load products.";
+
+  console.error(message, error);
+  res.status(500).json({ message });
 };
 
 productRouter.use(handleProductError);
