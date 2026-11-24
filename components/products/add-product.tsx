@@ -1,7 +1,6 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
-import * as z from "zod";
 import { IconPlus } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
@@ -32,53 +31,34 @@ import {
 import { IconArrowRight } from "@tabler/icons-react";
 import React from "react";
 import { Textarea } from "../ui/textarea";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
+import type { Product } from "@/lib/products";
+import { toast } from "@/components/ui/toast";
+import {
+  categories,
+  formSchema,
+  overviewSchema,
+  inventorySchema,
+  descriptionSchema,
+  type ProductFormCreate,
+} from "@/lib/product-schema";
+import { productsUrl } from "@/lib/api-urls";
 
-const categories = ["Cakes", "Cupcakes", "Tarts", "Seasonal"];
-
-const formSchema = z.object({
-  name: z.string().min(1, "Please enter a product name"),
-  category: z.string().min(1, "Please select a category"),
-  price: z
-    .string()
-    .min(1, "Please enter a price")
-    .regex(/^\d+(\.\d{1,2})?$/, "Enter a valid price, e.g. 48 or 48.00"),
-  sold: z
-    .string()
-    .min(1, "Please enter the number sold")
-    .regex(/^\d+$/, "Sold must be a whole number, 0 or more"),
-  stock: z
-    .string()
-    .min(1, "Please enter the stock quantity")
-    .regex(/^\d+$/, "Stock must be a whole number, 0 or more"),
-  image: z.instanceof(File, { message: "Please upload an image" }),
-  description: z
-    .string()
-    .min(1, "Please enter a product description")
-    .max(500, "Description must not exceed 500 characters"),
-});
-
-const overviewSchema = formSchema.pick({
-  name: true,
-  category: true,
-  image: true,
-});
-
-const inventorySchema = formSchema.pick({
-  stock: true,
-  price: true,
-  sold: true,
-});
-
-const descriptionSchema = formSchema.pick({
-  description: true,
-});
+type ProductApiError = {
+  message?: string;
+  field?: string;
+  errors?: { field: string; message: string }[];
+};
 
 export function AddProduct() {
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = React.useState("overview");
+  const queryClient = useQueryClient();
   const clearImage = () => {
     if (fileRef.current) fileRef.current.value = "";
   };
+
   const form = useForm({
     defaultValues: {
       name: "",
@@ -92,19 +72,87 @@ export function AddProduct() {
     validators: {
       onSubmit: formSchema,
     },
-    onSubmit: async ({ value }) => {
-      const product = {
-        ...value,
-        price: Number(value.price),
-        sold: Number(value.sold),
-        stock: Number(value.stock),
-      };
+    onSubmit: async ({ value, formApi }) => {
+      if (mutation.isPending || !value.image) return;
 
-      console.log(product);
+      await toast.promise(
+        mutation.mutateAsync({ ...value, image: value.image }),
+        {
+          loading: "Saving product…",
+          success: `${value.name} added successfully.`,
+          error: (error: unknown) => {
+            if (axios.isAxiosError<{ message?: string }>(error)) {
+              return (
+                error.response?.data?.message || "Could not save the product."
+              );
+            }
 
-      form.reset();
+            return "Could not save the product.";
+          },
+        },
+      );
+
+      formApi.reset();
       clearImage();
       setActiveTab("overview");
+    },
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (values: ProductFormCreate): Promise<Product> => {
+      const { data } = await axios.postForm<Product>(productsUrl, values);
+      return data;
+    },
+
+    retry: false,
+
+    onSuccess: async () => {
+      form.reset();
+
+      if (fileRef.current) {
+        fileRef.current.value = "";
+      }
+
+      setActiveTab("overview");
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "products"],
+      });
+    },
+
+    onError: (error) => {
+      const body = axios.isAxiosError<ProductApiError>(error)
+        ? error.response?.data
+        : undefined;
+
+      const issues =
+        body?.errors ??
+        (body?.field && body.message
+          ? [{ field: body.field, message: body.message }]
+          : []);
+
+      const first = issues[0];
+
+      if (first) {
+        const fields = Object.fromEntries(
+          issues.map(({ field, message }) => [field, { message }]),
+        );
+
+        form.setErrorMap({ onSubmit: { fields } });
+
+        if (first.field in overviewSchema.shape) {
+          setActiveTab("overview");
+        } else if (first.field in inventorySchema.shape) {
+          setActiveTab("inventory");
+        } else if (first.field === "description") {
+          setActiveTab("description");
+        }
+      }
+
+      toast.add({
+        type: "error",
+        title: first?.message ?? body?.message ?? error.message,
+      });
     },
   });
 
@@ -247,7 +295,7 @@ export function AddProduct() {
                           name={field.name}
                           type="file"
                           ref={fileRef}
-                          accept="image/*"
+                          accept="image/jpeg,image/png,image/webp"
                           onChange={(e) =>
                             field.handleChange(e.target.files?.[0])
                           }
@@ -441,7 +489,7 @@ export function AddProduct() {
                       className="rounded-md"
                     >
                       Next
-                      <IconArrowRight stroke={1.5}/>
+                      <IconArrowRight stroke={1.5} />
                     </Button>
                   )}
 
@@ -453,7 +501,7 @@ export function AddProduct() {
                       className="rounded-md"
                     >
                       Next
-                      <IconArrowRight stroke={1.5}/>
+                      <IconArrowRight stroke={1.5} />
                     </Button>
                   )}
 
@@ -461,10 +509,11 @@ export function AddProduct() {
                     <Button
                       type="submit"
                       form="add-product-form"
-                      disabled={!isFormValid}
+                      disabled={!isFormValid || mutation.isPending}
+                      aria-busy={mutation.isPending}
                       className="rounded-md text-sm"
                     >
-                      Submit
+                      {mutation.isPending ? "Submiting.." : "Submit"}
                     </Button>
                   )}
                 </Field>

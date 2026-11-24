@@ -1,0 +1,52 @@
+import { z } from "zod";
+
+import { categories } from "./products";
+
+const formSchema = z.object({
+  name: z.string().min(1, "Please enter a product name"),
+  category: z.string().min(1, "Please select a category"),
+  price: z
+    .string()
+    .min(1, "Please enter a price")
+    .regex(/^\d+(\.\d{1,2})?$/, "Enter a valid price, e.g. 48 or 48.00"),
+  sold: z
+    .string()
+    .min(1, "Please enter the number sold")
+    .regex(/^\d+$/, "Sold must be a whole number, 0 or more"),
+  stock: z
+    .string()
+    .min(1, "Please enter the stock quantity")
+    .regex(/^\d+$/, "Stock must be a whole number, 0 or more"),
+  image: z.instanceof(File, { message: "Please upload an image" }),
+  description: z
+    .string()
+    .min(1, "Please enter a product description")
+    .max(500, "Description must not exceed 500 characters"),
+});
+
+type ProductFormCreate = z.infer<typeof formSchema>;
+
+const overviewSchema = formSchema.pick({
+  name: true,
+  category: true,
+  image: true,
+});
+
+const inventorySchema = formSchema.pick({
+  stock: true,
+  price: true,
+  sold: true,
+});
+
+const descriptionSchema = formSchema.pick({
+  description: true,
+});
+
+export {
+  categories,
+  formSchema,
+  overviewSchema,
+  inventorySchema,
+  descriptionSchema,
+  type ProductFormCreate,
+};

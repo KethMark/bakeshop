@@ -2,6 +2,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { SiteHeader } from "@/components/sidebar/site-header";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
+import { AdminQueryProvider } from "./query-provider";
 
 export default function Admin({ children }: { children: React.ReactNode }) {
   return (
@@ -17,7 +18,9 @@ export default function Admin({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         <SidebarInset>
           <SiteHeader />
-          <TooltipProvider>{children}</TooltipProvider>
+          <AdminQueryProvider>
+            <TooltipProvider>{children}</TooltipProvider>
+          </AdminQueryProvider>
         </SidebarInset>
       </SidebarProvider>
     </div>
