@@ -8,30 +8,24 @@ import {
   IconShoppingBag,
   IconTrash,
 } from "@tabler/icons-react";
-
-import { useIsMobile } from "@/hooks/use-mobile";
 import { peso } from "@/lib/products";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import type { ProductDetails } from "./products-details";
 
 import { Checkbox } from "@/components/ui/checkbox";
-
-export type CartItem = {
-  product: ProductDetails;
-  quantity: number;
-  selected: boolean;
-};
+import type { CartItem } from "@/lib/cart";
+import { cn } from "@/lib/utils";
 
 type ProductCartProps = {
   open: boolean;
@@ -55,24 +49,29 @@ export function ProductCart({
   onRemove,
   onCheckout,
 }: ProductCartProps) {
-  const isMobile = useIsMobile();
+  const cartItems = items.map((item) => {
+    const quantity = Math.min(item.quantity, item.product.stock);
 
-  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+    return {
+      ...item,
+      quantity,
+      selected: item.selected && quantity > 0,
+      isSoldOut: item.product.stock <= 0,
+      isReduced: quantity < item.quantity,
+    };
+  });
 
-  const selectedItems = items.filter((item) => item.selected);
+  const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  const selectedItems = cartItems.filter((item) => item.selected);
   const subtotal = selectedItems.reduce(
     (sum, item) => sum + item.product.price * item.quantity,
     0,
   );
 
   return (
-    <Drawer
-      open={open}
-      onOpenChange={onOpenChange}
-      showSwipeHandle={isMobile}
-      swipeDirection={isMobile ? "down" : "right"}
-    >
-      <DrawerTrigger
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetTrigger
         render={
           <Button
             type="button"
@@ -97,15 +96,18 @@ export function ProductCart({
         }
       />
 
-      <DrawerContent className="flex flex-col overflow-hidden">
-        <DrawerHeader className="shrink-0 gap-2 p-5 text-left sm:p-6">
+      <SheetContent
+        side="right"
+        className="gap-0 overflow-hidden data-[side=right]:w-full data-[side=right]:sm:max-w-sm"
+      >
+        <SheetHeader className="shrink-0 gap-2 p-5 text-left sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <IconShoppingBag className="size-6 shrink-0" stroke={1.5} />
 
-              <DrawerTitle className="text-xl font-semibold">
+              <SheetTitle className="text-xl font-semibold">
                 Your cart
-              </DrawerTitle>
+              </SheetTitle>
 
               <Badge variant="secondary" className="shrink-0 rounded-full">
                 {itemCount} {itemCount === 1 ? "item" : "items"}
@@ -113,10 +115,10 @@ export function ProductCart({
             </div>
           </div>
 
-          <DrawerDescription className="text-xs">
+          <SheetDescription className="text-xs">
             A little sweetness, ready to go.
-          </DrawerDescription>
-        </DrawerHeader>
+          </SheetDescription>
+        </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 scrollbar-none [&::-webkit-scrollbar]:hidden">
           {items.length === 0 ? (
@@ -136,101 +138,128 @@ export function ProductCart({
             </div>
           ) : (
             <ul className="divide-y">
-              {items.map(({ product: itemProduct, quantity, selected }) => (
-                <li key={itemProduct.id} className="flex gap-2 py-5 sm:gap-4">
-                  <Checkbox
-                    checked={selected}
-                    onCheckedChange={(checked) =>
-                      onSelectionChange(itemProduct.id, checked === true)
-                    }
-                    aria-label={`Select ${itemProduct.name} for checkout`}
-                    className="shrink-0 self-center"
-                  />
-                  <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-muted sm:size-24">
-                    <Image
-                      src={itemProduct.image}
-                      alt={itemProduct.name}
-                      fill
-                      sizes="96px"
-                      className="object-cover"
-                    />
-                  </div>
+              {cartItems.map(
+                ({
+                  product: itemProduct,
+                  quantity,
+                  selected,
+                  isSoldOut,
+                  isReduced,
+                }) => (
+                  <li key={itemProduct.id} className="flex gap-2 py-5 sm:gap-4">
+                    <div className="flex shrink-0 items-center gap-2 self-start sm:gap-4">
+                      <Checkbox
+                        checked={selected}
+                        disabled={isSoldOut}
+                        onCheckedChange={(checked) =>
+                          onSelectionChange(itemProduct.id, checked === true)
+                        }
+                        aria-label={`Select ${itemProduct.name} for checkout`}
+                        className="shrink-0"
+                      />
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold wrap-break-word sm:text-base">
-                          {itemProduct.name}
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {peso.format(itemProduct.price)} each
-                        </p>
+                      <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-muted sm:size-24">
+                        <Image
+                          src={itemProduct.image}
+                          alt={itemProduct.name}
+                          fill
+                          sizes="96px"
+                          className="object-cover"
+                        />
                       </div>
-
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-destructive"
-                        aria-label={`Remove ${itemProduct.name} from cart`}
-                        onClick={() => onRemove(itemProduct.id)}
-                      >
-                        <IconTrash className="size-4" stroke={1.5} />
-                      </Button>
                     </div>
 
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                      <div
-                        className="flex h-9 items-center rounded-full border"
-                        role="group"
-                        aria-label={`Quantity for ${itemProduct.name}`}
-                      >
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-9 rounded-full"
-                          aria-label={`Decrease ${itemProduct.name} quantity`}
-                          disabled={quantity <= 1}
-                          onClick={() =>
-                            onQuantityChange(itemProduct.id, quantity - 1)
-                          }
-                        >
-                          <IconMinus className="size-4" stroke={1.5} />
-                        </Button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold wrap-break-word sm:text-base">
+                            {itemProduct.name}
+                          </p>
 
-                        <span className="min-w-6 text-center text-xs font-medium tabular-nums">
-                          {quantity}
-                        </span>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {peso.format(itemProduct.price)} each
+                          </p>
+                        </div>
 
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-9 rounded-full"
-                          aria-label={`Increase ${itemProduct.name} quantity`}
-                          disabled={quantity >= itemProduct.stock}
-                          onClick={() =>
-                            onQuantityChange(itemProduct.id, quantity + 1)
-                          }
+                          className={cn(
+                            "size-8 shrink-0 rounded-full text-muted-foreground hover:text-destructive",
+                            isSoldOut && "text-destructive",
+                          )}
+                          aria-label={`Remove ${itemProduct.name} from cart`}
+                          onClick={() => onRemove(itemProduct.id)}
                         >
-                          <IconPlus className="size-4" stroke={1.5} />
+                          <IconTrash className="size-4" stroke={1.5} />
                         </Button>
                       </div>
 
-                      <p className="text-sm font-semibold tabular-nums sm:text-base">
-                        {peso.format(itemProduct.price * quantity)}
-                      </p>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <div
+                          className="flex h-9 items-center rounded-full border"
+                          role="group"
+                          aria-label={`Quantity for ${itemProduct.name}`}
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-9 rounded-full"
+                            aria-label={`Decrease ${itemProduct.name} quantity`}
+                            disabled={quantity <= 1}
+                            onClick={() =>
+                              onQuantityChange(itemProduct.id, quantity - 1)
+                            }
+                          >
+                            <IconMinus className="size-4" stroke={1.5} />
+                          </Button>
+
+                          <span className="min-w-6 text-center text-xs font-medium tabular-nums">
+                            {quantity}
+                          </span>
+
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-9 rounded-full"
+                            aria-label={`Increase ${itemProduct.name} quantity`}
+                            disabled={quantity >= itemProduct.stock}
+                            onClick={() =>
+                              onQuantityChange(itemProduct.id, quantity + 1)
+                            }
+                          >
+                            <IconPlus className="size-4" stroke={1.5} />
+                          </Button>
+                        </div>
+
+                        <p className="text-sm font-semibold tabular-nums sm:text-base">
+                          {peso.format(itemProduct.price * quantity)}
+                        </p>
+
+                        {isSoldOut && (
+                          <p className="w-full text-xs font-medium text-destructive">
+                            Sold out. Please remove this item.
+                          </p>
+                        )}
+
+                        {isReduced && !isSoldOut && (
+                          <p className="w-full text-xs text-destructive">
+                            Only {itemProduct.stock} left.
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                ),
+              )}
             </ul>
           )}
         </div>
 
-        <DrawerFooter className="shrink-0 gap-3">
+        <SheetFooter className="shrink-0 gap-3">
           {items.length > 0 && (
             <>
               <div className="border-t">
@@ -256,7 +285,7 @@ export function ProductCart({
             </>
           )}
 
-          <DrawerClose
+          <SheetClose
             render={
               <Button
                 type="button"
@@ -267,8 +296,8 @@ export function ProductCart({
               </Button>
             }
           />
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

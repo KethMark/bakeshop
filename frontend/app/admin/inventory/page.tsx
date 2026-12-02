@@ -1,10 +1,11 @@
-"use client"
+"use client";
 
 import { InventoryCards } from "@/components/inventory/inventory-card";
 import { useProducts } from "@/hooks/use-products";
+import { ProductCardsSkeleton } from "@/components/skeletons/admin-products-cards-skeleton";
 
 export default function Page() {
-  const { data: products } = useProducts();
+  const { data: products, isPending } = useProducts();
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
       <div>
@@ -18,7 +19,11 @@ export default function Page() {
       </div>
 
       <div className="@container/main">
-        {products && <InventoryCards products={products} />}
+        {isPending ? (
+          <ProductCardsSkeleton />
+        ) : (
+          products && <InventoryCards products={products} />
+        )}
       </div>
     </div>
   );

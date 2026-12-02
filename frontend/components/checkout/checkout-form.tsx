@@ -1,47 +1,29 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { z } from "zod";
 
-import {
-  addressSchema,
-  checkoutSchema,
-  type DeliveryAddress,
-} from "@/lib/checkout-schema";
-import { CheckoutAddress } from "./checkout-address";
+import { checkoutSchema } from "@/lib/checkout-schema";
+import { CheckoutAddress, useAddress } from "./checkout-address";
 import { CheckoutPayment } from "./checkout-payment";
 
 type CheckoutFormProps = {
   children: ReactNode;
   orderSummary: ReactNode;
-  initialAddress?: DeliveryAddress | null;
 };
 
-export function CheckoutForm({
-  children,
-  orderSummary,
-  initialAddress = null,
-}: CheckoutFormProps) {
-  const [address, setAddress] = useState<DeliveryAddress | null>(() => {
-    const saved = addressSchema.safeParse(initialAddress);
-    return saved.success ? saved.data : null;
-  });
-
+export function CheckoutForm({ children, orderSummary }: CheckoutFormProps) {
+  const { data: address } = useAddress();
   const [paymentMethod, setPaymentMethod] = useState("");
   const [submitAttempted, setSubmitAttempted] = useState(false);
-
-  const result = checkoutSchema.safeParse({
-    deliveryAddress: address,
-    paymentMethod,
-  });
-
-  const errors = result.success
-    ? undefined
-    : z.flattenError(result.error).fieldErrors;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitAttempted(true);
+
+    const result = checkoutSchema.safeParse({
+      deliveryAddress: address,
+      paymentMethod,
+    });
 
     if (!result.success) return;
 
@@ -50,11 +32,7 @@ export function CheckoutForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <CheckoutAddress
-        address={address}
-        onSave={setAddress}
-        invalid={submitAttempted && Boolean(errors?.deliveryAddress)}
-      />
+      <CheckoutAddress invalid={submitAttempted && !address} />
 
       {children}
 
@@ -67,7 +45,7 @@ export function CheckoutForm({
           <CheckoutPayment
             value={paymentMethod}
             onMethodChange={setPaymentMethod}
-            invalid={submitAttempted && Boolean(errors?.paymentMethod)}
+            invalid={submitAttempted && !paymentMethod}
           />
 
           {orderSummary}

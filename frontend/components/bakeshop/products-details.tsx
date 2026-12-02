@@ -2,57 +2,87 @@
 
 import Image from "next/image";
 
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Drawer,
-  DrawerContent,
-  DrawerFooter,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
-import React from "react";
-import { IconShoppingBagPlus  } from "@tabler/icons-react";
-import { Product } from "@/lib/products";
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetFooter,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { IconShoppingBagPlus, IconX } from "@tabler/icons-react";
+import { peso, type Product } from "@/lib/products";
 
 export type ProductDetails = Product;
 
 type ProductDetailsDrawerProps = {
-  product: ProductDetails;
+  product: ProductDetails | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  cannotAdd: boolean;
   onAddToCart: (product: ProductDetails) => void;
   onBuyNow: (product: ProductDetails) => void;
 };
 
-const peso = new Intl.NumberFormat("en-PH", {
-  style: "currency",
-  currency: "PHP",
-});
-
 export function ProductDetailsDrawer({
   product,
+  open,
+  onOpenChange,
   onAddToCart,
+  cannotAdd,
   onBuyNow,
 }: ProductDetailsDrawerProps) {
-  const [open, setOpen] = React.useState(false);
-  const isMobile = useIsMobile();
+  return (
+    <Sheet open={open && product !== null} onOpenChange={onOpenChange}>
+      {product && (
+        <ProductDetailsContent
+          product={product}
+          cannotAdd={cannotAdd}
+          onAddToCart={onAddToCart}
+          onBuyNow={(selected) => {
+            onOpenChange(false);
+            onBuyNow(selected);
+          }}
+        />
+      )}
+    </Sheet>
+  );
+}
+
+function ProductDetailsContent({
+  product,
+  cannotAdd,
+  onAddToCart,
+  onBuyNow,
+}: {
+  product: ProductDetails;
+  cannotAdd: boolean;
+  onAddToCart: (product: ProductDetails) => void;
+  onBuyNow: (product: ProductDetails) => void;
+}) {
   const isSoldOut = product.stock <= 0;
 
   return (
-    <Drawer
-      open={open}
-      onOpenChange={setOpen}
-      showSwipeHandle={isMobile}
-      swipeDirection={isMobile ? "down" : "right"}
-    >
-      <DrawerTrigger
-        render={
-          <Button variant="default" className="w-full text-xs">
-            View Details
-          </Button>
-        }
-      />
-      <DrawerContent className="flex min-h-0 flex-col overflow-hidden">
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className="gap-0 overflow-hidden data-[side=right]:w-full data-[side=right]:sm:max-w-sm"
+      >
+        <SheetClose
+          render={
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-sm"
+              className="absolute top-4 right-4 z-10 rounded-full shadow-sm"
+              aria-label="Close product details"
+            >
+              <IconX stroke={1.5} />
+            </Button>
+          }
+        />
+
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-none [&::-webkit-scrollbar]:hidden">
           <div className="space-y-3 p-2">
             <div className="relative h-[28dvh] max-h-64 w-full overflow-hidden rounded-2xl">
@@ -67,9 +97,9 @@ export function ProductDetailsDrawer({
             </div>
 
             <div className="space-y-2 px-2 pb-1">
-              <DrawerTitle className="text-base font-semibold leading-snug">
+              <SheetTitle className="text-base font-semibold leading-snug">
                 {product.name}
-              </DrawerTitle>
+              </SheetTitle>
 
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs text-muted-foreground">
@@ -117,7 +147,7 @@ export function ProductDetailsDrawer({
           </div>
         </div>
 
-        <DrawerFooter className="shrink-0 border-t bg-background p-3">
+        <SheetFooter className="shrink-0 border-t bg-background p-3">
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -125,26 +155,22 @@ export function ProductDetailsDrawer({
               size="icon"
               className="size-11 shrink-0 rounded-full"
               aria-label={`Add ${product.name} to cart`}
-              disabled={isSoldOut}
+              disabled={cannotAdd}
               onClick={() => onAddToCart(product)}
             >
-              <IconShoppingBagPlus  className="size-5" stroke={1.5} />
+              <IconShoppingBagPlus className="size-5" stroke={1.5} />
             </Button>
 
             <Button
               type="button"
               className="h-11 flex-1 rounded-full text-sm font-medium"
               disabled={isSoldOut}
-              onClick={() => {
-                setOpen(false);
-                onBuyNow(product);
-              }}
+              onClick={() => onBuyNow(product)}
             >
               {isSoldOut ? "Sold out" : "Buy now"}
             </Button>
           </div>
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+        </SheetFooter>
+      </SheetContent>
   );
 }

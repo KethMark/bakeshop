@@ -20,6 +20,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { peso, Product } from "@/lib/products";
 import { categories } from "../bakeshop/products";
+import { DeleteProduct } from "./delete-product";
 
 export function ProductCards({ products }: { products: Product[] }) {
   return (
@@ -75,31 +76,7 @@ export function ProductCards({ products }: { products: Product[] }) {
 
                     <CardHeader>
                       <CardAction>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="More options"
-                              >
-                                <IconDots />
-                              </Button>
-                            }
-                          />
-
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() =>
-                                console.log("delete", product.name)
-                              }
-                            >
-                              <IconTrash stroke={1.5} />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <DeleteProduct id={product.id} name={product.name} />
                       </CardAction>
 
                       <CardTitle>{product.name}</CardTitle>

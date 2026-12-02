@@ -43,7 +43,7 @@ import {
   descriptionSchema,
   type ProductFormCreate,
 } from "@/lib/product-schema";
-import { productsUrl } from "@/lib/api-urls";
+import { API_ORIGIN } from "@/lib/api-urls";
 
 type ProductApiError = {
   message?: string;
@@ -100,7 +100,9 @@ export function AddProduct() {
 
   const mutation = useMutation({
     mutationFn: async (values: ProductFormCreate): Promise<Product> => {
-      const { data } = await axios.postForm<Product>(productsUrl, values);
+      const { data } = await axios.postForm<Product>(`${API_ORIGIN}/api/v1/products`, values, {
+        withCredentials: true,
+      });
       return data;
     },
 

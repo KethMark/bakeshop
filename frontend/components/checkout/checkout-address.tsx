@@ -22,20 +22,16 @@ import {
 } from "@/components/ui/item";
 import { addressSchema, type DeliveryAddress } from "@/lib/checkout-schema";
 import { cn } from "@/lib/utils";
+import { API_ORIGIN } from "@/lib/api-urls";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios, { isAxiosError } from "axios";
+import { Skeleton } from "../ui/skeleton";
+import z from "zod";
+import { toast } from "@/components/ui/toast";
 
-type CheckoutAddressProps = {
-  address: DeliveryAddress | null;
-  invalid: boolean;
-  onSave: (address: DeliveryAddress) => void;
-};
+type FieldErrors = Partial<Record<keyof DeliveryAddress, string[]>>;
 
-const emptyAddress: DeliveryAddress = {
-  street: "",
-  barangay: "",
-  city: "",
-  province: "",
-  phone: "",
-};
+const addressUrl = `${API_ORIGIN}/api/v1/addresses`;
 
 const addressFields = [
   { name: "street", label: "House, building, street, or sitio" },
@@ -45,37 +41,87 @@ const addressFields = [
   { name: "phone", label: "Mobile number" },
 ] as const;
 
-export function CheckoutAddress({
-  address,
-  invalid,
-  onSave,
-}: CheckoutAddressProps) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<DeliveryAddress>({
-    ...emptyAddress,
-    ...address,
-  });
-  const [saveAttempted, setSaveAttempted] = useState(false);
+export const addressQueryKey = ["address"] as const;
 
-  const result = addressSchema.safeParse(draft);
+export function useAddress() {
+  return useQuery({
+    queryKey: addressQueryKey,
+    queryFn: async () => {
+      const { data } = await axios.get<DeliveryAddress[]>(addressUrl, {
+        withCredentials: true,
+      });
+      return data[0] ?? null;
+    },
+    retry: false,
+  });
+}
+
+export function CheckoutAddress({ invalid }: { invalid: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const queryClient = useQueryClient();
+  const { data: address, isPending, isLoadingError } = useAddress();
+
+  const saveAddress = useMutation({
+    mutationFn: async (newAddress: DeliveryAddress) => {
+      const { data } = await axios.post<DeliveryAddress>(
+        addressUrl,
+        newAddress,
+        { withCredentials: true },
+      );
+      return data;
+    },
+    onSuccess: (savedAddress) => {
+      queryClient.setQueryData(addressQueryKey, savedAddress);
+      setOpen(false);
+    },
+  });
 
   function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen) {
-      setDraft({ ...emptyAddress, ...address });
-      setSaveAttempted(false);
-    }
-
+    if (nextOpen) setErrors({});
     setOpen(nextOpen);
   }
 
-  function handleSave(event: FormEvent<HTMLFormElement>) {
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaveAttempted(true);
 
-    if (!result.success) return;
+    const result = addressSchema.safeParse(
+      Object.fromEntries(new FormData(event.currentTarget)),
+    );
 
-    onSave(result.data);
-    setOpen(false);
+    if (!result.success) {
+      setErrors(z.flattenError(result.error).fieldErrors);
+      return;
+    }
+
+    setErrors({});
+
+    await toast.promise(saveAddress.mutateAsync(result.data), {
+      loading: { title: "Saving address..." },
+      success: { title: "Address saved." },
+      error: (error: unknown) => ({
+        title:
+          (isAxiosError<{ message?: string }>(error) &&
+            error.response?.data.message) ||
+          "Could not save your address. Please try again.",
+      }),
+    });
+  }
+
+  if (isPending) {
+    return <Skeleton className="h-18.5 w-full rounded-md" />;
+  }
+
+  if (isLoadingError) {
+    return (
+      <p
+        role="alert"
+        className="rounded-md border p-4 text-xs text-destructive"
+      >
+        Could not load your address. Make sure you&apos;re signed in, then
+        refresh.
+      </p>
+    );
   }
 
   return (
@@ -96,16 +142,11 @@ export function CheckoutAddress({
         <ItemContent className="min-w-0 flex-1">
           <ItemDescription className="line-clamp-none wrap-anywhere text-xs text-foreground">
             {address
-              ? [
-                  address.street,
-                  address.barangay,
-                  address.city,
-                  address.province,
-                ].join(", ")
+              ? `${address.street}, ${address.barangay}, ${address.city}, ${address.province}`
               : "Add a delivery address before placing your order."}
           </ItemDescription>
 
-          {address?.phone && (
+          {address && (
             <ItemDescription className="text-xs">
               Mobile: {address.phone}
             </ItemDescription>
@@ -114,9 +155,7 @@ export function CheckoutAddress({
 
         <ItemActions className="shrink-0">
           <DialogTrigger
-            render={
-              <Button type="button" size="sm" className="rounded-md text-xs" />
-            }
+            render={<Button type="button" size="lg" className="text-xs" />}
           >
             {address ? "Edit address" : "Add address"}
           </DialogTrigger>
@@ -133,10 +172,7 @@ export function CheckoutAddress({
 
         <form noValidate onSubmit={handleSave} className="grid gap-4">
           {addressFields.map(({ name, label }) => {
-            const fieldError =
-              saveAttempted && !result.success
-                ? result.error.issues.find((issue) => issue.path[0] === name)
-                : undefined;
+            const error = errors[name]?.[0];
 
             return (
               <div key={name} className="grid gap-1">
@@ -150,29 +186,21 @@ export function CheckoutAddress({
                 <Input
                   id={`delivery-${name}`}
                   name={name}
-                  value={draft[name]}
+                  defaultValue={address?.[name] ?? ""}
                   required
-                  aria-invalid={!!fieldError}
+                  aria-invalid={!!error}
                   aria-describedby={
-                    fieldError ? `delivery-${name}-error` : undefined
+                    error ? `delivery-${name}-error` : undefined
                   }
                   className="rounded-md aria-invalid:border-destructive!"
-                  onChange={(event) => {
-                    const value = event.target.value;
-
-                    setDraft((previous) => ({
-                      ...previous,
-                      [name]: value,
-                    }));
-                  }}
                 />
 
-                {fieldError && (
+                {error && (
                   <p
                     id={`delivery-${name}-error`}
                     className="text-xs text-destructive"
                   >
-                    {fieldError.message}
+                    {error}
                   </p>
                 )}
               </div>
@@ -189,7 +217,11 @@ export function CheckoutAddress({
               Cancel
             </Button>
 
-            <Button type="submit" className="rounded-md">
+            <Button
+              type="submit"
+              className="rounded-md"
+              disabled={saveAddress.isPending}
+            >
               Save address
             </Button>
           </div>

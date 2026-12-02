@@ -24,7 +24,22 @@ const formSchema = z.object({
     .max(500, "Description must not exceed 500 characters"),
 });
 
+
 type ProductFormCreate = z.infer<typeof formSchema>;
+
+
+export const restockFormSchema = z.object({
+  quantity: z
+    .string()
+    .min(1, "Enter a quantity.")
+    .regex(/^\d+$/, "Enter a whole number.")
+    .refine(
+      (value) => Number(value) >= 1 && Number(value) <= 1000,
+      "Enter a number from 1 to 1000.",
+    ),
+}); 
+
+type ProductFormRestock = z.infer<typeof restockFormSchema>;
 
 const overviewSchema = formSchema.pick({
   name: true,
@@ -49,4 +64,5 @@ export {
   inventorySchema,
   descriptionSchema,
   type ProductFormCreate,
+  type ProductFormRestock
 };

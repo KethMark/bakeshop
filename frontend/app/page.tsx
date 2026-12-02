@@ -2,157 +2,126 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { IconBowlChopsticks, IconSparkles2 } from "@tabler/icons-react";
+import { IconBowlChopsticks, IconSearch } from "@tabler/icons-react";
 
 import { Product } from "@/components/bakeshop/products";
-import { ProductCart, type CartItem } from "@/components/bakeshop/products-cart";
+import { ProductCart } from "@/components/bakeshop/products-cart";
 import type { ProductDetails } from "@/components/bakeshop/products-details";
 import { UserProfile } from "@/components/bakeshop/products-user-profile";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { toast, drawerToast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
+import { cartErrorMessage, useCart } from "@/lib/cart";
+import { useProducts } from "@/hooks/use-products";
+import { StorefrontProductsSkeleton } from "@/components/skeletons/storefront-products-skeleton";
 
 type AddToCartSource = "card" | "drawer";
 
 export default function Home() {
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const cart = useCart();
   const [cartOpen, setCartOpen] = useState(false);
   const router = useRouter();
 
-  function handleAddToCart(
+  async function handleAddToCart(
     product: ProductDetails,
     source: AddToCartSource = "card",
   ) {
     const notification = source === "drawer" ? drawerToast : toast;
 
-    if (product.stock <= 0) {
+    try {
+      await cart.addItem(product);
       notification.add({
-        title: `${product.name} is sold out.`,
-        type: "warning",
+        title: `${product.name} added to cart.`,
+        type: "success",
+        timeout: 3000,
       });
-      return;
+    } catch (error) {
+      notification.add({ title: cartErrorMessage(error), type: "warning" });
     }
+  }
 
-    const existingItem = cartItems.find(
-      (item) => item.product.id === product.id,
-    );
-
-    if (existingItem && existingItem.quantity >= product.stock) {
-      notification.add({
-        title: "Stock limit reached",
-        description: `All available units of ${product.name} are already in your cart.`,
-        type: "warning",
-      });
-      return;
-    }
-
-    setCartItems((items) => {
-      const existing = items.find((item) => item.product.id === product.id);
-
-      const updatedItem: CartItem = {
-        product,
-        quantity: Math.min((existing?.quantity ?? 0) + 1, product.stock),
-        selected: existing?.selected ?? false,
-      };
-
-      return [
-        updatedItem,
-        ...items.filter((item) => item.product.id !== product.id),
-      ];
-    });
-
-    notification.add({
-      title: `${product.name} added to cart.`,
-      type: "success",
-      timeout: 3000,
-    });
+  function showCartError(error: unknown) {
+    drawerToast.add({ title: cartErrorMessage(error), type: "warning" });
   }
 
   function handleSelectionChange(
     productId: ProductDetails["id"],
     selected: boolean,
   ) {
-    setCartItems((items) =>
-      items.map((item) =>
-        item.product.id === productId ? { ...item, selected } : item,
-      ),
-    );
-  }
-
-  function handleBuyNow(product: ProductDetails) {
-    if (product.stock <= 0) return;
-
-    setCartItems((items) => {
-      const existing = items.find((item) => item.product.id === product.id);
-
-      const selectedItem: CartItem = {
-        product,
-        quantity: Math.min(existing?.quantity ?? 1, product.stock),
-        selected: true,
-      };
-
-      const otherItems = items
-        .filter((item) => item.product.id !== product.id)
-        .map((item) => ({ ...item, selected: false }));
-
-      return [selectedItem, ...otherItems];
-    });
-
-    setCartOpen(true);
+    cart.updateItem({ productId, selected }).catch(showCartError);
   }
 
   function handleQuantityChange(
     productId: ProductDetails["id"],
     quantity: number,
   ) {
-    setCartItems((currentItems) =>
-      currentItems.map((item) =>
-        item.product.id === productId
-          ? {
-              ...item,
-              quantity: Math.max(1, Math.min(quantity, item.product.stock)),
-            }
-          : item,
-      ),
-    );
+    cart.updateItem({ productId, quantity }).catch(showCartError);
   }
 
   function handleRemoveFromCart(productId: ProductDetails["id"]) {
-    setCartItems((currentItems) =>
-      currentItems.filter((item) => item.product.id !== productId),
-    );
+    cart.removeItem(productId).catch(showCartError);
   }
+
+  async function handleBuyNow(product: ProductDetails) {
+    try {
+      const isInCart = cart.items.some(
+        (item) => item.product.id === product.id,
+      );
+      if (!isInCart) await cart.addItem(product);
+
+      // Select only this product
+      const others = cart.items.filter(
+        (item) => item.selected && item.product.id !== product.id,
+      );
+
+      await Promise.all([
+        ...others.map((item) =>
+          cart.updateItem({ productId: item.product.id, selected: false }),
+        ),
+        cart.updateItem({ productId: product.id, selected: true }),
+      ]);
+
+      setCartOpen(true);
+    } catch (error) {
+      toast.add({ title: cartErrorMessage(error), type: "warning" });
+    }
+  }
+
+  const { data: products, isPending } = useProducts();
 
   return (
     <div className="mx-auto h-dvh w-full max-w-4xl">
       <div className="flex flex-col gap-4 px-2">
         <header className="sticky top-0 z-50 w-full bg-white py-4">
-          <div className="flex flex-row items-center justify-between">
-            <Link href="/" className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+            <Link href="/" className="flex shrink-0 items-center gap-2">
               <IconBowlChopsticks className="size-8!" stroke={1.5} />
               <span className="text-lg font-semibold">Sweet & Co.</span>
             </Link>
 
-            <Link
-              href="/sugar"
-              className={cn(
-                buttonVariants({
-                  size: "lg",
-                  variant: "secondary",
-                }),
-                "ml-auto mr-2 flex items-center",
-              )}
-            >
-              <IconSparkles2 className="size-5!" stroke={1.5} />
-              Ask
-            </Link>
+            <InputGroup className="order-3 h-9 rounded-full border border-border bg-transparent shadow-none sm:order-2 sm:ml-auto sm:max-w-md sm:flex-1 sm:basis-0">
+              <InputGroupInput
+                type="search"
+                placeholder="Search treats…"
+                aria-label="Search products"
+              />
+              <InputGroupAddon>
+                <IconSearch stroke={1.5} />
+              </InputGroupAddon>
+            </InputGroup>
 
-            <div className="flex items-center gap-1">
+            <div className="order-2 ml-auto flex items-center gap-2 sm:order-3 sm:ml-0">
               <ProductCart
                 open={cartOpen}
-                onOpenChange={setCartOpen}
-                items={cartItems}
+                onOpenChange={(open) => {
+                  setCartOpen(open);
+                  if (open) cart.refreshCart();
+                }}
+                items={cart.items}
                 onSelectionChange={handleSelectionChange}
                 onQuantityChange={handleQuantityChange}
                 onRemove={handleRemoveFromCart}
@@ -175,7 +144,15 @@ export default function Home() {
           </div>
         </header>
 
-        <Product onAddToCart={handleAddToCart} onBuyNow={handleBuyNow} />
+        {isPending ? (
+          <StorefrontProductsSkeleton />
+        ) : (
+          <Product
+            onAddToCart={handleAddToCart}
+            onBuyNow={handleBuyNow}
+            cartItems={cart.items}
+            products={products}          />
+        )}
       </div>
     </div>
   );

@@ -36,7 +36,8 @@ export function CheckoutOrderSummary({
         type="submit"
         variant="default"
         disabled={total === null}
-        className="self-end rounded-md"
+        className="self-end"
+        size="lg"
       >
         Place Order
       </Button>

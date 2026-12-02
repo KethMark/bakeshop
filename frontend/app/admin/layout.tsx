@@ -3,8 +3,17 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { SiteHeader } from "@/components/sidebar/site-header";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { AdminQueryProvider } from "./query-provider";
+import { requireAdminPage } from "@/lib/require-admin-page";
 
-export default function Admin({ children }: { children: React.ReactNode }) {
+export const instant = false; 
+
+export default async function Admin({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  await requireAdminPage();
+
   return (
     <div>
       <SidebarProvider
