@@ -134,7 +134,7 @@ export function InventoryCards({ products }: { products: Product[] }) {
                             Reorder point · {REORDER_POINT} units
                           </span>
 
-                          <RestockDialog name={product.name} />
+                          <RestockDialog name={product.name} id={product.id}/>
                         </div>
                       </CardContent>
                     </Card>

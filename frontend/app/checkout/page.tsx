@@ -1,5 +1,3 @@
-export const instant = false;
-
 import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import { IconArrowNarrowLeft } from "@tabler/icons-react";
@@ -52,7 +50,7 @@ export default async function CheckoutPage({
             href="/"
             className={cn(
               buttonVariants({ variant: "default", size: "lg" }),
-              "justify-self-start gap-0.5 rounded-md",
+              "justify-self-start gap-0.5",
             )}
           >
             <IconArrowNarrowLeft stroke={1.5} />

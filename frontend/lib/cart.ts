@@ -1,0 +1,110 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios, { isAxiosError } from "axios";
+
+import { API_ORIGIN } from "@/lib/api-urls";
+import type { Product } from "@/lib/products";
+
+export type CartItem = {
+  product: Product;
+  quantity: number;
+  selected: boolean;
+};
+
+type CartChanges = {
+  productId: Product["id"];
+  quantity?: number;
+  selected?: boolean;
+};
+
+export const cartQueryKey = ["cart"] as const;
+
+const cartApi = axios.create({
+  baseURL: `${API_ORIGIN}/api/v1/cart`,
+  withCredentials: true,
+});
+
+export function cartErrorMessage(error: unknown) {
+  return (
+    (isAxiosError<{ message?: string }>(error) &&
+      error.response?.data.message) ||
+    "Something went wrong with your cart."
+  );
+}
+
+export function useCart() {
+  const queryClient = useQueryClient();
+  const scope = { id: "cart" }; // sends cart changes one at a time, in order
+
+  const { data: items = [] } = useQuery({
+    queryKey: cartQueryKey,
+    queryFn: async () => (await cartApi.get<CartItem[]>("/")).data,
+    retry: false,
+  });
+
+  function setItems(change: (items: CartItem[]) => CartItem[]) {
+    queryClient.setQueryData<CartItem[]>(cartQueryKey, (current = []) =>
+      change(current),
+    );
+  }
+
+  // If a change fails, get the real cart from the server again
+  const reload = () =>
+    queryClient.invalidateQueries({ queryKey: cartQueryKey });
+
+  const add = useMutation({
+    scope,
+    mutationFn: async (product: Product) =>
+      (
+        await cartApi.post<{ quantity: number }>("/items", {
+          productId: product.id,
+        })
+      ).data,
+    onSuccess: ({ quantity }, product) => {
+      setItems((current) => {
+        const existing = current.find((item) => item.product.id === product.id);
+
+        return [
+          { product, quantity, selected: existing?.selected ?? false },
+          ...current.filter((item) => item.product.id !== product.id),
+        ];
+      });
+    },
+  });
+
+  const update = useMutation({
+    scope,
+    mutationFn: async ({ productId, ...changes }: CartChanges) => {
+      await cartApi.patch(`/items/${productId}`, changes);
+    },
+    // Update the screen right away
+    onMutate: ({ productId, ...changes }) => {
+      setItems((current) =>
+        current.map((item) =>
+          item.product.id === productId ? { ...item, ...changes } : item,
+        ),
+      );
+    },
+    onError: reload,
+  });
+
+  const remove = useMutation({
+    scope,
+    mutationFn: async (productId: Product["id"]) => {
+      await cartApi.delete(`/items/${productId}`);
+    },
+    onMutate: (productId) => {
+      setItems((current) =>
+        current.filter((item) => item.product.id !== productId),
+      );
+    },
+    onError: reload,
+  });
+
+  return {
+    items,
+    refreshCart: reload,
+    addItem: add.mutateAsync,
+    updateItem: update.mutateAsync,
+    removeItem: remove.mutateAsync,
+  };
+}

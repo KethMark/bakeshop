@@ -5,11 +5,6 @@ enum AccountRole {
   ADMIN
 }
 
-enum LoginProvider {
-  GOOGLE
-  APPLE
-}
-
 enum Category {
   Cakes
   Cupcakes
@@ -23,32 +18,78 @@ enum PaymentMethod {
   card
 }
 
+// ---- Sign-in tables ----
+
+model User {
+  id            String                 @id(map: "user_pkey")
+  name          String
+  email         String                 @unique(map: "user_email_key")
+  emailVerified Boolean
+  image         String?
+  createdAt     DateTime(precision: 6) @default(now())
+  updatedAt     DateTime(precision: 6) @default(now())
+  role          AccountRole            @default(USER)
+  accounts      Account[]
+  sessions      Session[]
+  customer      Customer?
+
+  @@map("user")
+}
+
 model Account {
-  id          Int         @id @default(autoincrement())
-  displayName String
-  role        AccountRole @default(USER)
-  createdAt   DateTime    @default(now())
+  id                    String                  @id(map: "account_pkey")
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime(precision: 6)?
+  refreshTokenExpiresAt DateTime(precision: 6)?
+  scope                 String?
+  password              String?
+  createdAt             DateTime(precision: 6)  @default(now())
+  updatedAt             DateTime(precision: 6)
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade, map: "account_userId_fkey", index: false)
 
-  loginIdentities LoginIdentity[]
-  customer        Customer?
+  @@map("account")
+  @@control(external)
 }
 
-model LoginIdentity {
-  id              Int           @id @default(autoincrement())
-  accountId       Int
-  provider        LoginProvider
-  providerSubject String
+model Session {
+  id        String                 @id(map: "session_pkey")
+  expiresAt DateTime(precision: 6)
+  token     String                 @unique(map: "session_token_key")
+  createdAt DateTime(precision: 6) @default(now())
+  updatedAt DateTime(precision: 6)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade, map: "session_userId_fkey", index: false)
 
-  account Account @relation(fields: [accountId], references: [id])
-
-  @@unique([provider, providerSubject])
+  @@map("session")
+  @@control(external)
 }
+
+model Verification {
+  id         String                 @id
+  identifier String
+  value      String
+  expiresAt  DateTime(precision: 6)
+  createdAt  DateTime(precision: 6) @default(now())
+  updatedAt  DateTime(precision: 6) @default(now())
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---- Shop tables ----
 
 model Customer {
-  id        Int @id @default(autoincrement())
-  accountId Int @unique
+  id     Int    @id @default(autoincrement())
+  userId String @unique
 
-  account   Account           @relation(fields: [accountId], references: [id])
+  user      User              @relation(fields: [userId], references: [id])
   addresses CustomerAddress[]
   orders    CustomerOrder[]
   cartItems CartItem[]

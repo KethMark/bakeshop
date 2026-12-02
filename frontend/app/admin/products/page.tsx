@@ -1,11 +1,12 @@
-"use client"
+"use client";
 
 import { AddProduct } from "@/components/products/add-product";
 import { ProductCards } from "@/components/products/card-product";
 import { useProducts } from "@/hooks/use-products";
+import { ProductCardsSkeleton } from "@/components/skeletons/admin-products-cards-skeleton";
 
 export default function Page() {
-  const { data: products } = useProducts();
+  const { data: products, isPending } = useProducts();
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
       <div className="flex items-center justify-between gap-4">
@@ -20,7 +21,11 @@ export default function Page() {
         </div>
         <AddProduct />
       </div>
-      {products && <ProductCards products={products}/>}
+      {isPending ? (
+        <ProductCardsSkeleton />
+      ) : (
+        products && <ProductCards products={products} />
+      )}
     </div>
   );
 }

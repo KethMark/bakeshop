@@ -1,17 +1,31 @@
 import "dotenv/config";
-import express, { type Express } from 'express';
-import { productRouter } from './routers/product.router.js';
+import express, { type Express } from "express";
+import { productRouter } from "./routers/product.router.js";
 import cors from "cors";
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./services/auth.js";
+import { postLoginRouter } from "./routers/post-login.router.js";
+import { cartRouter } from "./routers/cart.router.js";
+import { addressRouter } from "./routers/address.router.js";
 
 const app: Express = express();
 const port = Number(process.env["PORT"] ?? 4000);
 
-app.use(cors({
-  origin: process.env["FRONTEND_ORIGIN"] ?? "http://localhost:3000",
-}));
+app.use(
+  cors({
+    origin: process.env["FRONTEND_ORIGIN"] ?? "http://localhost:3000",
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+    credentials: true,
+  }),
+);
+
+app.all("/api/auth/*splat", toNodeHandler(auth));
+app.use(express.json());
 
 app.use("/api/v1/products", productRouter);
-
+app.use("/api/v1/cart", cartRouter);
+app.use("/api/v1/addresses", addressRouter);
+app.use("/post-login", postLoginRouter);
 
 app.listen(port, "127.0.0.1", () => {
   console.log(`Bakeshop API running at http://127.0.0.1:${port}`);
