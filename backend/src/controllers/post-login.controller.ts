@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
-import { auth } from "../services/auth";
+import { auth } from "../services/auth.js";
 
 export async function postLogin(
   req: Request,

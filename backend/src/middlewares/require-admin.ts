@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { auth } from "../services/auth";
+import { auth } from "../services/auth.js";
 import { fromNodeHeaders } from "better-auth/node";
 
 export async function requireAdmin(
