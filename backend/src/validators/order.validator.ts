@@ -16,6 +16,8 @@ export const placeOrderSchema = z.strictObject({
       "List each product once.",
     ),
 
+  addressId: z.int32().positive(),
+
   // GCash and card need a payment provider first
   paymentMethod: z.literal("cod"),
 });

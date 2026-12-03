@@ -8,7 +8,11 @@ import type { Product } from "@/lib/products";
 
 export type OrderLine = { productId: Product["id"]; quantity: number };
 
-type NewOrder = { items: OrderLine[]; paymentMethod: string };
+type NewOrder = {
+  items: OrderLine[];
+  addressId: number;
+  paymentMethod: string;
+};
 
 export function orderErrorMessage(error: unknown) {
   return (

@@ -24,7 +24,7 @@ import { signOut, useSession } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { cartQueryKey } from "@/lib/cart";
 import { cn, getInitials } from "@/lib/utils";
-import { addressQueryKey } from "../checkout/checkout-address";
+import { addressesQueryKey } from "@/lib/addresses";
 
 export const UserProfile = () => {
   const { data: session, isPending } = useSession();
@@ -54,7 +54,7 @@ export const UserProfile = () => {
   async function handleLogout() {
     await signOut();
     await queryClient.resetQueries({ queryKey: cartQueryKey });
-    queryClient.removeQueries({ queryKey: addressQueryKey });
+    queryClient.removeQueries({ queryKey: addressesQueryKey });
   }
 
   return (

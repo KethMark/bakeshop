@@ -96,15 +96,23 @@ model Customer {
 }
 
 model CustomerAddress {
-  id         Int    @id @default(autoincrement())
-  customerId Int
-  street     String
-  barangay   String
-  city       String
-  province   String
-  phone      String
+  id            Int      @id @default(autoincrement())
+  customerId    Int
+  // Optional only so older rows stay valid; the API requires it from now on
+  recipientName String?
+  label         String?
+  street        String
+  barangay      String
+  city          String
+  province      String
+  phone         String
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
 
   customer Customer @relation(fields: [customerId], references: [id])
+
+  // A customer can have at most one default address
+  @@index([customerId], where: sql`"isDefault"`, unique: true, name: "customer_one_default_address")
 }
 
 model Product {
@@ -148,7 +156,9 @@ model CustomerOrder {
 }
 
 model OrderDelivery {
-  orderId  Int @id
+  orderId       Int     @id
+  // Empty for orders placed before recipient names were collected
+  recipientName String?
   street   String
   barangay String
   city     String

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0ca9208b708277ae378f8983d17ca0d43257b1f77a925a9b60e3e7bec00b9376'>;
+  StorageHashBase<'61cd222f759ba0ba63dce2d1ddf47628d58cb773faf98cf4658d5c04837d6b50'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -384,10 +384,14 @@ export namespace Models {
   export type public_CustomerAddress = {
     barangay: FieldOutputTypes['public']['CustomerAddress']['barangay'];
     city: FieldOutputTypes['public']['CustomerAddress']['city'];
+    createdAt: FieldOutputTypes['public']['CustomerAddress']['createdAt'];
     customerId: FieldOutputTypes['public']['CustomerAddress']['customerId'];
     id: FieldOutputTypes['public']['CustomerAddress']['id'];
+    isDefault: FieldOutputTypes['public']['CustomerAddress']['isDefault'];
+    label: FieldOutputTypes['public']['CustomerAddress']['label'];
     phone: FieldOutputTypes['public']['CustomerAddress']['phone'];
     province: FieldOutputTypes['public']['CustomerAddress']['province'];
+    recipientName: FieldOutputTypes['public']['CustomerAddress']['recipientName'];
     street: FieldOutputTypes['public']['CustomerAddress']['street'];
     customer: public_Customer;
     readonly [RelationKeys]?: 'customer';
@@ -411,6 +415,7 @@ export namespace Models {
     orderId: FieldOutputTypes['public']['OrderDelivery']['orderId'];
     phone: FieldOutputTypes['public']['OrderDelivery']['phone'];
     province: FieldOutputTypes['public']['OrderDelivery']['province'];
+    recipientName: FieldOutputTypes['public']['OrderDelivery']['recipientName'];
     street: FieldOutputTypes['public']['OrderDelivery']['street'];
     order: public_CustomerOrder;
     readonly [RelationKeys]?: 'order';
@@ -734,6 +739,14 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly customerId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -750,6 +763,22 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly isDefault: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly label: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly phone: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -760,6 +789,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly recipientName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly street: {
@@ -777,6 +812,13 @@ type ContractBase = Omit<
                   readonly prefix: 'CustomerAddress_customerId_idx';
                   readonly columns: readonly ['customerId'];
                   readonly unique: false;
+                },
+                {
+                  readonly name: 'customer_one_default_address_bd363dcc';
+                  readonly prefix: 'customer_one_default_address';
+                  readonly columns: readonly ['customerId'];
+                  readonly where: '"isDefault"';
+                  readonly unique: true;
                 },
               ];
               foreignKeys: readonly [
@@ -901,6 +943,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly recipientName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly street: {
@@ -1543,6 +1591,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly customerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1551,12 +1607,24 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly isDefault: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly label: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly phone: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly province: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly recipientName: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly street: {
@@ -1584,10 +1652,14 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly barangay: { readonly column: 'barangay' };
                 readonly city: { readonly column: 'city' };
+                readonly createdAt: { readonly column: 'createdAt' };
                 readonly customerId: { readonly column: 'customerId' };
                 readonly id: { readonly column: 'id' };
+                readonly isDefault: { readonly column: 'isDefault' };
+                readonly label: { readonly column: 'label' };
                 readonly phone: { readonly column: 'phone' };
                 readonly province: { readonly column: 'province' };
+                readonly recipientName: { readonly column: 'recipientName' };
                 readonly street: { readonly column: 'street' };
               };
             };
@@ -1704,6 +1776,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly recipientName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly street: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1732,6 +1808,7 @@ type ContractBase = Omit<
                 readonly orderId: { readonly column: 'orderId' };
                 readonly phone: { readonly column: 'phone' };
                 readonly province: { readonly column: 'province' };
+                readonly recipientName: { readonly column: 'recipientName' };
                 readonly street: { readonly column: 'street' };
               };
             };

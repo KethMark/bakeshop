@@ -469,6 +469,16 @@
                   "kind": "scalar"
                 }
               },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "customerId": {
                 "nullable": false,
                 "type": {
@@ -483,6 +493,20 @@
                   "kind": "scalar"
                 }
               },
+              "isDefault": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "label": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "phone": {
                 "nullable": false,
                 "type": {
@@ -492,6 +516,13 @@
               },
               "province": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "recipientName": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -531,17 +562,29 @@
                 "city": {
                   "column": "city"
                 },
+                "createdAt": {
+                  "column": "createdAt"
+                },
                 "customerId": {
                   "column": "customerId"
                 },
                 "id": {
                   "column": "id"
                 },
+                "isDefault": {
+                  "column": "isDefault"
+                },
+                "label": {
+                  "column": "label"
+                },
                 "phone": {
                   "column": "phone"
                 },
                 "province": {
                   "column": "province"
+                },
+                "recipientName": {
+                  "column": "recipientName"
                 },
                 "street": {
                   "column": "street"
@@ -730,6 +773,13 @@
                   "kind": "scalar"
                 }
               },
+              "recipientName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "street": {
                 "nullable": false,
                 "type": {
@@ -772,6 +822,9 @@
                 },
                 "province": {
                   "column": "province"
+                },
+                "recipientName": {
+                  "column": "recipientName"
                 },
                 "street": {
                   "column": "street"
@@ -1512,6 +1565,18 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "customerId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -1526,6 +1591,20 @@
                   },
                   "nullable": false
                 },
+                "isDefault": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "label": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "phone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1535,6 +1614,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "recipientName": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "street": {
                   "codecId": "pg/text@1",
@@ -1571,6 +1655,15 @@
                   "name": "CustomerAddress_customerId_idx_b2a8a46c",
                   "prefix": "CustomerAddress_customerId_idx",
                   "unique": false
+                },
+                {
+                  "columns": [
+                    "customerId"
+                  ],
+                  "name": "customer_one_default_address_bd363dcc",
+                  "prefix": "customer_one_default_address",
+                  "unique": true,
+                  "where": "\"isDefault\""
                 }
               ],
               "primaryKey": {
@@ -1716,6 +1809,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "recipientName": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "street": {
                   "codecId": "pg/text@1",
@@ -2316,7 +2414,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0ca9208b708277ae378f8983d17ca0d43257b1f77a925a9b60e3e7bec00b9376"
+    "storageHash": "61cd222f759ba0ba63dce2d1ddf47628d58cb773faf98cf4658d5c04837d6b50"
   },
   "capabilities": {
     "postgres": {
