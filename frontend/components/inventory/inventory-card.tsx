@@ -1,11 +1,11 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { RestockDialog } from "./restock-dialog";
 import { Product } from "@/lib/products";
 import Image from "next/image";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProductImage } from "../bakeshop/product-image";
 import { categories } from "../bakeshop/products";
 
 const MAX_STOCK = 20;
@@ -63,7 +63,7 @@ export function InventoryCards({ products }: { products: Product[] }) {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
                 {categoryProducts.map((product) => {
                   const status =
                     product.stock <= REORDER_POINT / 2
@@ -75,44 +75,42 @@ export function InventoryCards({ products }: { products: Product[] }) {
                   const style = statusStyles[status];
 
                   return (
-                    <Card
+                    <article
                       key={product.id}
-                      className="min-w-0 overflow-hidden rounded-2xl pt-0"
+                      className="group relative flex min-w-0 flex-col"
                     >
-                      <div className="relative aspect-video bg-muted">
+                      <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-muted">
                         {product.image && (
-                          <Image
+                          <ProductImage
                             src={product.image}
                             alt={product.name}
-                            fill
                             loading="eager"
-                            sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
-                            className="object-cover"
+                            sizes="(min-width: 1536px) 400px, (min-width: 1024px) 300px, 50vw"
+                            className="p-[12%] transition-transform duration-500 ease-out motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:scale-105"
                           />
                         )}
                       </div>
 
-                      <CardContent className="flex flex-1 flex-col gap-4">
-                        <div className="flex min-w-0 flex-col gap-1">
-                          <span className="text-xs text-muted-foreground">
+                      <h3
+                        title={product.name}
+                        className="mt-3 line-clamp-2 text-sm font-semibold wrap-anywhere sm:text-base xl:line-clamp-1"
+                      >
+                        {product.name}
+                      </h3>
+                      <p className="text-lg tabular-nums">
+                        {product.stock}{" "}
+                        <span className="text-sm">
+                          {product.stock === 1 ? "unit" : "units"}
+                        </span>
+                      </p>
+
+                      <div className="mt-auto flex flex-col gap-3 pt-2 text-xs">
+                        <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                          <span className="text-muted-foreground">
                             {product.category}
                           </span>
-
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            <span className="min-w-0 font-semibold wrap-anywhere">
-                              {product.name}
-                            </span>
-
-                            <span className="whitespace-nowrap text-sm text-muted-foreground">
-                              <span className="font-serif font-bold text-foreground tabular-nums">
-                                {product.stock}
-                              </span>{" "}
-                              {product.stock === 1 ? "unit" : "units"}
-                            </span>
-                          </div>
-
                           <span
-                            className={`flex items-center gap-2 text-xs ${style.text}`}
+                            className={`flex items-center gap-2 ${style.text}`}
                           >
                             <span
                               className={`size-2 rounded-full ${style.dot}`}
@@ -126,18 +124,18 @@ export function InventoryCards({ products }: { products: Product[] }) {
                             (product.stock / MAX_STOCK) * 100,
                             100,
                           )}
-                          className={`mt-auto h-2 ${style.bar}`}
+                          className={`h-2 ${style.bar}`}
                         />
 
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs text-muted-foreground">
-                            Reorder point · {REORDER_POINT} units
-                          </span>
+                        <span className="text-muted-foreground">
+                          Reorder point · {REORDER_POINT} units
+                        </span>
+                      </div>
 
-                          <RestockDialog name={product.name} id={product.id}/>
-                        </div>
-                      </CardContent>
-                    </Card>
+                      <div className="absolute top-3 right-3">
+                        <RestockDialog name={product.name} id={product.id} />
+                      </div>
+                    </article>
                   );
                 })}
               </div>

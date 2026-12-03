@@ -11,7 +11,7 @@ export const chat = createChat<ChatMessage>()
     writer.sleep(400);
     writer
       .tool("runCommand", {
-        input: { command: "sweet menu --category cakes --serves 10" },
+        input: { command: "whiskly menu --category cakes --serves 10" },
       })
       .sleep(800)
       .output({
@@ -38,7 +38,7 @@ If kids are coming, I'd go with the **Chocolate Fudge Cake**. It is the one that
       .tool("runCommand", {
         input: {
           command:
-            "sweet allergens --items chocolate-fudge,strawberry-shortcake,red-velvet",
+            "whiskly allergens --items chocolate-fudge,strawberry-shortcake,red-velvet",
         },
       })
       .sleep(800)
@@ -60,7 +60,7 @@ The **Strawberry Shortcake** has the shortest ingredient list, so it is the simp
     writer
       .tool("runCommand", {
         input: {
-          command: "sweet slots --item strawberry-shortcake --day saturday",
+          command: "whiskly slots --item strawberry-shortcake --day saturday",
         },
       })
       .sleep(1200)
@@ -87,7 +87,7 @@ Orders for Saturday close **Friday at 6:00 PM**, so it is best to place it early
     writer
       .tool("runCommand", {
         input: {
-          command: "sweet options --item strawberry-shortcake --type message",
+          command: "whiskly options --item strawberry-shortcake --type message",
         },
       })
       .sleep(800)
@@ -113,7 +113,7 @@ Just type the message in the **cake note** field at checkout.
     writer
       .tool("runCommand", {
         input: {
-          command: "sweet menu --category cupcakes,cookies --day saturday",
+          command: "whiskly menu --category cupcakes,cookies --day saturday",
         },
       })
       .sleep(900)
@@ -137,7 +137,7 @@ The **Sprinkle Sugar Cookies** are my pick for a kids' party, since they are eas
       .tool("runCommand", {
         input: {
           command:
-            "sweet cart add sprinkle-sugar-cookies --qty 1 && sweet cart total",
+            "whiskly cart add sprinkle-sugar-cookies --qty 1 && whiskly cart total",
         },
       })
       .sleep(1400)

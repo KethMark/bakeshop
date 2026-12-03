@@ -53,13 +53,20 @@ export function useCart() {
 
   const add = useMutation({
     scope,
-    mutationFn: async (product: Product) =>
+    mutationFn: async ({
+      product,
+      quantity,
+    }: {
+      product: Product;
+      quantity: number;
+    }) =>
       (
         await cartApi.post<{ quantity: number }>("/items", {
           productId: product.id,
+          quantity,
         })
       ).data,
-    onSuccess: ({ quantity }, product) => {
+    onSuccess: ({ quantity }, { product }) => {
       setItems((current) => {
         const existing = current.find((item) => item.product.id === product.id);
 

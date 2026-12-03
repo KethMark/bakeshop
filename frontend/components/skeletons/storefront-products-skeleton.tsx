@@ -1,53 +1,60 @@
-import {
-  Card,
-  CardAction,
-  CardFooter,
-  CardHeader,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function StorefrontProductsSkeleton() {
   return (
-    <div role="status" aria-label="Loading products" className="w-full px-1 py-2">
-      {/* Category tabs */}
-      <Skeleton className="mb-4 h-8 w-64 max-w-full rounded-full" />
+    <div
+      role="status"
+      aria-label="Loading products"
+      className="flex flex-col gap-10"
+    >
+      <Skeleton className="h-100 w-full rounded-xl sm:h-128 md:h-72 lg:h-80" />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[1, 2, 3, 4, 5, 6].map((card) => (
-          <Card key={card} className="min-w-0 overflow-hidden pt-0">
-            {/* Image */}
-            <Skeleton className="aspect-video w-full rounded-none" />
+      <section
+        data-products
+        className="flex min-h-[calc(100dvh-8.5rem)] scroll-mt-34 flex-col gap-8 lg:min-h-[calc(100dvh-5.5rem)] lg:scroll-mt-22"
+      >
+        <div className="flex flex-wrap gap-3">
+          {[1, 2, 3, 4].map((pill) => (
+            <Skeleton key={pill} className="h-9 w-28 rounded-full" />
+          ))}
+        </div>
 
-            <CardHeader>
-              {/* Stock badge */}
-              <CardAction>
-                <Skeleton className="h-5 w-16 rounded-full" />
-              </CardAction>
-
-              {/* Name */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((card) => (
+            <div key={card} className="space-y-3">
+              <Skeleton className="aspect-square w-full rounded-xl" />
               <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-9 w-28 rounded-full" />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
 
-              {/* Price */}
-              <Skeleton className="h-6 w-24" />
+export function ProductPageSkeleton() {
+  return (
+    <div role="status" aria-label="Loading product">
+      <Skeleton className="mb-6 h-5 w-64 max-w-full" />
 
-              {/* Description */}
-              <div className="space-y-2">
-                <Skeleton className="h-3 w-full" />
-                <Skeleton className="h-3 w-2/3" />
-              </div>
+      <div className="grid gap-8 md:grid-cols-2 lg:gap-16">
+        <Skeleton className="aspect-square w-full rounded-xl" />
 
-              {/* Sold */}
-              <Skeleton className="h-3 w-14" />
-            </CardHeader>
-
-            <CardFooter className="mt-auto w-full px-4">
-              <div className="flex w-full items-center gap-2">
-                <Skeleton className="size-11 shrink-0 rounded-full" />
-                <Skeleton className="h-8 flex-1 rounded-full" />
-              </div>
-            </CardFooter>
-          </Card>
-        ))}
+        <div className="space-y-6">
+          <Skeleton className="h-9 w-3/4" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-12 w-40 rounded-full" />
+          <div className="flex gap-4">
+            <Skeleton className="h-12 flex-1 rounded-full" />
+            <Skeleton className="h-12 flex-1 rounded-full" />
+          </div>
+          <Skeleton className="h-32 w-full rounded-xl" />
+        </div>
       </div>
     </div>
   );

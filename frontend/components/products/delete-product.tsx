@@ -65,7 +65,8 @@ async function handleDelete() {
           render={
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
+              className="rounded-full bg-background shadow-sm hover:bg-background"
               aria-label={`Options for ${name}`}
             >
               <IconDots />

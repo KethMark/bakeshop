@@ -84,7 +84,7 @@ export function RestockDialog({ name, id }: { name: string; id: number }) {
             variant="ghost"
             size="icon-sm"
             aria-label={`Restock ${name}`}
-            className="rounded-md"
+            className="rounded-full bg-background shadow-sm hover:bg-background"
           >
             <IconPlus stroke={1.5} />
           </Button>

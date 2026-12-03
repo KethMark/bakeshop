@@ -109,14 +109,14 @@ export function CheckoutAddress({ invalid }: { invalid: boolean }) {
   }
 
   if (isPending) {
-    return <Skeleton className="h-18.5 w-full rounded-md" />;
+    return <Skeleton className="h-32 w-full rounded-xl" />;
   }
 
   if (isLoadingError) {
     return (
       <p
         role="alert"
-        className="rounded-md border p-4 text-xs text-destructive"
+        className="rounded-xl border p-5 text-xs text-destructive"
       >
         Could not load your address. Make sure you&apos;re signed in, then
         refresh.
@@ -126,41 +126,52 @@ export function CheckoutAddress({ invalid }: { invalid: boolean }) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <Item
-        variant="outline"
-        role="group"
-        aria-label="Delivery address"
+      <section
         className={cn(
-          "w-full flex-nowrap gap-2 rounded-md p-4 pl-3",
+          "rounded-xl border p-5",
           invalid && "border-destructive!",
         )}
       >
-        <ItemMedia className="h-7 shrink-0 items-center border-r pr-2">
-          <IconMapPin className="size-5" stroke={1.5} aria-hidden="true" />
-        </ItemMedia>
+        <h2 className="mb-4 text-lg font-bold">Delivery Information</h2>
+        <Item
+          role="group"
+          aria-label="Delivery address"
+          className="w-full flex-nowrap gap-2 border-0 p-0"
+        >
+          <ItemMedia className="h-7 shrink-0 items-center border-r pr-2">
+            <IconMapPin className="size-5" stroke={1.5} aria-hidden="true" />
+          </ItemMedia>
 
-        <ItemContent className="min-w-0 flex-1">
-          <ItemDescription className="line-clamp-none wrap-anywhere text-xs text-foreground">
-            {address
-              ? `${address.street}, ${address.barangay}, ${address.city}, ${address.province}`
-              : "Add a delivery address before placing your order."}
-          </ItemDescription>
-
-          {address && (
-            <ItemDescription className="text-xs">
-              Mobile: {address.phone}
+          <ItemContent className="min-w-0 flex-1">
+            <ItemDescription className="line-clamp-none wrap-anywhere text-xs text-foreground">
+              {address
+                ? `${address.street}, ${address.barangay}, ${address.city}, ${address.province}`
+                : "Add a delivery address before placing your order."}
             </ItemDescription>
-          )}
-        </ItemContent>
 
-        <ItemActions className="shrink-0">
-          <DialogTrigger
-            render={<Button type="button" size="lg" className="text-xs" />}
-          >
-            {address ? "Edit address" : "Add address"}
-          </DialogTrigger>
-        </ItemActions>
-      </Item>
+            {address && (
+              <ItemDescription className="text-xs">
+                Mobile: {address.phone}
+              </ItemDescription>
+            )}
+          </ItemContent>
+
+          <ItemActions className="shrink-0">
+            <DialogTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  className="rounded-full text-xs"
+                />
+              }
+            >
+              {address ? "Edit address" : "Add address"}
+            </DialogTrigger>
+          </ItemActions>
+        </Item>
+      </section>
 
       <DialogContent className="max-h-[90dvh] overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden sm:max-w-md">
         <DialogHeader>

@@ -16,18 +16,14 @@ import {
   IconPackage,
   IconUsers,
   IconBox,
-  IconBowlChopsticks
 } from "@tabler/icons-react";
+import { BrandLogo } from "@/components/brand-logo";
+import { useSession } from "@/lib/auth";
 import { NavMain } from "./nav-main";
 import { NavSecondary } from "./nav-secondary";
 import { NavUser } from "./nav-user";
 
 const data = {
-  user: {
-    name: "Mark Berou",
-    email: "mark.berou@example.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
   navMain: [
     {
       title: "Overview",
@@ -58,6 +54,8 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { data: session } = useSession();
+
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader className="gap-5 p-4 pb-2">
@@ -65,10 +63,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton
               render={<Link href="/admin" />}
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
+              className="h-auto data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <IconBowlChopsticks className="size-6!" stroke={1.5} />
-              <span className="text-lg font-semibold">Sweet & Co.</span>
+              <BrandLogo />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -77,8 +74,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={data.navMain} />
         <NavSecondary />
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser user={data.user} />
+      <SidebarFooter className="min-h-16">
+        {session && (
+          <NavUser
+            user={{
+              name: session.user.name,
+              email: session.user.email,
+              avatar: session.user.image ?? undefined,
+            }}
+          />
+        )}
       </SidebarFooter>
     </Sidebar>
   );

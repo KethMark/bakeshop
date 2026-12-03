@@ -1,0 +1,54 @@
+import { CheckoutForm } from "@/components/checkout/checkout-form";
+import { CheckoutProducts } from "@/components/checkout/checkout-products";
+import { getProducts } from "@/lib/get-products";
+import { calculateShippingFee } from "@/lib/shipping";
+
+type CheckoutPageProps = {
+  searchParams: Promise<{ item?: string | string[] }>;
+};
+
+export default async function CheckoutPage({
+  searchParams,
+}: CheckoutPageProps) {
+  const { item } = await searchParams;
+  const entries = Array.isArray(item) ? item : item ? [item] : [];
+  const products = entries.length > 0 ? await getProducts() : [];
+  const seen = new Set<number>();
+
+  const selectedItems = entries.flatMap((entry) => {
+    const match = /^(\d+):(\d+)$/.exec(entry);
+    if (!match) return [];
+
+    const product = products.find((p) => p.id === Number(match[1]));
+    const quantity = Number(match[2]);
+
+    if (!product || quantity < 1 || quantity > product.stock) return [];
+
+    if (seen.has(product.id)) return [];
+    seen.add(product.id);
+
+    return [{ product, quantity }];
+  });
+
+  const subtotal = selectedItems.reduce(
+    (sum, { product, quantity }) => sum + product.price * quantity,
+    0,
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold">Checkout</h1>
+
+      <CheckoutForm
+        items={selectedItems.map(({ product, quantity }) => ({
+          productId: product.id,
+          quantity,
+        }))}
+        subtotal={subtotal}
+        shippingFee={calculateShippingFee(subtotal)}
+      >
+        <CheckoutProducts selectedItems={selectedItems} />
+      </CheckoutForm>
+    </div>
+  );
+}

@@ -8,7 +8,7 @@ import {
   IconShoppingBag,
   IconTrash,
 } from "@tabler/icons-react";
-import { peso } from "@/lib/products";
+import { peso, type Product } from "@/lib/products";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,22 +21,21 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import type { ProductDetails } from "./products-details";
-
 import { Checkbox } from "@/components/ui/checkbox";
 import type { CartItem } from "@/lib/cart";
 import { cn } from "@/lib/utils";
+import { ProductImage } from "./product-image";
 
 type ProductCartProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: CartItem[];
   onSelectionChange: (
-    productId: ProductDetails["id"],
+    productId: Product["id"],
     selected: boolean,
   ) => void;
-  onQuantityChange: (productId: ProductDetails["id"], quantity: number) => void;
-  onRemove: (productId: ProductDetails["id"]) => void;
+  onQuantityChange: (productId: Product["id"], quantity: number) => void;
+  onRemove: (productId: Product["id"]) => void;
   onCheckout: (selectedItems: CartItem[]) => void;
 };
 
@@ -75,23 +74,26 @@ export function ProductCart({
         render={
           <Button
             type="button"
-            variant="secondary"
-            size="icon-lg"
-            className="relative rounded-full"
+            variant="ghost"
+            size="lg"
+            className="relative rounded-full px-2 sm:px-3"
             aria-label={`Open cart, ${itemCount} ${
               itemCount === 1 ? "item" : "items"
             }`}
           >
-            <IconShoppingBag className="size-5!" stroke={1.5} />
+            <span className="relative">
+              <IconShoppingBag className="size-5.5!" stroke={1.5} />
 
-            {itemCount > 0 && (
-              <span
-                aria-hidden="true"
-                className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
-              >
-                {itemCount > 99 ? "99+" : itemCount}
-              </span>
-            )}
+              {itemCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-2 -right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+                >
+                  {itemCount > 99 ? "99+" : itemCount}
+                </span>
+              )}
+            </span>
+            <span className="hidden sm:inline">Cart</span>
           </Button>
         }
       />
@@ -158,13 +160,12 @@ export function ProductCart({
                         className="shrink-0"
                       />
 
-                      <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-muted sm:size-24">
-                        <Image
+                      <div className="relative isolate size-20 shrink-0 overflow-hidden rounded-2xl bg-muted sm:size-24">
+                        <ProductImage
                           src={itemProduct.image}
                           alt={itemProduct.name}
-                          fill
                           sizes="96px"
-                          className="object-cover"
+                          className="p-2"
                         />
                       </div>
                     </div>

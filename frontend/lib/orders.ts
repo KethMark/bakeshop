@@ -1,0 +1,39 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import axios, { isAxiosError } from "axios";
+
+import { productsQueryKey } from "@/hooks/use-products";
+import { API_ORIGIN } from "@/lib/api-urls";
+import { cartQueryKey } from "@/lib/cart";
+import type { Product } from "@/lib/products";
+
+export type OrderLine = { productId: Product["id"]; quantity: number };
+
+type NewOrder = { items: OrderLine[]; paymentMethod: string };
+
+export function orderErrorMessage(error: unknown) {
+  return (
+    (isAxiosError<{ message?: string }>(error) &&
+      error.response?.data.message) ||
+    "Could not place your order. Please try again."
+  );
+}
+
+export function usePlaceOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (order: NewOrder) =>
+      (
+        await axios.post<{ orderId: string }>(
+          `${API_ORIGIN}/api/v1/orders`,
+          order,
+          { withCredentials: true },
+        )
+      ).data,
+    // Stock and cart may have changed whether or not the order went through
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: cartQueryKey });
+      queryClient.invalidateQueries({ queryKey: productsQueryKey });
+    },
+  });
+}
