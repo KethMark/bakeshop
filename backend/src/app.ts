@@ -7,6 +7,7 @@ import { auth } from "./services/auth.js";
 import { postLoginRouter } from "./routers/post-login.router.js";
 import { cartRouter } from "./routers/cart.router.js";
 import { addressRouter } from "./routers/address.router.js";
+import { orderRouter } from "./routers/order.router.js";
 
 const app: Express = express();
 const port = Number(process.env["PORT"] ?? 4000);
@@ -25,6 +26,7 @@ app.use(express.json());
 app.use("/api/v1/products", productRouter);
 app.use("/api/v1/cart", cartRouter);
 app.use("/api/v1/addresses", addressRouter);
+app.use("/api/v1/orders", orderRouter);
 app.use("/post-login", postLoginRouter);
 
 app.listen(port, "127.0.0.1", () => {

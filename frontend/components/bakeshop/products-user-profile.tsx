@@ -23,28 +23,27 @@ import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { signOut, useSession } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { cartQueryKey } from "@/lib/cart";
+import { cn, getInitials } from "@/lib/utils";
 import { addressQueryKey } from "../checkout/checkout-address";
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join("");
-}
 
 export const UserProfile = () => {
   const { data: session, isPending } = useSession();
   const queryClient = useQueryClient();
 
   if (isPending) {
-    return <Skeleton className="size-9 rounded-xl" />;
+    return <Skeleton className="h-9 w-9 rounded-full sm:w-24" />;
   }
 
   if (!session) {
     return (
-      <Link href="/login" className={buttonVariants({ size: "lg" })}>
+      <Link
+        href="/login"
+        className={cn(
+          buttonVariants({ variant: "ghost", size: "lg" }),
+          "rounded-full px-2 sm:px-3",
+        )}
+      >
+        <IconUser className="size-5.5" stroke={1.5} />
         Sign in
       </Link>
     );
@@ -62,7 +61,12 @@ export const UserProfile = () => {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="secondary" size="icon-lg" aria-label="Account menu">
+          <Button
+            variant="ghost"
+            size="lg"
+            className="rounded-full px-2 sm:px-3"
+            aria-label="Account menu"
+          >
             <Avatar size="sm">
               <AvatarImage
                 src={user.image ?? undefined}
@@ -72,6 +76,7 @@ export const UserProfile = () => {
               <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
               <AvatarBadge className="bg-green-600 dark:bg-green-800" />
             </Avatar>
+            <span className="hidden sm:inline">Account</span>
           </Button>
         }
       />

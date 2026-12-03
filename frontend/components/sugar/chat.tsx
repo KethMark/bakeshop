@@ -1,11 +1,10 @@
 "use client";
 
-import { useChat } from "@ai-sdk/react";
+import { Chat, useChat } from "@ai-sdk/react";
 import {
   IconCornerDownLeft,
   IconPaperclip,
   IconPlus,
-  IconArrowLeft,
   IconDownload,
   IconX,
 } from "@tabler/icons-react";
@@ -46,7 +45,6 @@ import { Markdown } from "./markdown";
 import React from "react";
 import type { UIDataTypes, UIMessage } from "ai";
 import { Input } from "../ui/input";
-import Link from "next/link";
 import { StepRow } from "./step-row";
 import { chat } from "@/lib/bakeshop-chat";
 
@@ -63,6 +61,10 @@ export type ChatMessage = UIMessage<
 
 const initialMessages = chat.get(0);
 const transport = chat.transport({ delayMs: 20 });
+const sugarChat = new Chat<ChatMessage>({
+  messages: initialMessages,
+  transport,
+});
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
 
 type PreviewImage = { url: string; filename: string };
@@ -162,8 +164,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
 
 export function SugarChat() {
   const { messages, sendMessage, status } = useChat<ChatMessage>({
-    messages: initialMessages,
-    transport,
+    chat: sugarChat,
   });
 
   const [selectedImages, setSelectedImages] = React.useState<SelectedImage[]>(
@@ -282,17 +283,7 @@ export function SugarChat() {
 
   return (
     <MessageScrollerProvider autoScroll>
-      <div className="relative flex w-full h-dvh flex-col  [[data-slot=preview]:has(&)]:bg-background [[data-slot=preview]:has(&)>div]:p-0!">
-        <Button
-          variant="outline"
-          size="sm"
-          nativeButton={false}
-          render={<Link href="/admin" />}
-          className="absolute left-4 top-4 z-10 rounded-md py-4 px-2"
-        >
-          <IconArrowLeft className="size-4" stroke={1.5} />
-          Back
-        </Button>
+      <div className="@container relative flex h-full w-full flex-col  [[data-slot=preview]:has(&)]:bg-background [[data-slot=preview]:has(&)>div]:p-0!">
         <div
           className={`flex min-h-0 w-full flex-1 flex-col gap-4 ${
             isEmpty ? "justify-center" : ""
@@ -304,7 +295,7 @@ export function SugarChat() {
                 <MessageScrollerViewport>
                   <MessageScrollerContent
                     aria-busy={isBusy}
-                    className="mx-auto w-full max-w-175 gap-6 px-8 py-0"
+                    className="mx-auto w-full max-w-175 gap-6 px-4 py-0 @md:px-8"
                   >
                     {messages.map((message, index) => (
                       <ChatMessageRow
@@ -446,11 +437,11 @@ export function SugarChat() {
                   </DropdownMenu>
                 </div>
 
-                <p className="order-last w-full text-center text-xs text-muted-foreground sm:order-0 sm:w-auto sm:flex-1">
-                  Sugar is AI and can make mistakes.
+                <p className="flex-1 py-1 text-center text-xs text-balance text-muted-foreground">
+                  Demo: sample answers, not real prices or allergy info.
                 </p>
 
-                <div className="hidden w-24 sm:block" />
+                <div className="w-8" />
               </div>
             </form>
             <Dialog

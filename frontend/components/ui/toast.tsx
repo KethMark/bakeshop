@@ -34,7 +34,7 @@ function ToastViewport({
         "pointer-events-none fixed z-100 outline-none",
         position === "top-center"
           ? "inset-x-4 top-[max(1rem,env(safe-area-inset-top))] mx-auto w-auto max-w-sm"
-          : "inset-x-4 bottom-4 mx-auto w-auto max-w-sm sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+          : "inset-x-4 bottom-4 mx-auto w-auto max-w-sm in-[body:has([data-sugar-launcher])]:bottom-22 sm:right-4 sm:left-auto sm:mx-0 sm:w-full sm:in-[body:has([data-sugar-launcher])]:right-auto sm:in-[body:has([data-sugar-launcher])]:bottom-4 sm:in-[body:has([data-sugar-launcher])]:left-4",
         className
       )}
       {...props}

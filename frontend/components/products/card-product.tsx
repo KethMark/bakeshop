@@ -1,24 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { IconDots, IconTrash } from "@tabler/icons-react";
-
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { peso, Product } from "@/lib/products";
+import type { Product } from "@/lib/products";
+import { Price } from "../bakeshop/product-card";
+import { ProductImage } from "../bakeshop/product-image";
 import { categories } from "../bakeshop/products";
 import { DeleteProduct } from "./delete-product";
 
@@ -55,43 +41,41 @@ export function ProductCards({ products }: { products: Product[] }) {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
                 {categoryProducts.map((product) => (
-                  <Card
-                    key={product.name}
-                    className="min-w-0 overflow-hidden pt-0"
+                  <article
+                    key={product.id}
+                    className="group relative flex min-w-0 flex-col"
                   >
-                    <div className="relative aspect-video bg-muted">
+                    <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-muted">
                       {product.image && (
-                        <Image
+                        <ProductImage
                           src={product.image}
                           alt={product.name}
-                          fill
                           loading="eager"
-                          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                          className="object-cover"
+                          sizes="(min-width: 1536px) 400px, (min-width: 1024px) 300px, 50vw"
+                          className="p-[12%] transition-transform duration-500 ease-out motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:scale-105"
                         />
                       )}
                     </div>
 
-                    <CardHeader>
-                      <CardAction>
-                        <DeleteProduct id={product.id} name={product.name} />
-                      </CardAction>
+                    <h3
+                      title={product.name}
+                      className="mt-3 line-clamp-2 text-sm font-semibold wrap-anywhere sm:text-base xl:line-clamp-1"
+                    >
+                      {product.name}
+                    </h3>
+                    <Price value={product.price} />
 
-                      <CardTitle>{product.name}</CardTitle>
+                    <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <p>{product.category}</p>
+                      <p>{product.sold} sold this week</p>
+                    </div>
 
-                      <p className="text-base font-semibold">
-                        {peso.format(product.price)}
-                      </p>
-
-                      <CardDescription>{product.category}</CardDescription>
-
-                      <p className="text-xs text-muted-foreground">
-                        {product.sold} sold this week
-                      </p>
-                    </CardHeader>
-                  </Card>
+                    <div className="absolute top-3 right-3">
+                      <DeleteProduct id={product.id} name={product.name} />
+                    </div>
+                  </article>
                 ))}
               </div>
             )}

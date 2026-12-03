@@ -46,12 +46,16 @@ export async function addCartItem(req: Request, res: Response) {
   const body = addCartItemSchema.safeParse(req.body);
 
   if (!body.success) {
-    res.status(422).json({ message: "Send a valid productId." });
+    res.status(422).json({ message: "Send a valid productId and quantity." });
     return;
   }
 
-  const { productId } = body.data;
-  const item = await cartService.addOneToCart(res.locals["userId"], productId);
+  const { productId, quantity } = body.data;
+  const item = await cartService.addToCart(
+    res.locals["userId"],
+    productId,
+    quantity,
+  );
 
   if (!item) {
     const product = await cartService.findProduct(productId);
@@ -65,7 +69,7 @@ export async function addCartItem(req: Request, res: Response) {
       message:
         product.stock <= 0
           ? "This product is sold out."
-          : "All available units are already in your cart.",
+          : "There isn't enough stock to add that many.",
     });
     return;
   }

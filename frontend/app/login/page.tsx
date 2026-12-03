@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { IconBowlChopsticks } from "@tabler/icons-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { signIn } from "@/lib/auth";
 import { API_ORIGIN } from "@/lib/api-urls";
@@ -21,10 +21,7 @@ export default function LoginPage() {
     <main className="grid min-h-svh lg:grid-cols-2">
       <section className="flex flex-col justify-center px-6 py-12 sm:px-16 ">
         <div className="mx-auto w-full max-w-xs space-y-8 ">
-          <div className="flex items-center gap-2 justify-center">
-            <IconBowlChopsticks className="size-7!" stroke={1.5} />
-            <span className="text-2xl font-semibold">Sweet & Co.</span>
-          </div>
+          <BrandLogo className="mx-auto h-16" />
 
           <p className="text-muted-foreground text-center">
             To Get Started <br /> Sign In Below To Continue{" "}

@@ -1,13 +1,4 @@
-import Image from "next/image";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-
+import { ProductImage } from "@/components/bakeshop/product-image";
 import { peso, type Product } from "@/lib/products";
 
 type CheckoutProductsProps = {
@@ -16,62 +7,49 @@ type CheckoutProductsProps = {
 
 export const CheckoutProducts = ({ selectedItems }: CheckoutProductsProps) => {
   return (
-    <>
+    <section className="rounded-xl border p-5">
+      <h2 className="mb-4 text-lg font-bold">Review Items</h2>
+
       {selectedItems.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No items available for checkout.
         </p>
       ) : (
-        <Table aria-label="Products ordered">
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col" className="text-xs">
-                Products ordered
-              </TableHead>
-              <TableHead scope="col" className="text-right text-xs">
-                Unit price
-              </TableHead>
-              <TableHead scope="col" className="text-right text-xs">
-                Item subtotal
-              </TableHead>
-            </TableRow>
-          </TableHeader>
+        <ul className="divide-y">
+          {selectedItems.map(({ product, quantity }) => (
+            <li
+              key={product.id}
+              className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
+            >
+              <div className="relative isolate size-16 shrink-0 overflow-hidden rounded-lg bg-muted sm:size-24">
+                <ProductImage
+                  src={product.image}
+                  alt=""
+                  loading="eager"
+                  sizes="96px"
+                  className="p-2"
+                />
+              </div>
 
-          <TableBody>
-            {selectedItems.map(({ product, quantity }) => (
-              <TableRow key={product.id}>
-                <TableCell className="py-3 whitespace-normal">
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <Image
-                      src={product.image}
-                      alt=""
-                      width={56}
-                      loading="eager"
-                      height={56}
-                      className="size-10 shrink-0 rounded-md object-cover sm:size-14"
-                    />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold wrap-anywhere">{product.name}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {peso.format(product.price)} each
+                </p>
+              </div>
 
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{product.name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Quantity: {quantity}
-                      </p>
-                    </div>
-                  </div>
-                </TableCell>
-
-                <TableCell className="text-right text-xs tabular-nums sm:text-sm">
-                  {peso.format(product.price)}
-                </TableCell>
-
-                <TableCell className="text-right text-xs font-medium tabular-nums sm:text-sm">
+              <div className="shrink-0 text-right">
+                <p className="font-semibold tabular-nums">
                   {peso.format(product.price * quantity)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Quantity: {quantity}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
-    </>
+    </section>
   );
 };

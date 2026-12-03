@@ -23,6 +23,12 @@ import {
   IconLogout,
   IconUserCode,
 } from "@tabler/icons-react";
+import { getInitials } from "@/lib/utils";
+import { signOut } from "@/lib/auth";
+import { useQueryClient } from "@tanstack/react-query";
+import { cartQueryKey } from "@/lib/cart";
+import { addressQueryKey } from "../checkout/checkout-address";
+import { useRouter } from "next/navigation";
 
 export function NavUser({
   user,
@@ -30,10 +36,20 @@ export function NavUser({
   user: {
     name: string;
     email: string;
-    avatar: string;
+    avatar?: string;
   };
 }) {
   const { isMobile } = useSidebar();
+  const queryClient = useQueryClient();
+  const router  = useRouter();
+
+  async function handleLogout() {
+    await signOut();
+    await queryClient.resetQueries({ queryKey: cartQueryKey });
+    queryClient.removeQueries({ queryKey: addressQueryKey });
+    router.push("/")
+  }
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -47,8 +63,14 @@ export function NavUser({
             }
           >
             <Avatar className="h-8 w-8 rounded-lg grayscale">
-              <AvatarImage src={user.avatar} alt={user.name} />
-              <AvatarFallback className="rounded-lg">M</AvatarFallback>
+              <AvatarImage
+                src={user.avatar}
+                alt={user.name}
+                referrerPolicy="no-referrer"
+              />
+              <AvatarFallback className="rounded-lg">
+                {getInitials(user.name)}
+              </AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{user.name}</span>
@@ -68,8 +90,14 @@ export function NavUser({
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                   <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarImage src={user.avatar} alt={user.name} />
-                    <AvatarFallback className="rounded-lg">CN</AvatarFallback>
+                    <AvatarImage
+                      src={user.avatar}
+                      alt={user.name}
+                      referrerPolicy="no-referrer"
+                    />
+                    <AvatarFallback className="rounded-lg">
+                      {getInitials(user.name)}
+                    </AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{user.name}</span>
@@ -96,8 +124,8 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <IconLogout />
+            <DropdownMenuItem variant="destructive" onClick={handleLogout}>
+              <IconLogout stroke={1.5} />
               Log out
             </DropdownMenuItem>
           </DropdownMenuContent>

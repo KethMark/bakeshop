@@ -22,18 +22,22 @@ export async function listCartItems(userId: string) {
     .all();
 }
 
-// Adds 1 in a single statement, without going over the stock
-export async function addOneToCart(userId: string, productId: number) {
+// Adds the quantity in a single statement, without going over the stock
+export async function addToCart(
+  userId: string,
+  productId: number,
+  quantity: number,
+) {
   const customer = await getOrCreateCustomer(userId);
 
   const plan = db.raw.sql`
     INSERT INTO "public"."CartItem" AS c ("customerId", "productId", "quantity", "selected")
-    SELECT ${customer.id}, p."id", 1, false
+    SELECT ${customer.id}, p."id", ${quantity}, false
     FROM "public"."Product" AS p
-    WHERE p."id" = ${productId} AND p."stock" > 0
+    WHERE p."id" = ${productId} AND p."stock" >= ${quantity}
     ON CONFLICT ("customerId", "productId") DO UPDATE
-    SET "quantity" = c."quantity" + 1
-    WHERE c."quantity" < (
+    SET "quantity" = c."quantity" + EXCLUDED."quantity"
+    WHERE c."quantity" + EXCLUDED."quantity" <= (
       SELECT "stock" FROM "public"."Product" WHERE "id" = c."productId"
     )
     RETURNING "productId", "quantity"
