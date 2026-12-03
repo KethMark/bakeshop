@@ -7,16 +7,19 @@ export async function placeOrder(req: Request, res: Response) {
   const body = placeOrderSchema.safeParse(req.body);
 
   if (!body.success) {
-    res.status(422).json({ message: "Check your items and payment method." });
+    res
+      .status(422)
+      .json({ message: "Check your items, address, and payment method." });
     return;
   }
 
-  const { items, paymentMethod } = body.data;
+  const { items, addressId, paymentMethod } = body.data;
 
   try {
     const order = await orderService.placeOrder(
       res.locals["userId"],
       items,
+      addressId,
       paymentMethod,
     );
     res.status(201).json(order);

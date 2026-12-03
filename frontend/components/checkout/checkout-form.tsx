@@ -10,13 +10,14 @@ import { useRouter } from "next/navigation";
 
 import { toast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth";
+import { pickAddress, useAddresses } from "@/lib/addresses";
 import { checkoutSchema } from "@/lib/checkout-schema";
 import {
   orderErrorMessage,
   usePlaceOrder,
   type OrderLine,
 } from "@/lib/orders";
-import { CheckoutAddress, useAddress } from "./checkout-address";
+import { CheckoutAddress } from "./checkout-address";
 import { CheckoutOrderSummary } from "./checkout-order-summary";
 import { CheckoutPayment } from "./checkout-payment";
 
@@ -35,7 +36,10 @@ export function CheckoutForm({
 }: CheckoutFormProps) {
   const router = useRouter();
   const { data: session, isPending: isSessionPending } = useSession();
-  const { data: address } = useAddress();
+  const { data: addresses } = useAddresses();
+  // null until the customer picks one; until then their default is used
+  const [chosenId, setChosenId] = useState<number | null>(null);
+  const address = pickAddress(addresses, chosenId);
   const placeOrder = usePlaceOrder();
   const [isLeaving, startLeaving] = useTransition();
   const [paymentMethod, setPaymentMethod] = useState("cod");
@@ -56,11 +60,11 @@ export function CheckoutForm({
     setSubmitAttempted(true);
 
     const result = checkoutSchema.safeParse({
-      deliveryAddress: address,
+      addressId: address?.id,
       paymentMethod,
     });
 
-    if (!result.success) {
+    if (!result.success || !address) {
       toast.add({
         title: address
           ? "Check your delivery address and payment method."
@@ -70,9 +74,18 @@ export function CheckoutForm({
       return;
     }
 
+    if (!address.recipientName) {
+      toast.add({
+        title: "Add the recipient's name to your delivery address.",
+        type: "warning",
+      });
+      return;
+    }
+
     try {
       const { orderId } = await placeOrder.mutateAsync({
         items,
+        addressId: result.data.addressId,
         paymentMethod: result.data.paymentMethod,
       });
 
@@ -90,7 +103,11 @@ export function CheckoutForm({
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
       <div className="flex min-w-0 flex-col gap-6">
         {children}
-        <CheckoutAddress invalid={submitAttempted && !address} />
+        <CheckoutAddress
+          invalid={submitAttempted && !address?.recipientName}
+          chosenId={chosenId}
+          onChoose={setChosenId}
+        />
       </div>
 
       {items.length > 0 && (

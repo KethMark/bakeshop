@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 
 import { db } from "../prisma/db.js";
-import { listAddresses } from "./address.service.js";
+import { findAddress } from "./address.service.js";
+import { findCustomer } from "./cart.service.js";
 
 type OrderLine = { productId: number; quantity: number };
 
@@ -29,15 +30,24 @@ function createOrderId() {
 export async function placeOrder(
   userId: string,
   items: OrderLine[],
+  addressId: number,
   paymentMethod: "cod",
 ) {
-  const [address] = await listAddresses(userId); // newest first
+  const customer = await findCustomer(userId);
+  // Only the customer's own addresses can be used
+  const address = customer && (await findAddress(customer.id, addressId));
 
   if (!address) {
-    throw new OrderError(422, "Add a delivery address first.");
+    throw new OrderError(422, "Choose a delivery address.");
   }
 
-  const { customerId, street, barangay, city, province, phone } = address;
+  // Addresses saved before recipient names were collected
+  if (!address.recipientName) {
+    throw new OrderError(422, "Add the recipient's name to this address.");
+  }
+
+  const { customerId, recipientName, street, barangay, city, province, phone } =
+    address;
 
   // The same lock order for everyone, so two orders can't block each other
   const lines = [...items].sort((a, b) => a.productId - b.productId);
@@ -89,6 +99,7 @@ export async function placeOrder(
 
     await tx.orm.public.OrderDelivery.create({
       orderId: order.id,
+      recipientName,
       street,
       barangay,
       city,

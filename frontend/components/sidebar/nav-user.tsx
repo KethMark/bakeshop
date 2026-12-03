@@ -27,7 +27,7 @@ import { getInitials } from "@/lib/utils";
 import { signOut } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { cartQueryKey } from "@/lib/cart";
-import { addressQueryKey } from "../checkout/checkout-address";
+import { addressesQueryKey } from "@/lib/addresses";
 import { useRouter } from "next/navigation";
 
 export function NavUser({
@@ -46,7 +46,7 @@ export function NavUser({
   async function handleLogout() {
     await signOut();
     await queryClient.resetQueries({ queryKey: cartQueryKey });
-    queryClient.removeQueries({ queryKey: addressQueryKey });
+    queryClient.removeQueries({ queryKey: addressesQueryKey });
     router.push("/")
   }
 
