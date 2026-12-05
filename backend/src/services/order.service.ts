@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { db } from "../prisma/db.js";
 import { findAddress } from "./address.service.js";
 import { findCustomer } from "./cart.service.js";
+import { productImageUrl } from "./product-image.service.js";
 
 type OrderLine = { productId: number; quantity: number };
 
@@ -128,4 +129,71 @@ export async function placeOrder(
 
     return { orderId: order.orderId };
   });
+}
+
+function toCents(amount: unknown) {
+  return Math.round(Number(amount) * 100);
+}
+
+// The signed-in customer's orders, newest first, for the "My Orders" page.
+// Each item carries the customer's review of that product, if any, so the
+// page knows whether to show "Rate" or "Edit review".
+export async function listMyOrders(userId: string) {
+  const customer = await findCustomer(userId);
+  if (!customer) return [];
+
+  const [orders, reviews] = await Promise.all([
+    db.orm.public.CustomerOrder.where({ customerId: customer.id })
+      .include("delivery")
+      .include("items", (items) => items.include("product"))
+      .orderBy((order) => order.id.desc())
+      .all(),
+    db.orm.public.ProductReview.where({ customerId: customer.id }).all(),
+  ]);
+
+  // One review per product, so the same review shows on every order with it
+  const reviewByProduct = new Map(
+    reviews.map(({ id, productId, rating, comment, createdAt, updatedAt }) => [
+      productId,
+      { id, rating, comment, createdAt, updatedAt },
+    ]),
+  );
+
+  return Promise.all(
+    orders.map(async (order) => {
+      const items = await Promise.all(
+        order.items.map(async (item) => ({
+          productId: item.productId,
+          name: item.product.name,
+          image: await productImageUrl(item.product.image),
+          quantity: item.quantity,
+          unitPrice: Number(item.unitPrice),
+          myReview: reviewByProduct.get(item.productId) ?? null,
+        })),
+      );
+
+      // Added in cents so the total doesn't pick up rounding errors
+      const subtotalCents = order.items.reduce(
+        (sum, item) => sum + toCents(item.unitPrice) * item.quantity,
+        0,
+      );
+
+      return {
+        id: order.id,
+        orderId: order.orderId,
+        status: order.status,
+        paymentMethod: order.paymentMethod,
+        createdAt: order.createdAt,
+        total: (subtotalCents + toCents(order.shippingFee)) / 100,
+        delivery: order.delivery && {
+          recipientName: order.delivery.recipientName,
+          street: order.delivery.street,
+          barangay: order.delivery.barangay,
+          city: order.delivery.city,
+          province: order.delivery.province,
+        },
+        items,
+      };
+    }),
+  );
 }

@@ -26,7 +26,7 @@ export function Hero() {
           alt=""
           loading="eager"
           sizes="(min-width: 768px) 60vw, 100vw"
-          className="object-right-bottom mix-blend-normal"
+          className="object-bottom-right mix-blend-normal"
         />
       </div>
     </section>

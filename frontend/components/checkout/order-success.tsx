@@ -28,12 +28,23 @@ export function OrderSuccess() {
         Please prepare cash for when it arrives.
       </p>
 
-      <Link
-        href="/"
-        className={cn(buttonVariants(), "h-11 rounded-full px-6 text-base")}
-      >
-        Continue shopping
-      </Link>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link
+          href="/orders"
+          className={cn(buttonVariants(), "h-11 rounded-full px-6 text-base")}
+        >
+          View my orders
+        </Link>
+        <Link
+          href="/"
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "h-11 rounded-full px-6 text-base",
+          )}
+        >
+          Continue shopping
+        </Link>
+      </div>
     </section>
   );
 }

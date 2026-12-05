@@ -13,7 +13,14 @@ import {
   productStorage,
 } from "../config/product-storage.js";
 import { db } from "../prisma/db.js";
-import { createProductSchema, restockSchema } from "../validators/product.validator.js";
+import { ratingSummaries } from "../services/review.service.js";
+import {
+  createProductSchema,
+  parStockSchema,
+  restockSchema,
+} from "../validators/product.validator.js";
+import { productImageUrl } from "../services/product-image.service.js";
+import { productSalesThisWeek } from "../services/sales.service.js";
 
 export async function createProduct(req: Request, res: Response) {
   const fields = createProductSchema.safeParse(req.body);
@@ -125,22 +132,24 @@ export async function createProduct(req: Request, res: Response) {
 }
 
 export async function listProducts(_req: Request, res: Response) {
-  const rows = await db.orm.public.Product.orderBy((product) =>
-    product.id.desc(),
-  ).all();
+  const [rows, ratings, weeklySales] = await Promise.all([
+    db.orm.public.Product.orderBy((product) => product.id.desc()).all(),
+    ratingSummaries(),
+    productSalesThisWeek(),
+  ]);
+    const unitsThisWeek = new Map(
+    weeklySales.map(({ productId, units }) => [productId, units]),
+  );
 
   const products = await Promise.all(
     rows.map(async (product) => ({
       ...product,
       price: Number(product.price),
-      image: await getSignedUrl(
-        productStorage,
-        new GetObjectCommand({
-          Bucket: productImageBucket,
-          Key: product.image,
-        }),
-        { expiresIn: 3600 },
-      ),
+      // Products without reviews yet get { average: 0, count: 0 }
+      rating: ratings.get(product.id) ?? { average: 0, count: 0 },
+            // Units ordered in the last 7 days ("sold" is the all-time total)
+      soldThisWeek: unitsThisWeek.get(product.id) ?? 0,
+      image: await productImageUrl(product.image),
     })),
   );
 
@@ -191,59 +200,32 @@ export async function restockProduct(req: Request, res: Response) {
   res.json(product);
 }
 
-// const updateProductSchema = createProductSchema.omit({ sold: true }).partial();
+export async function updateParStock(req: Request, res: Response) {
+  const id = parseProductId(req.params["id"]);
 
-// export async function updateProduct(req: Request, res: Response) {
-//   const id = parseProductId(req.params["id"]);
+  if (id === null) {
+    res.status(400).json({ message: "Invalid product ID." });
+    return;
+  }
 
-//   if (id === null) {
-//     res.status(400).json({ message: "Invalid product ID." });
-//     return;
-//   }
+  const body = parStockSchema.safeParse(req.body);
 
-//   const fields = updateProductSchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(422).json({ message: "Enter a whole number from 1 to 10000." });
+    return;
+  }
 
-//   if (!fields.success) {
-//     res.status(422).json({
-//       message: "Check the product fields.",
-//       errors: fields.error.issues.map(({ path, message }) => ({
-//         field: path.join("."),
-//         message,
-//       })),
-//     });
-//     return;
-//   }
+  const product = await db.orm.public.Product.where({ id }).update({
+    parStock: body.data.parStock,
+  });
 
-//   const { name, category, price, stock, description } = fields.data;
+  if (!product) {
+    res.status(404).json({ message: "Product not found." });
+    return;
+  }
 
-//   const changes = {
-//     ...(name !== undefined && { name }),
-//     ...(category !== undefined && { category }),
-//     ...(price !== undefined && { price }),
-//     ...(stock !== undefined && { stock }),
-//     ...(description !== undefined && { description }),
-//   };
-
-//   if (Object.keys(changes).length === 0) {
-//     res.status(422).json({ message: "Send at least one field to update." });
-//     return;
-//   }
-
-//   const product = await db.orm.public.Product.where({ id }).update(changes);
-
-//   if (!product) {
-//     res.status(404).json({ message: "Product not found." });
-//     return;
-//   }
-
-//   const imageUrl = await getSignedUrl(
-//     productStorage,
-//     new GetObjectCommand({ Bucket: productImageBucket, Key: product.image }),
-//     { expiresIn: 3600 },
-//   );
-
-//   res.json({ ...product, price: Number(product.price), image: imageUrl });
-// }
+  res.json({ id: product.id, parStock: product.parStock });
+}
 
 export async function deleteProduct(req: Request, res: Response) {
   const id = parseProductId(req.params["id"]);

@@ -1,5 +1,11 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
 import {
   IconAlertTriangle,
+  IconArrowUpRight,
+  IconCircleCheck,
   IconTrendingDown,
   IconTrendingUp,
 } from "@tabler/icons-react";
@@ -12,182 +18,197 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useProducts } from "@/hooks/use-products";
+import { formatDay, useAdminOverview } from "@/lib/admin-overview";
+import { peso } from "@/lib/products";
+import { stockLevel } from "@/lib/stock-status";
 
-// Mock data: replace each with its own database query later.
-// `change` is the percent vs last month, already rounded to 1 decimal.
+const gridClass =
+  "grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card";
 
-const sales = {
-  value: 12450, 
-  change: 12.5,
+const badgeTones = {
+  up: "border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400",
+  down: "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400",
+  alert:
+    "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400",
 };
 
-const orders = {
-  value: 342, 
-  change: 8.2,
-  pending: 18, 
-  readyForPickup: 6, 
-};
+// Percent change, rounded to 1 decimal; null when there's nothing to compare
+function percentChange(current: number, previous: number) {
+  if (previous === 0) return null;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
 
-const customers = {
-  value: 58, 
-  change: 3.1,
-  returning: 21, 
-};
-
-const lowStock = {
-  count: 5, 
-};
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`;
+}
 
 export function SectionCards() {
+  const overview = useAdminOverview();
+  const products = useProducts();
+
+  if (overview.isPending || products.isPending) return <SectionCardsSkeleton />;
+
+  if (overview.isError || products.isError) {
+    return (
+      <p className="px-4 text-sm text-muted-foreground lg:px-6">
+        Couldn&apos;t load this month&apos;s numbers. Refresh to try again.
+      </p>
+    );
+  }
+
+  const { sales, orders, newCustomers, returningCustomers, comparedTo } =
+    overview.data.stats;
+  const byDate = `by ${formatDay(comparedTo)}`;
+
+  // Same rules as the Inventory page's "Needs restock" tab
+  const levels = products.data.map(stockLevel);
+  const needsRestock = levels.filter((level) => level.needsRestock).length;
+  const outOfStock = levels.filter(
+    (level) => level.status === "Out of stock",
+  ).length;
+  const sellingFast = levels.filter((level) => level.sellingFast).length;
+  const restockDetail =
+    [
+      outOfStock > 0 && `${outOfStock} out of stock`,
+      sellingFast > 0 && `${sellingFast} selling fast`,
+    ]
+      .filter(Boolean)
+      .join(" · ") ||
+    (needsRestock > 0 ? "Running low" : "Everything is stocked");
+
+  const customerChange = newCustomers.current - newCustomers.previous;
+
   return (
-    <div className="grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-4 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card">
-     
-      <Card className="@container/card">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <CardDescription>Monthly sales</CardDescription>
-            <Badge
-              variant="outline"
-              className={`shrink-0 ${
-                sales.change >= 0
-                  ? "border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400"
-                  : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400"
-              }`}
-            >
-              {sales.change >= 0 ? <IconTrendingUp /> : <IconTrendingDown />}
-              {sales.change > 0 ? "+" : ""}
-              {sales.change}%
-            </Badge>
-          </div>
-          <CardTitle className="text-2xl font-semibold tabular-nums">
-            {sales.value.toLocaleString("en-PH", {
-              style: "currency",
-              currency: "PHP",
-            })}
-          </CardTitle>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            {sales.change >= 0
-              ? "Trending up this month"
-              : "Trending down this month"}{" "}
-            {sales.change >= 0 ? (
-              <IconTrendingUp className="size-4" />
-            ) : (
-              <IconTrendingDown className="size-4" />
-            )}
-          </div>
-          <div className="text-muted-foreground">Compared to last month</div>
-        </CardFooter>
-      </Card>
+    <div className={gridClass}>
+      <StatCard
+        label="Sales this month"
+        value={peso.format(sales.current)}
+        badge={<ChangeBadge change={percentChange(sales.current, sales.previous)} />}
+        detail="From delivered orders"
+        note={`vs ${peso.format(sales.previous)} ${byDate}`}
+      />
 
-  
-      <Card className="@container/card">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <CardDescription>Orders</CardDescription>
-            <Badge
-              variant="outline"
-              className={`shrink-0 ${
-                orders.change >= 0
-                  ? "border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400"
-                  : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400"
-              }`}
-            >
-              {orders.change >= 0 ? <IconTrendingUp /> : <IconTrendingDown />}
-              {orders.change > 0 ? "+" : ""}
-              {orders.change}%
-            </Badge>
-          </div>
-          <CardTitle className="text-2xl font-semibold tabular-nums">
-            {orders.value}
-          </CardTitle>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            {orders.pending} pending orders{" "}
-            {orders.change >= 0 ? (
-              <IconTrendingUp className="size-4" />
-            ) : (
-              <IconTrendingDown className="size-4" />
-            )}
-          </div>
-          <div className="text-muted-foreground">
-            {orders.readyForPickup} ready for pickup
-          </div>
-        </CardFooter>
-      </Card>
+      <StatCard
+        label="Orders this month"
+        value={orders.current}
+        badge={
+          <ChangeBadge change={percentChange(orders.current, orders.previous)} />
+        }
+        detail={`${orders.inProcess} in process · ${orders.delivered} delivered`}
+        note={`vs ${orders.previous} ${byDate}`}
+      />
 
+      <StatCard
+        label="New customers"
+        value={newCustomers.current}
+        badge={<ChangeBadge change={customerChange} suffix="" />}
+        detail="Signed up this month"
+        note={`${plural(returningCustomers, "returning customer", "returning customers")} ordered`}
+      />
 
-      <Card className="@container/card">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <CardDescription>New customers</CardDescription>
-            <Badge
-              variant="outline"
-              className={`shrink-0 ${
-                customers.change >= 0
-                  ? "border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400"
-                  : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400"
-              }`}
-            >
-              {customers.change >= 0 ? (
-                <IconTrendingUp />
-              ) : (
-                <IconTrendingDown />
-              )}
-              {customers.change > 0 ? "+" : ""}
-              {customers.change}%
-            </Badge>
-          </div>
-          <CardTitle className="text-2xl font-semibold tabular-nums">
-            {customers.value}
-          </CardTitle>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            {customers.change >= 0
-              ? "Growing this month"
-              : "Declining this month"}{" "}
-            {customers.change >= 0 ? (
-              <IconTrendingUp className="size-4" />
-            ) : (
-              <IconTrendingDown className="size-4" />
-            )}
-          </div>
-          <div className="text-muted-foreground">
-            {customers.returning} returning customers
-          </div>
-        </CardFooter>
-      </Card>
-
-  
-      <Card className="@container/card">
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <CardDescription>Low stock</CardDescription>
-            <Badge
-              variant="outline"
-              className="shrink-0 border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400"
-            >
+      <StatCard
+        label="Needs restock"
+        value={needsRestock}
+        badge={
+          needsRestock > 0 ? (
+            <Badge variant="outline" className={`shrink-0 ${badgeTones.alert}`}>
               <IconAlertTriangle />
               Alert
             </Badge>
-          </div>
-          <CardTitle className="text-2xl font-semibold tabular-nums">
-            {lowStock.count}
-          </CardTitle>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            {lowStock.count === 1
-              ? "1 item is running low"
-              : "Items are running low"}{" "}
-            <IconAlertTriangle className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Restock soon</div>
-        </CardFooter>
-      </Card>
+          ) : (
+            <Badge variant="outline" className={`shrink-0 ${badgeTones.up}`}>
+              <IconCircleCheck />
+              All good
+            </Badge>
+          )
+        }
+        detail={restockDetail}
+        note={
+          <Link
+            href="/admin/inventory"
+            className="inline-flex items-center gap-1 font-medium text-foreground"
+          >
+            Open Inventory
+            <IconArrowUpRight className="size-4" />
+          </Link>
+        }
+      />
+    </div>
+  );
+}
+
+type StatCardProps = {
+  label: string;
+  value: ReactNode;
+  badge: ReactNode;
+  // The main line under the number
+  detail: string;
+  // The muted line under it
+  note: ReactNode;
+};
+
+function StatCard({ label, value, badge, detail, note }: StatCardProps) {
+  return (
+    <Card className="@container/card">
+      <CardHeader>
+        <div className="flex items-center justify-between gap-2">
+          <CardDescription>{label}</CardDescription>
+          {badge}
+        </div>
+        <CardTitle className="text-2xl font-semibold tabular-nums">
+          {value}
+        </CardTitle>
+      </CardHeader>
+      <CardFooter className="flex-col items-start gap-1.5 text-sm">
+        <div className="line-clamp-1 font-medium">{detail}</div>
+        <div className="text-muted-foreground">{note}</div>
+      </CardFooter>
+    </Card>
+  );
+}
+
+type ChangeBadgeProps = {
+  // null hides the badge (nothing to compare against)
+  change: number | null;
+  // "%" for a percent change, "" for a plain difference
+  suffix?: string;
+};
+
+function ChangeBadge({ change, suffix = "%" }: ChangeBadgeProps) {
+  if (change === null) return null;
+
+  const up = change >= 0;
+
+  return (
+    <Badge
+      variant="outline"
+      className={`shrink-0 tabular-nums ${up ? badgeTones.up : badgeTones.down}`}
+    >
+      {up ? <IconTrendingUp /> : <IconTrendingDown />}
+      {change > 0 ? "+" : ""}
+      {change}
+      {suffix}
+    </Badge>
+  );
+}
+
+function SectionCardsSkeleton() {
+  return (
+    <div className={gridClass} aria-busy="true" aria-label="Loading this month's numbers">
+      {Array.from({ length: 4 }, (_, index) => (
+        <Card key={index}>
+          <CardHeader className="gap-3">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-7 w-32" />
+          </CardHeader>
+          <CardFooter className="flex-col items-start gap-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-4 w-32" />
+          </CardFooter>
+        </Card>
+      ))}
     </div>
   );
 }

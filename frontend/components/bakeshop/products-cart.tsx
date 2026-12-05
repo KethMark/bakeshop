@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   IconArrowRight,
   IconMinus,
@@ -25,15 +24,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { CartItem } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { ProductImage } from "./product-image";
+import { EmptyBanner } from "./empty-banner";
 
 type ProductCartProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: CartItem[];
-  onSelectionChange: (
-    productId: Product["id"],
-    selected: boolean,
-  ) => void;
+  onSelectionChange: (productId: Product["id"], selected: boolean) => void;
   onQuantityChange: (productId: Product["id"], quantity: number) => void;
   onRemove: (productId: Product["id"]) => void;
   onCheckout: (selectedItems: CartItem[]) => void;
@@ -124,20 +121,13 @@ export function ProductCart({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 scrollbar-none [&::-webkit-scrollbar]:hidden">
           {items.length === 0 ? (
-            <div className="flex min-h-100 flex-col items-center justify-center gap-3 text-center">
-              <Image
-                src="/images/empty-cart.png"
-                alt=""
-                width={200}
-                height={100}
-                className="h-auto w-56"
-              />
-
-              <p className="font-medium">Your cart is empty</p>
-              <p className="max-w-60 text-xs text-muted-foreground">
-                Add something sweet to get started.
-              </p>
-            </div>
+            // "Continue shopping" in the footer is the way back to the shop
+            <EmptyBanner
+              className="mt-2"
+              icon={<IconShoppingBag stroke={1.5} />}
+              title="Your cart is empty"
+              description="Add something sweet to get started."
+            />
           ) : (
             <ul className="divide-y">
               {cartItems.map(

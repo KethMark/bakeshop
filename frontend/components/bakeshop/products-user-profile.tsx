@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   IconCreditCard,
   IconLogout,
+  IconReceipt,
   IconSettings,
   IconUser,
 } from "@tabler/icons-react";
@@ -25,6 +26,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cartQueryKey } from "@/lib/cart";
 import { cn, getInitials } from "@/lib/utils";
 import { addressesQueryKey } from "@/lib/addresses";
+import { myOrdersQueryKey } from "@/lib/my-orders";
 
 export const UserProfile = () => {
   const { data: session, isPending } = useSession();
@@ -55,6 +57,7 @@ export const UserProfile = () => {
     await signOut();
     await queryClient.resetQueries({ queryKey: cartQueryKey });
     queryClient.removeQueries({ queryKey: addressesQueryKey });
+    queryClient.removeQueries({ queryKey: myOrdersQueryKey });
   }
 
   return (
@@ -89,6 +92,10 @@ export const UserProfile = () => {
             <p className="truncate text-xs font-normal">{user.email}</p>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem render={<Link href="/orders" />}>
+            <IconReceipt stroke={1.5} />
+            My Orders
+          </DropdownMenuItem>
           <DropdownMenuItem>
             <IconUser stroke={1.5} />
             Profile

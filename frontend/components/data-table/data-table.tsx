@@ -54,6 +54,7 @@ import {
   type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { features, type DataTableFeatures } from "./data-table-features";
+import { Input } from "@/components/ui/input";
 
 function DraggableRow<TData extends { id: UniqueIdentifier }>({
   row,
@@ -84,12 +85,20 @@ function DraggableRow<TData extends { id: UniqueIdentifier }>({
   );
 }
 
-export function DataTable<TData extends { id: number }>({
+export type DataTableFilter = {
+  columnId: string;
+  placeholder: string;
+  label: string;
+};
+
+export function DataTable<TData extends { id: UniqueIdentifier }>({
   data: initialData,
   columns,
+  filter,
 }: {
   data: TData[];
   columns: ColumnDef<DataTableFeatures, TData>[];
+  filter?: DataTableFilter;
 }) {
   const [data, setData] = React.useState(() => initialData);
   const [rowSelection, setRowSelection] = React.useState({});
@@ -113,6 +122,15 @@ export function DataTable<TData extends { id: number }>({
     () => data?.map(({ id }) => id) || [],
     [data],
   );
+
+  // When the page passes new rows (say, after a refetch), show them. Rows
+  // reordered by dragging go back to the server's order at that point.
+  const [shownData, setShownData] = React.useState(initialData);
+  if (initialData !== shownData) {
+    setShownData(initialData);
+    setData(initialData);
+  }
+
   const table = useTable({
     features,
     data,
@@ -150,8 +168,21 @@ export function DataTable<TData extends { id: number }>({
       });
     }
   }
-  return (
+
+  const filterColumn = filter ? table.getColumn(filter.columnId) : undefined;
+
+    return (
     <div className="overflow-hidden space-y-4">
+      {filter && filterColumn && (
+        <Input
+          type="search"
+          value={(filterColumn.getFilterValue() as string | undefined) ?? ""}
+          onChange={(event) => filterColumn.setFilterValue(event.target.value)}
+          placeholder={filter.placeholder}
+          aria-label={filter.label}
+          className="max-w-sm focus-visible:ring-0"
+        />
+      )}
       <div className="overflow-hidden rounded-lg border">
         <DndContext
           collisionDetection={closestCenter}
@@ -192,7 +223,7 @@ export function DataTable<TData extends { id: number }>({
                     colSpan={columns.length}
                     className="h-24 text-center"
                   >
-                    No Result
+                    No Results.
                   </TableCell>
                 </TableRow>
               )}

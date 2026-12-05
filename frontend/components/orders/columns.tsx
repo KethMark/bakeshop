@@ -1,148 +1,129 @@
 "use client";
 
-import {
-  createColumnHelper,
-} from "@tanstack/react-table";
-import {
-} from "@dnd-kit/sortable";
-import {
-  IconCircleCheck,
-  IconLoader,
-} from "@tabler/icons-react";
+import { createColumnHelper, type Row } from "@tanstack/react-table";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { peso } from "@/lib/products";
 
 import { DataTableColumnHeader } from "../data-table/data-table-header";
-import { type DataTableFeatures } from "../data-table/data-table-features"
-import { Order } from "./schema";
-import { DragHandle } from "../data-table/data-table-drag-handle";
+import { type DataTableFeatures } from "../data-table/data-table-features";
 import { multiSelectFilter } from "../data-table/data-table-filters";
+import { OrderStatusCell } from "./order-status-cell";
+import type { Order } from "./schema";
 
-const columnHelper = createColumnHelper<
-  DataTableFeatures,
-  Order
->();
+const columnHelper = createColumnHelper<DataTableFeatures, Order>();
 
-const status = [
+const statuses = [
   { label: "In process", value: "In process" },
   { label: "Done", value: "Done" },
 ];
 
-const products = [
-  { label: "Strawberry Dream", value: "Strawberry Dream" },
-  { label: "Chocolate Ganache", value: "Chocolate Ganache" },
-  { label: "Vanilla Bean Cupcake", value: "Vanilla Bean Cupcake" },
-  { label: "Berry Celebration", value: "Berry Celebration" },
-];
+const placedAt = new Intl.DateTimeFormat("en-PH", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
 
-export const orderColumns = columnHelper.columns([
-  columnHelper.display({
-    id: "drag",
-    header: () => null,
-    cell: ({ row }) => <DragHandle id={row.original.id} />,
-  }),
+function hasAnySelectedProduct(
+  row: Row<DataTableFeatures, Order>,
+  _columnId: string,
+  filterValue: unknown,
+) {
+  if (!Array.isArray(filterValue) || filterValue.length === 0) return true;
 
-  columnHelper.accessor("orderId", {
-    header: "Order ID",
-    cell: ({ row }) => <div>{row.original.orderId}</div>,
-  }),
+  const selected: readonly unknown[] = filterValue;
+  return row.original.items.some((item) => selected.includes(item.name));
+}
 
-  columnHelper.accessor("name", {
-    header: "Name",
-    cell: ({ row }) => <div>{row.original.name}</div>,
-    enableHiding: false,
-  }),
+// The products filter lists every product that appears in the orders
+export function productFilterOptions(orders: Order[]) {
+  const names = new Set(
+    orders.flatMap((order) => order.items.map((i) => i.name)),
+  );
 
-  columnHelper.accessor("product", {
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title="Products"
-        props={products}
-      />
-    ),
-    cell: ({ row }) => <div>{row.original.product}</div>,
-    filterFn: multiSelectFilter
-  }),
+  return [...names]
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => ({ label: name, value: name }));
+}
 
-  columnHelper.accessor("amount", {
-    header: "Amount",
-    cell: ({ row }) => <div>{row.original.amount}</div>,
-  }),
+export function createOrderColumns(
+  products: { label: string; value: string }[],
+) {
+  return columnHelper.columns([
+    columnHelper.accessor("orderId", {
+      header: "Order ID",
+      cell: ({ row }) => (
+        <div>
+          <p className="font-medium">{row.original.orderId}</p>
+          <p className="text-xs text-muted-foreground">
+            {placedAt.format(new Date(row.original.createdAt))}
+          </p>
+        </div>
+      ),
+    }),
 
-  columnHelper.accessor("status", {
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title="Status"
-        props={status}
-      />
-    ),
+    columnHelper.accessor("customerName", {
+      header: "Name",
+      cell: ({ row }) => {
+        const { customerName, recipientName, city } = row.original;
+        const deliverTo = recipientName ?? customerName;
 
-    cell: ({ row, table }) => {
-      const currentStatus = row.original.status;
-
-      if (currentStatus === "Done") {
         return (
-          <Badge
-            variant="outline"
-            className="px-1.5 text-muted-foreground"
-          >
-            <IconCircleCheck className="fill-green-500 dark:fill-green-400" />
-            Done
-          </Badge>
+          <div>
+            <p>{customerName}</p>
+            {/* Who the rider delivers to, when it's someone else */}
+            {(deliverTo !== customerName || city) && (
+              <p className="text-xs text-muted-foreground">
+                To {deliverTo}
+                {city && `, ${city}`}
+              </p>
+            )}
+          </div>
         );
-      }
+      },
+      enableHiding: false,
+    }),
 
-      return (
-        <Select
-          items={status}
-          value={currentStatus}
-          onValueChange={(value) => {
-            table.options.meta?.updateData(
-              row.original.id,
-              "status",
-              value
-            );
-          }}
-        >
-          <SelectTrigger
-            className="w-38 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate"
-            size="sm"
-            id={`${row.original.id}-status`}
-          >
-            <SelectValue>
-              <span className="flex items-center gap-2">
-                <IconLoader />
-                {currentStatus}
-              </span>
-            </SelectValue>
-          </SelectTrigger>
+    columnHelper.accessor(
+      (order) => order.items.map((item) => item.name).join(", "),
+      {
+        id: "product",
+        header: ({ column }) => (
+          <DataTableColumnHeader
+            column={column}
+            title="Products"
+            props={products}
+          />
+        ),
+        cell: ({ row }) => (
+          <ul>
+            {row.original.items.map((item) => (
+              <li key={item.productId}>
+                {item.name}{" "}
+                <span className="text-muted-foreground">×{item.quantity}</span>
+              </li>
+            ))}
+          </ul>
+        ),
+        filterFn: hasAnySelectedProduct,
+      },
+    ),
 
-          <SelectContent align="end">
-            <SelectGroup>
-              <SelectItem value="In process">
-                <IconLoader />
-                In process
-              </SelectItem>
-              <SelectItem value="Done">
-                <IconCircleCheck />
-                Done
-              </SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      );
-    },
+    columnHelper.accessor("total", {
+      header: "Amount",
+      cell: ({ row }) => <div>{peso.format(row.original.total)}</div>,
+    }),
 
-    filterFn: multiSelectFilter
-  }),
-]);
+    columnHelper.accessor("status", {
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title="Status"
+          props={statuses}
+        />
+      ),
+      cell: ({ row }) => <OrderStatusCell order={row.original} />,
+      filterFn: multiSelectFilter,
+    }),
+  ]);
+}

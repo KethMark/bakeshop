@@ -1,6 +1,6 @@
-import type { Product } from "@/lib/products";
+import type { Category, Product } from "@/lib/products";
 
-export const categories = [
+export const categories: { value: string; label: Category }[] = [
   { value: "cakes", label: "Cakes" },
   { value: "cupcakes", label: "Cupcakes" },
   { value: "tarts", label: "Tarts" },

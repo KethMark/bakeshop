@@ -1,8 +1,36 @@
+"use client";
+
+import { useMemo } from "react";
+
 import { DataTable } from "@/components/data-table/data-table";
-import { orderColumns } from "@/components/orders/columns";
-import { orderData } from "@/lib/data";
+import {
+  createOrderColumns,
+  productFilterOptions,
+} from "@/components/orders/columns";
+import {
+  DataTableSkeleton,
+  type SkeletonColumn,
+} from "@/components/data-table/data-table-skeleton";
+import { useAdminOrders } from "@/lib/admin-orders";
+
+// Matches the real columns, so nothing jumps when the orders load
+const loadingColumns: SkeletonColumn[] = [
+  { header: "Order ID", width: "w-38", secondLine: "w-24" },
+  { header: "Name", width: "w-28", secondLine: "w-36" },
+  { header: "Products", width: "w-32", secondLine: "w-24" },
+  { header: "Amount", width: "w-20" },
+  // Shaped like the status dropdown
+  { header: "Status", width: "h-7 w-36 rounded-full" },
+];
 
 export default function Page() {
+  const { data: orders, isPending, isError } = useAdminOrders();
+
+  const columns = useMemo(
+    () => createOrderColumns(productFilterOptions(orders ?? [])),
+    [orders],
+  );
+
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
       <div>
@@ -15,7 +43,22 @@ export default function Page() {
         </p>
       </div>
 
-      <DataTable data={orderData} columns={orderColumns} />
+      {isPending ? (
+        <DataTableSkeleton columns={loadingColumns} />
+      ) : isError ? (
+        <p
+          role="alert"
+          className="rounded-lg border p-5 text-sm text-destructive"
+        >
+          Could not load orders. Refresh the page to try again.
+        </p>
+      ) : orders.length === 0 ? (
+        <p className="rounded-lg border p-5 text-sm text-muted-foreground">
+          No orders yet. They&apos;ll show up here when customers check out.
+        </p>
+      ) : (
+        <DataTable data={orders} columns={columns} />
+      )}
     </div>
   );
 }

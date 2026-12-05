@@ -1,12 +1,22 @@
-import { z } from "zod";
+export type OrderStatus = "In process" | "Done";
 
-export const schema = z.object({
-  id: z.number(),
-  orderId: z.string(),
-  name: z.string(),
-  product: z.string(),
-  status: z.string(),
-  amount: z.string(),
-});
+export type OrderItem = {
+  productId: number;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+};
 
-export type Order = z.infer<typeof schema>;
+// One row of GET /api/v1/admin/orders
+export type Order = {
+  id: number;
+  orderId: string;
+  status: OrderStatus;
+  paymentMethod: "gcash" | "cod" | "card";
+  createdAt: string;
+  customerName: string;
+  recipientName: string | null;
+  city: string | null;
+  items: OrderItem[];
+  total: number;
+};

@@ -1,12 +1,57 @@
-import { z } from "zod";
+import type { Order } from "@/components/orders/schema";
 
-export const customerSchema = z.object({
-  id: z.number(),
-  name: z.string(),
-  orders: z.number(),
-  totalSpent: z.string(),
-  createdAt: z.string(),
-  address: z.string(),
-});
+// One row of GET /api/v1/admin/customers
+export type Customer = {
+  id: string; // the customer's account id
+  name: string;
+  email: string;
+  joinedAt: string;
+  orders: number;
+  // Delivered orders only: payment is cash on delivery
+  totalSpent: number;
+  lastOrderAt: string | null;
+  // Default address, or null when none is saved yet
+  address: string | null;
+};
 
-export type Customer = z.infer<typeof customerSchema>;
+// GET /api/v1/admin/customers/:id
+export type CustomerDetail = {
+  id: string;
+  name: string;
+  email: string;
+  joinedAt: string;
+  stats: {
+    orders: number;
+    totalSpent: number;
+    averageOrder: number;
+    lastOrderAt: string | null;
+    reviews: number;
+  };
+  // Same shape as the admin Orders page
+  orders: Order[];
+  addresses: {
+    id: number;
+    recipientName: string | null;
+    label: string | null;
+    street: string;
+    barangay: string;
+    city: string;
+    province: string;
+    phone: string;
+    isDefault: boolean;
+  }[];
+  reviews: {
+    id: number;
+    productId: number;
+    productName: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
+  }[];
+  cart: {
+    productId: number;
+    name: string;
+    quantity: number;
+    price: number;
+  }[];
+};

@@ -21,7 +21,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +37,7 @@ import { peso, type Product } from "@/lib/products";
 import { cn } from "@/lib/utils";
 import { FavoriteButton } from "./product-card";
 import { ProductImage } from "./product-image";
+import { ProductReviews } from "./product-reviews";
 import { ProductRow } from "./product-row";
 import { EmptyState, ProductsError } from "./products";
 import { ProductsLink } from "./products-link";
@@ -55,7 +56,23 @@ export function ProductDetailsPage() {
   const product = products.find((item) => String(item.id) === id);
 
   if (!product) {
-    return <EmptyState message="We couldn't find that treat." />;
+    return (
+      <EmptyState
+        title="We couldn't find that treat"
+        description="It may have been removed from the menu."
+        action={
+          <Link
+            href="/"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "rounded-full",
+            )}
+          >
+            Back to shop
+          </Link>
+        }
+      />
+    );
   }
 
   const similar = products.filter(
@@ -117,8 +134,8 @@ function ProductInfo({ product }: { product: Product }) {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <div className="grid gap-8 md:grid-cols-2 lg:gap-16">
-        <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-muted">
+      <div className="grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] lg:gap-x-16">
+        <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-muted md:col-start-1 md:row-start-1">
           <ProductImage
             src={product.image}
             alt={product.name}
@@ -167,7 +184,7 @@ function ProductInfo({ product }: { product: Product }) {
           </Dialog>
         </div>
 
-        <div className="flex max-w-lg flex-col gap-6">
+        <div className="flex max-w-lg flex-col gap-6 md:col-start-2 md:row-span-2 md:row-start-1">
           <div className="space-y-3">
             <h1 className="text-2xl font-bold wrap-anywhere sm:text-3xl">
               {product.name}
@@ -175,7 +192,10 @@ function ProductInfo({ product }: { product: Product }) {
             <p className="text-sm whitespace-pre-wrap text-muted-foreground wrap-anywhere">
               {product.description}
             </p>
-            <StarRating />
+            <StarRating
+              average={product.rating.average}
+              count={product.rating.count}
+            />
           </div>
 
           <Separator />
@@ -300,6 +320,9 @@ function ProductInfo({ product }: { product: Product }) {
               </div>
             </div>
           </div>
+        </div>
+        <div className="md:col-start-1 md:row-start-2 md:self-start">
+          <ProductReviews product={product} />
         </div>
       </div>
     </div>

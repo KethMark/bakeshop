@@ -1,38 +1,48 @@
 "use client";
 
-import { Progress } from "@/components/ui/progress";
-import { RestockDialog } from "./restock-dialog";
-import { Product } from "@/lib/products";
-import Image from "next/image";
+import React from "react";
+import Link from "next/link";
+import { IconCircleCheck, IconPackage } from "@tabler/icons-react";
+
+import { EmptyBanner } from "@/components/bakeshop/empty-banner";
+import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ProductImage } from "../bakeshop/product-image";
-import { categories } from "../bakeshop/products";
+import { categories } from "@/lib/product-filters";
+import { categoryWords, type Product } from "@/lib/products";
+import { byUrgency, stockLevel, type StockLevel } from "@/lib/stock-status";
+import { cn } from "@/lib/utils";
+import { InventoryItem } from "./inventory-item";
 
-const MAX_STOCK = 20;
-const REORDER_POINT = 10;
+type TrackedProduct = { product: Product; level: StockLevel };
 
-const statusStyles = {
-  Good: {
-    dot: "bg-emerald-600",
-    text: "text-emerald-700",
-    bar: "**:data-[slot=progress-indicator]:bg-emerald-600",
-  },
-  "Low stock": {
-    dot: "bg-amber-500",
-    text: "text-amber-600",
-    bar: "**:data-[slot=progress-indicator]:bg-amber-500",
-  },
-  Critical: {
-    dot: "bg-red-500",
-    text: "text-red-600",
-    bar: "**:data-[slot=progress-indicator]:bg-red-500",
-  },
-};
+const RESTOCK_TAB = "restock";
 
 export function InventoryCards({ products }: { products: Product[] }) {
+  const tracked: TrackedProduct[] = products.map((product) => ({
+    product,
+    level: stockLevel(product),
+  }));
+
+  const needsRestock = tracked
+    .filter(({ level }) => level.needsRestock)
+    .sort((a, b) => byUrgency(a.level, b.level));
+
+  const [tab, setTab] = React.useState(() =>
+    needsRestock.length > 0 ? RESTOCK_TAB : categories[0].value,
+  );
+
   return (
-    <Tabs defaultValue="cakes" className="w-full">
-      <TabsList className="mb-4">
+    <Tabs value={tab} onValueChange={setTab} className="w-full">
+      {/* Scrolls sideways on small screens instead of cutting off tabs */}
+      <TabsList className="mb-4 max-w-full justify-start overflow-x-auto scrollbar-none">
+        <TabsTrigger value={RESTOCK_TAB}>
+          Needs restock
+          {needsRestock.length > 0 && (
+            <span className="rounded-full bg-red-600 px-1.5 text-[0.7rem] leading-4 font-medium text-white tabular-nums">
+              {needsRestock.length}
+            </span>
+          )}
+        </TabsTrigger>
         {categories.map((category) => (
           <TabsTrigger key={category.value} value={category.value}>
             {category.label}
@@ -40,109 +50,58 @@ export function InventoryCards({ products }: { products: Product[] }) {
         ))}
       </TabsList>
 
+      <TabsContent value={RESTOCK_TAB}>
+        {needsRestock.length === 0 ? (
+          <EmptyBanner
+            icon={<IconCircleCheck stroke={1.5} />}
+            title="Everything is stocked up"
+            description="Nothing is low, out of stock, or selling fast right now."
+          />
+        ) : (
+          <InventoryGrid items={needsRestock} />
+        )}
+      </TabsContent>
+
       {categories.map((category) => {
-        const categoryProducts = products.filter(
-          (product) => product.category === category.label,
+        const items = tracked.filter(
+          ({ product }) => product.category === category.label,
         );
 
         return (
           <TabsContent key={category.value} value={category.value}>
-            {categoryProducts.length === 0 ? (
-              <div className="flex min-h-[calc(80dvh-10rem)] flex-col items-center justify-center gap-3 text-center">
-                <Image
-                  src="/images/empty-inventory.png"
-                  alt=""
-                  width={200}
-                  height={100}
-                  loading="eager"
-                  className="h-auto w-56"
-                />
-
-                <p className="text-xs text-muted-foreground">
-                  No inventory items in this category yet.
-                </p>
-              </div>
+            {items.length === 0 ? (
+              <EmptyBanner
+                icon={<IconPackage stroke={1.5} />}
+                title={`No ${categoryWords[category.label].plural} to track yet`}
+                description="Products you add show here so you can manage their stock."
+                action={
+                  <Link
+                    href="/admin/products"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "rounded-full",
+                    )}
+                  >
+                    Go to Products
+                  </Link>
+                }
+              />
             ) : (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
-                {categoryProducts.map((product) => {
-                  const status =
-                    product.stock <= REORDER_POINT / 2
-                      ? "Critical"
-                      : product.stock <= REORDER_POINT
-                        ? "Low stock"
-                        : "Good";
-
-                  const style = statusStyles[status];
-
-                  return (
-                    <article
-                      key={product.id}
-                      className="group relative flex min-w-0 flex-col"
-                    >
-                      <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-muted">
-                        {product.image && (
-                          <ProductImage
-                            src={product.image}
-                            alt={product.name}
-                            loading="eager"
-                            sizes="(min-width: 1536px) 400px, (min-width: 1024px) 300px, 50vw"
-                            className="p-[12%] transition-transform duration-500 ease-out motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:scale-105"
-                          />
-                        )}
-                      </div>
-
-                      <h3
-                        title={product.name}
-                        className="mt-3 line-clamp-2 text-sm font-semibold wrap-anywhere sm:text-base xl:line-clamp-1"
-                      >
-                        {product.name}
-                      </h3>
-                      <p className="text-lg tabular-nums">
-                        {product.stock}{" "}
-                        <span className="text-sm">
-                          {product.stock === 1 ? "unit" : "units"}
-                        </span>
-                      </p>
-
-                      <div className="mt-auto flex flex-col gap-3 pt-2 text-xs">
-                        <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
-                          <span className="text-muted-foreground">
-                            {product.category}
-                          </span>
-                          <span
-                            className={`flex items-center gap-2 ${style.text}`}
-                          >
-                            <span
-                              className={`size-2 rounded-full ${style.dot}`}
-                            />
-                            {status}
-                          </span>
-                        </div>
-
-                        <Progress
-                          value={Math.min(
-                            (product.stock / MAX_STOCK) * 100,
-                            100,
-                          )}
-                          className={`h-2 ${style.bar}`}
-                        />
-
-                        <span className="text-muted-foreground">
-                          Reorder point · {REORDER_POINT} units
-                        </span>
-                      </div>
-
-                      <div className="absolute top-3 right-3">
-                        <RestockDialog name={product.name} id={product.id} />
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+              <InventoryGrid items={items} />
             )}
           </TabsContent>
         );
       })}
     </Tabs>
+  );
+}
+
+function InventoryGrid({ items }: { items: TrackedProduct[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
+      {items.map(({ product, level }) => (
+        <InventoryItem key={product.id} product={product} level={level} />
+      ))}
+    </div>
   );
 }

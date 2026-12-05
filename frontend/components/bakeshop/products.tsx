@@ -1,36 +1,25 @@
 "use client";
 
-import { useLayoutEffect } from "react";
-import Image from "next/image";
+import { useLayoutEffect, type ComponentProps } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { StorefrontProductsSkeleton } from "@/components/skeletons/storefront-products-skeleton";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useProducts } from "@/hooks/use-products";
 import { useShopActions } from "@/hooks/use-shop-actions";
 import { useFavoriteIds } from "@/hooks/use-stored-ids";
 import { categories, filterProducts } from "@/lib/product-filters";
+import { cn } from "@/lib/utils";
+import { EmptyBanner } from "./empty-banner";
 import { Hero } from "./hero";
 import { ProductCard } from "./product-card";
 import { ProductFilters } from "./product-filters";
-import { scrollAfterProductsLink } from "./products-link";
+import { ProductsLink, scrollAfterProductsLink } from "./products-link";
 
 export { categories }; // also used by the admin pages
 
-export function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="flex min-h-80 flex-col items-center justify-center gap-3 text-center">
-      <Image
-        src="/images/empty-pastry-box.png"
-        alt=""
-        width={200}
-        height={100}
-        loading="eager"
-        className="h-auto w-56"
-      />
-      <p className="text-xs text-muted-foreground">{message}</p>
-    </div>
-  );
+export function EmptyState(props: ComponentProps<typeof EmptyBanner>) {
+  return <EmptyBanner {...props} />;
 }
 
 export function ProductsError({ onRetry }: { onRetry: () => void }) {
@@ -79,7 +68,22 @@ export function Storefront() {
         </h2>
 
         {visible.length === 0 ? (
-          <EmptyState message="No treats match your filters." />
+          <EmptyState
+            title="No treats match your filters"
+            description="Try another category or price, or see everything we bake."
+            action={
+              // Clears the filters and stays at the product list
+              <ProductsLink
+                href="/"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "rounded-full",
+                )}
+              >
+                Browse all
+              </ProductsLink>
+            }
+          />
         ) : (
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
             {visible.map((product) => (
