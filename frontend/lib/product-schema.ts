@@ -17,6 +17,14 @@ const formSchema = z.object({
     .string()
     .min(1, "Please enter the stock quantity")
     .regex(/^\d+$/, "Stock must be a whole number, 0 or more"),
+  parStock: z
+    .string()
+    .min(1, "Please enter the par level")
+    .regex(/^\d+$/, "Par level must be a whole number")
+    .refine(
+      (value) => Number(value) >= 1 && Number(value) <= 10000,
+      "Par level must be from 1 to 10000",
+    ),
   image: z.instanceof(File, { message: "Please upload an image" }),
   description: z
     .string()
@@ -24,9 +32,7 @@ const formSchema = z.object({
     .max(500, "Description must not exceed 500 characters"),
 });
 
-
 type ProductFormCreate = z.infer<typeof formSchema>;
-
 
 export const restockFormSchema = z.object({
   quantity: z
@@ -37,9 +43,11 @@ export const restockFormSchema = z.object({
       (value) => Number(value) >= 1 && Number(value) <= 1000,
       "Enter a number from 1 to 1000.",
     ),
-}); 
+});
 
-type ProductFormRestock = z.infer<typeof restockFormSchema>;
+export const parStockFormSchema = z.object({
+  parStock: formSchema.shape.parStock,
+});
 
 const overviewSchema = formSchema.pick({
   name: true,
@@ -51,6 +59,7 @@ const inventorySchema = formSchema.pick({
   stock: true,
   price: true,
   sold: true,
+  parStock: true,
 });
 
 const descriptionSchema = formSchema.pick({
@@ -64,5 +73,4 @@ export {
   inventorySchema,
   descriptionSchema,
   type ProductFormCreate,
-  type ProductFormRestock
 };

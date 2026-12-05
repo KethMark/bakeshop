@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  IconChevronDown,
-  IconMenu2,
-} from "@tabler/icons-react";
+import { useRouter, usePathname } from "next/navigation";
+import { IconChevronDown, IconMenu2, IconReceipt } from "@tabler/icons-react";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -16,14 +13,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Sheet,
   SheetContent,
@@ -104,6 +93,28 @@ function DeliveryFees() {
   );
 }
 
+// The desktop "My Orders" link, highlighted while you're on that page
+function OrdersLink({ current }: { current: boolean }) {
+  return (
+    <Link
+      href="/orders"
+      aria-current={current ? "page" : undefined}
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "lg" }),
+        "px-2 xl:px-4 aria-[current=page]:bg-muted",
+      )}
+    >
+      My Orders
+    </Link>
+  );
+}
+
+// Reading the URL has to happen inside <Suspense> (see DesktopLinks), or
+// it blocks prerendering on pages like /products/[id]
+function CurrentOrdersLink() {
+  return <OrdersLink current={usePathname() === "/orders"} />;
+}
+
 function DesktopLinks() {
   return (
     <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
@@ -116,10 +127,7 @@ function DesktopLinks() {
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-48">
           {categoryLinks.map(({ href, label }) => (
-            <DropdownMenuItem
-              key={href}
-              render={<ProductsLink href={href} />}
-            >
+            <DropdownMenuItem key={href} render={<ProductsLink href={href} />}>
               {label}
             </DropdownMenuItem>
           ))}
@@ -139,20 +147,9 @@ function DesktopLinks() {
         </ProductsLink>
       ))}
 
-      <Popover>
-        <PopoverTrigger
-          render={<Button variant="ghost" size="lg" className="px-2 xl:px-4" />}
-        >
-          Delivery
-        </PopoverTrigger>
-        <PopoverContent>
-          <PopoverHeader>
-            <PopoverTitle>Delivery fees</PopoverTitle>
-            <PopoverDescription>Based on your subtotal.</PopoverDescription>
-          </PopoverHeader>
-          <DeliveryFees />
-        </PopoverContent>
-      </Popover>
+      <Suspense fallback={<OrdersLink current={false} />}>
+        <CurrentOrdersLink />
+      </Suspense>
     </nav>
   );
 }
@@ -196,6 +193,14 @@ function MobileMenu() {
               {label}
             </ProductsLink>
           ))}
+          <Link
+            href="/orders"
+            onNavigate={() => setOpen(false)}
+            className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-base font-medium hover:bg-muted"
+          >
+            <IconReceipt className="size-5" stroke={1.5} aria-hidden="true" />
+            My Orders
+          </Link>
         </nav>
 
         <div className="mt-4 border-t px-6 pt-4">
@@ -227,10 +232,7 @@ export function SiteNav() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:flex-nowrap">
           <div className="flex items-center gap-1">
             <MobileMenu />
-            <Link
-              href="/"
-              className="shrink-0"
-            >
+            <Link href="/" className="shrink-0">
               <BrandLogo className="h-9 lg:h-10" />
             </Link>
           </div>

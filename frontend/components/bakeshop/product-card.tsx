@@ -81,6 +81,7 @@ export function ProductCard({
         <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-muted">
           <ProductImage
             src={product.image}
+            loading="eager"
             alt=""
             sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
             className={cn(
@@ -105,7 +106,10 @@ export function ProductCard({
         <Price value={product.price} />
 
         <div className="mt-2">
-          <StarRating />
+          <StarRating
+            average={product.rating.average}
+            count={product.rating.count}
+          />
         </div>
       </Link>
 
@@ -123,10 +127,7 @@ export function ProductCard({
         </Button>
       </div>
 
-      <FavoriteButton
-        product={product}
-        className="absolute top-3 right-3"
-      />
+      <FavoriteButton product={product} className="absolute top-3 right-3" />
     </article>
   );
 }

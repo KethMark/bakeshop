@@ -1,0 +1,267 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
+import {
+  addressErrorMessage,
+  useDeleteAddress,
+  useSaveAddress,
+  type SavedAddress,
+} from "@/lib/addresses";
+import { addressSchema } from "@/lib/checkout-schema";
+import { cn } from "@/lib/utils";
+import z from "zod";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { addressFields, FieldErrors, labelChoices } from "./checkout-address";
+
+type AddressFormProps = {
+  editing: SavedAddress | null;
+  needsName: boolean;
+  isFirstAddress: boolean;
+  onBack: () => void;
+  onSaved: (address: SavedAddress) => void;
+  onDeleted: (id: number) => void;
+};
+
+export function AddressForm({
+  editing,
+  needsName,
+  isFirstAddress,
+  onBack,
+  onSaved,
+  onDeleted,
+}: AddressFormProps) {
+  const saveAddress = useSaveAddress();
+  const deleteAddress = useDeleteAddress();
+  const [errors, setErrors] = useState<FieldErrors>(
+    needsName
+      ? { recipientName: ["Add the recipient's name to use this address"] }
+      : {},
+  );
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [label, setLabel] = useState<string | null>(editing?.label ?? null);
+  const labelItems = labelChoices(editing?.label ?? null);
+
+  // The first address is always the default, and the current default can
+  // only change by making another address the default
+  const defaultLocked = isFirstAddress || !!editing?.isDefault;
+  const [isDefault, setIsDefault] = useState(defaultLocked);
+
+  const isBusy = saveAddress.isPending || deleteAddress.isPending;
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const result = addressSchema.safeParse({
+      ...Object.fromEntries(new FormData(event.currentTarget)),
+      label: label ?? "",
+    });
+    if (!result.success) {
+      setErrors(z.flattenError(result.error).fieldErrors);
+      return;
+    }
+
+    setErrors({});
+
+    const saving = saveAddress.mutateAsync({
+      ...result.data,
+      isDefault,
+      id: editing?.id,
+    });
+
+    try {
+      await toast.promise(saving, {
+        loading: { title: "Saving address..." },
+        success: { title: "Address saved." },
+        error: (error: unknown) => ({
+          title: addressErrorMessage(
+            error,
+            "Could not save your address. Please try again.",
+          ),
+        }),
+      });
+      onSaved(await saving);
+    } catch {
+      // The toast already shows what went wrong
+    }
+  }
+
+  async function handleDelete() {
+    if (!editing) return;
+
+    if (!confirmingDelete) {
+      setConfirmingDelete(true);
+      return;
+    }
+
+    try {
+      await toast.promise(deleteAddress.mutateAsync(editing.id), {
+        loading: { title: "Deleting address..." },
+        success: { title: "Address deleted." },
+        error: (error: unknown) => ({
+          title: addressErrorMessage(
+            error,
+            "Could not delete your address. Please try again.",
+          ),
+        }),
+      });
+      onDeleted(editing.id);
+    } catch {
+      setConfirmingDelete(false);
+    }
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{editing ? "Edit address" : "New address"}</DialogTitle>
+        <DialogDescription>
+          Enter the delivery address and who will receive the order.
+        </DialogDescription>
+      </DialogHeader>
+
+      <form
+        noValidate
+        onSubmit={handleSave}
+        className="grid gap-x-3 gap-y-4 sm:grid-cols-2"
+      >
+        {addressFields.map((field) => {
+          const { name, label } = field;
+          const error = errors[name]?.[0];
+
+          return (
+            <div
+              key={name}
+              className={cn(
+                "grid content-start gap-1",
+                "wide" in field && "sm:col-span-2",
+              )}
+            >
+              <label
+                htmlFor={`delivery-${name}`}
+                className="text-sm font-medium"
+              >
+                {label}
+              </label>
+
+              <Input
+                id={`delivery-${name}`}
+                name={name}
+                defaultValue={editing?.[name] ?? ""}
+                placeholder={
+                  "placeholder" in field ? field.placeholder : undefined
+                }
+                required
+                autoFocus={needsName && name === "recipientName"}
+                aria-invalid={!!error}
+                aria-describedby={error ? `delivery-${name}-error` : undefined}
+                className="rounded-md aria-invalid:border-destructive!"
+              />
+
+              {error && (
+                <p
+                  id={`delivery-${name}-error`}
+                  className="text-xs text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+          );
+        })}
+
+        <div className="grid content-start gap-1">
+          <label id="delivery-label-label" className="text-sm font-medium">
+            Label (optional)
+          </label>
+
+          <Select
+            items={labelItems}
+            value={label}
+            onValueChange={(next) => setLabel(next)}
+          >
+            <SelectTrigger
+              aria-labelledby="delivery-label-label"
+              className="h-8 w-full rounded-md"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false} align="start">
+              <SelectGroup>
+                {labelItems.map((item) => (
+                  <SelectItem key={item.label} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid gap-1 sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <Checkbox
+              checked={isDefault}
+              disabled={defaultLocked}
+              onCheckedChange={(checked) => setIsDefault(checked === true)}
+            />
+            Set as default address
+          </label>
+          {defaultLocked && (
+            <p className="pl-6 text-xs text-muted-foreground">
+              {isFirstAddress
+                ? "Your first address becomes your default."
+                : "This is your default. Set another address as default to change it."}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 sm:col-span-2">
+          {editing && (
+            <Button
+              type="button"
+              variant="destructive"
+              className={cn(
+                "mr-auto rounded-md",
+                !confirmingDelete && "text-destructive",
+              )}
+              disabled={isBusy}
+              onClick={handleDelete}
+            >
+              {confirmingDelete ? "Confirm delete" : "Delete"}
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            className="ml-auto rounded-md"
+            disabled={isBusy}
+            onClick={onBack}
+          >
+            {isFirstAddress ? "Cancel" : "Back"}
+          </Button>
+
+          <Button type="submit" className="rounded-md" disabled={isBusy}>
+            Save
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}

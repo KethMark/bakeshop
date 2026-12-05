@@ -12,7 +12,7 @@ const page = () => {
           <div className="px-4 lg:px-6">
             <ChartAreaInteractive />
           </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 px-4 lg:px-6">
+          <div className="grid grid-cols-1 gap-4 px-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:px-6">
             <RecentOrders />
             <TopProducts />
           </div>

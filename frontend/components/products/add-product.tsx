@@ -19,6 +19,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldDescription,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -33,7 +34,7 @@ import React from "react";
 import { Textarea } from "../ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import type { Product } from "@/lib/products";
+import type { Category, Product } from "@/lib/products";
 import { toast } from "@/components/ui/toast";
 import {
   categories,
@@ -51,7 +52,14 @@ type ProductApiError = {
   errors?: { field: string; message: string }[];
 };
 
-export function AddProduct() {
+type AddProductProps = {
+  // Preselects the category, e.g. from an empty category tab
+  category?: Category;
+  // A custom button to open the dialog; defaults to "Add Product"
+  trigger?: React.ReactElement;
+};
+
+export function AddProduct({ category, trigger }: AddProductProps = {}) {
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = React.useState("overview");
   const queryClient = useQueryClient();
@@ -62,9 +70,10 @@ export function AddProduct() {
   const form = useForm({
     defaultValues: {
       name: "",
-      category: "",
+      category: category ?? "",
       price: "",
       sold: "",
+      parStock: "",
       stock: "",
       image: undefined as File | undefined,
       description: "",
@@ -100,9 +109,13 @@ export function AddProduct() {
 
   const mutation = useMutation({
     mutationFn: async (values: ProductFormCreate): Promise<Product> => {
-      const { data } = await axios.postForm<Product>(`${API_ORIGIN}/api/v1/products`, values, {
-        withCredentials: true,
-      });
+      const { data } = await axios.postForm<Product>(
+        `${API_ORIGIN}/api/v1/products`,
+        values,
+        {
+          withCredentials: true,
+        },
+      );
       return data;
     },
 
@@ -162,10 +175,12 @@ export function AddProduct() {
     <Dialog>
       <DialogTrigger
         render={
-          <Button className="rounded-md">
-            <IconPlus />
-            <span>Add Product</span>
-          </Button>
+          trigger ?? (
+            <Button className="rounded-md">
+              <IconPlus />
+              <span>Add Product</span>
+            </Button>
+          )
         }
       />
       <DialogContent className="sm:max-w-sm">
@@ -319,34 +334,76 @@ export function AddProduct() {
 
             <TabsContent value="inventory" className="rounded-md">
               <FieldGroup>
-                <form.Field name="stock">
-                  {(field) => {
-                    const isInvalid =
-                      field.state.meta.isTouched && !field.state.meta.isValid;
-                    return (
-                      <Field data-invalid={isInvalid} className="gap-1">
-                        <FieldLabel htmlFor={field.name} className="gap-1">
-                          Stock Quantity{" "}
-                          <span className="text-destructive">*</span>
-                        </FieldLabel>
-                        <Input
-                          id={field.name}
-                          name={field.name}
-                          placeholder="4"
-                          value={field.state.value}
-                          onBlur={field.handleBlur}
-                          inputMode="numeric"
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          aria-invalid={isInvalid}
-                          className="rounded-md"
-                        />
-                        {isInvalid && (
-                          <FieldError errors={field.state.meta.errors} />
-                        )}
-                      </Field>
-                    );
-                  }}
-                </form.Field>
+                <div className="flex flex-col gap-2">
+                  <div className="grid grid-cols-2 items-start gap-3">
+                    <form.Field name="stock">
+                      {(field) => {
+                        const isInvalid =
+                          field.state.meta.isTouched &&
+                          !field.state.meta.isValid;
+                        return (
+                          <Field data-invalid={isInvalid} className="gap-1">
+                            <FieldLabel htmlFor={field.name} className="gap-1">
+                              Stock Quantity{" "}
+                              <span className="text-destructive">*</span>
+                            </FieldLabel>
+                            <Input
+                              id={field.name}
+                              name={field.name}
+                              placeholder="4"
+                              value={field.state.value}
+                              onBlur={field.handleBlur}
+                              inputMode="numeric"
+                              onChange={(e) =>
+                                field.handleChange(e.target.value)
+                              }
+                              aria-invalid={isInvalid}
+                              className="rounded-md"
+                            />
+                            {isInvalid && (
+                              <FieldError errors={field.state.meta.errors} />
+                            )}
+                          </Field>
+                        );
+                      }}
+                    </form.Field>
+                    <form.Field name="parStock">
+                      {(field) => {
+                        const isInvalid =
+                          field.state.meta.isTouched &&
+                          !field.state.meta.isValid;
+                        return (
+                          <Field data-invalid={isInvalid} className="gap-1">
+                            <FieldLabel htmlFor={field.name} className="gap-1">
+                              Par level{" "}
+                              <span className="text-destructive">*</span>
+                            </FieldLabel>
+                            <Input
+                              id={field.name}
+                              name={field.name}
+                              placeholder="20"
+                              value={field.state.value}
+                              onBlur={field.handleBlur}
+                              inputMode="numeric"
+                              onChange={(e) =>
+                                field.handleChange(e.target.value)
+                              }
+                              aria-invalid={isInvalid}
+                              className="rounded-md"
+                            />
+                            {isInvalid && (
+                              <FieldError errors={field.state.meta.errors} />
+                            )}
+                          </Field>
+                        );
+                      }}
+                    </form.Field>
+                  </div>
+                  <FieldDescription className="text-xs">
+                    Par level is this product&apos;s full stock. It shows as Low
+                    at half and Critical at a quarter.
+                  </FieldDescription>
+                </div>
                 <form.Field name="price">
                   {(field) => {
                     const isInvalid =

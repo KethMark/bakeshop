@@ -8,6 +8,10 @@ import { postLoginRouter } from "./routers/post-login.router.js";
 import { cartRouter } from "./routers/cart.router.js";
 import { addressRouter } from "./routers/address.router.js";
 import { orderRouter } from "./routers/order.router.js";
+import { reviewRouter } from "./routers/review.router.js"; 
+import { adminOrderRouter } from "./routers/admin-order.router.js"; 
+import { adminCustomerRouter } from "./routers/admin-customer.router.js"; 
+import { adminOverviewRouter } from "./routers/admin-overview.router.js";
 
 const app: Express = express();
 const port = Number(process.env["PORT"] ?? 4000);
@@ -23,10 +27,14 @@ app.use(
 app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 
+app.use("/api/v1/products/:productId/reviews", reviewRouter);
 app.use("/api/v1/products", productRouter);
 app.use("/api/v1/cart", cartRouter);
 app.use("/api/v1/addresses", addressRouter);
 app.use("/api/v1/orders", orderRouter);
+app.use("/api/v1/admin/orders", adminOrderRouter); 
+app.use("/api/v1/admin/customers", adminCustomerRouter); 
+app.use("/api/v1/admin/overview", adminOverviewRouter);
 app.use("/post-login", postLoginRouter);
 
 app.listen(port, "127.0.0.1", () => {

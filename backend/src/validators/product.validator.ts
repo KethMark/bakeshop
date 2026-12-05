@@ -6,6 +6,13 @@ const inventoryCount = z
   .transform(Number)
   .pipe(z.int32().nonnegative());
 
+// Full stock for a product: the progress bar's 100% and the base of its
+// Low (half) and Critical (a quarter) levels
+const parStockRange = z
+  .int()
+  .min(1, "Par level must be at least 1.")
+  .max(10000, "Par level must be 10000 or less.");
+
 export const createProductSchema = z.strictObject({
   name: z.string().trim().min(1, "Enter a product name."),
 
@@ -20,6 +27,7 @@ export const createProductSchema = z.strictObject({
 
   sold: inventoryCount,
   stock: inventoryCount,
+  parStock: inventoryCount.pipe(parStockRange),
 
   description: z
     .string()
@@ -33,4 +41,8 @@ export const restockSchema = z.strictObject({
     .int()
     .min(1, "Add at least 1 unit.")
     .max(1000, "Add up to 1000 units at a time."),
+});
+
+export const parStockSchema = z.strictObject({
+  parStock: parStockRange,
 });

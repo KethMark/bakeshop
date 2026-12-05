@@ -3,8 +3,7 @@
 import React from "react";
 import { IconPlus } from "@tabler/icons-react";
 import { useForm } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import axios from "axios";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,76 +13,43 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Field, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { API_ORIGIN } from "@/lib/api-urls";
-import { toast } from "../ui/toast";
 import {
-  restockFormSchema,
-  type ProductFormRestock,
-} from "@/lib/product-schema";
-import { Product } from "@/lib/products";
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldSeparator,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
+import {
+  inventoryErrorMessage,
+  useRestockProduct,
+  useUpdateParStock,
+} from "@/lib/inventory";
+import { parStockFormSchema, restockFormSchema } from "@/lib/product-schema";
+import type { Product } from "@/lib/products";
+import { stockLevel } from "@/lib/stock-status";
 
-export function RestockDialog({ name, id }: { name: string; id: number }) {
+// The API adds up to this many units at a time
+const MAX_RESTOCK = 1000;
+
+type RestockProduct = Pick<
+  Product,
+  "id" | "name" | "stock" | "parStock" | "soldThisWeek"
+>;
+
+export function RestockDialog({ product }: { product: RestockProduct }) {
   const [open, setOpen] = React.useState(false);
-  const queryClient = useQueryClient();
-
-  const mutation = useMutation({
-    mutationFn: async ({
-      quantity,
-    }: ProductFormRestock): Promise<Pick<Product, "id" | "stock">> => {
-      const { data } = await axios.post<Pick<Product, "id" | "stock">>(
-        `${API_ORIGIN}/api/v1/products/${id}/restock`,
-        { quantity: Number(quantity) },
-        { withCredentials: true },
-      );
-      return data;
-    },
-
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["admin", "products"],
-      });
-    },
-  });
-
-  const form = useForm({
-    defaultValues: { quantity: "" },
-    validators: { onSubmit: restockFormSchema },
-    onSubmit: async ({ value, formApi }) => {
-      if (mutation.isPending) return;
-
-      await toast.promise(
-        mutation.mutateAsync({ ...value, quantity: value.quantity }),
-        {
-          loading: "Saving stock...",
-          success: `Added ${value.quantity} to stock.`,
-          error: (error: unknown) =>
-            (axios.isAxiosError<{ message?: string }>(error) &&
-              error.response?.data?.message) ||
-            "Couldn't confirm the restock. Check the stock before trying again.",
-        },
-      );
-
-      formApi.reset();
-      setOpen(false);
-    },
-  });
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) form.reset();
-      }}
-    >
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Restock ${name}`}
+            aria-label={`Restock ${product.name}`}
             className="rounded-full bg-background shadow-sm hover:bg-background"
           >
             <IconPlus stroke={1.5} />
@@ -93,57 +59,208 @@ export function RestockDialog({ name, id }: { name: string; id: number }) {
 
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Restock {name}</DialogTitle>
+          <DialogTitle>Restock {product.name}</DialogTitle>
           <DialogDescription>
-            Enter how many units you&apos;re adding to your current stock.
+            {product.stock} in stock · par level {product.parStock}
           </DialogDescription>
         </DialogHeader>
 
-        <form
-          noValidate
-          className="flex items-start gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.handleSubmit();
-          }}
-        >
-          <form.Field name="quantity">
-            {(field) => {
-              const isInvalid =
-                field.state.meta.isTouched && !field.state.meta.isValid;
-
-              return (
-                <Field data-invalid={isInvalid} className="flex-1 gap-2">
-                  <Input
-                    id={`${field.name}-${id}`}
-                    name={field.name}
-                    inputMode="numeric"
-                    min={1}
-                    max={1000}
-                    step={1}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    aria-label="Quantity to add"
-                    aria-invalid={isInvalid}
-                    placeholder="Quantity"
-                    className="rounded-md"
-                  />
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              );
-            }}
-          </form.Field>
-
-          <Button
-            type="submit"
-            disabled={mutation.isPending}
-            className="rounded-md"
-          >
-            Add stock
-          </Button>
-        </form>
+        {/* The forms mount when the dialog opens, so they start from the
+            product's latest stock and par level. Both close the dialog when
+            saved, since a restocked product can leave the "Needs restock" tab */}
+        <AddStockForm product={product} onDone={() => setOpen(false)} />
+        <FieldSeparator />
+        <ParLevelForm product={product} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AddStockForm({
+  product,
+  onDone,
+}: {
+  product: RestockProduct;
+  onDone: () => void;
+}) {
+  const restock = useRestockProduct(product.id);
+  const fillToPar = Math.min(stockLevel(product).toPar, MAX_RESTOCK);
+
+  const form = useForm({
+    defaultValues: { quantity: "" },
+    validators: { onSubmit: restockFormSchema },
+    onSubmit: async ({ value }) => {
+      if (restock.isPending) return;
+
+      try {
+        await toast.promise(restock.mutateAsync(Number(value.quantity)), {
+          loading: "Saving stock...",
+          success: `Added ${value.quantity} to stock.`,
+          error: (error: unknown) =>
+            inventoryErrorMessage(
+              error,
+              "Couldn't confirm the restock. Check the stock before trying again.",
+            ),
+        });
+      } catch {
+        // The toast already shows the error
+        return;
+      }
+
+      onDone();
+    },
+  });
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        form.handleSubmit();
+      }}
+    >
+      <form.Field name="quantity">
+        {(field) => {
+          const isInvalid =
+            field.state.meta.isTouched && !field.state.meta.isValid;
+          const inputId = `quantity-${product.id}`;
+
+          return (
+            <Field data-invalid={isInvalid} className="gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor={inputId}>Units to add</FieldLabel>
+                {fillToPar > 0 && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-xs"
+                    onClick={() => field.handleChange(String(fillToPar))}
+                  >
+                    Fill to par (+{fillToPar})
+                  </Button>
+                )}
+              </div>
+
+              <div className="flex items-start gap-2">
+                <Input
+                  id={inputId}
+                  name={field.name}
+                  inputMode="numeric"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-invalid={isInvalid}
+                  placeholder="Quantity"
+                  className="flex-1 rounded-md"
+                />
+                <Button
+                  type="submit"
+                  disabled={restock.isPending}
+                  className="rounded-md"
+                >
+                  Add stock
+                </Button>
+              </div>
+
+              {isInvalid && <FieldError errors={field.state.meta.errors} />}
+            </Field>
+          );
+        }}
+      </form.Field>
+    </form>
+  );
+}
+
+function ParLevelForm({
+  product,
+  onDone,
+}: {
+  product: RestockProduct;
+  onDone: () => void;
+}) {
+  const updatePar = useUpdateParStock(product.id);
+
+  const form = useForm({
+    defaultValues: { parStock: String(product.parStock) },
+    validators: { onSubmit: parStockFormSchema },
+    onSubmit: async ({ value }) => {
+      if (updatePar.isPending) return;
+
+      try {
+        await toast.promise(updatePar.mutateAsync(Number(value.parStock)), {
+          loading: "Saving par level...",
+          success: `Par level set to ${value.parStock}.`,
+          error: (error: unknown) =>
+            inventoryErrorMessage(error, "Couldn't save the par level."),
+        });
+      } catch {
+        // The toast already shows the error
+        return;
+      }
+
+      onDone();
+    },
+  });
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        form.handleSubmit();
+      }}
+    >
+      <form.Field name="parStock">
+        {(field) => {
+          const isInvalid =
+            field.state.meta.isTouched && !field.state.meta.isValid;
+          const inputId = `par-stock-${product.id}`;
+
+          return (
+            <Field data-invalid={isInvalid} className="gap-2">
+              <FieldLabel htmlFor={inputId}>Par level</FieldLabel>
+
+              <div className="flex items-start gap-2">
+                <Input
+                  id={inputId}
+                  name={field.name}
+                  inputMode="numeric"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  aria-invalid={isInvalid}
+                  className="flex-1 rounded-md"
+                />
+                <form.Subscribe selector={(state) => state.values.parStock}>
+                  {(parStock) => (
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      disabled={
+                        updatePar.isPending ||
+                        parStock === String(product.parStock)
+                      }
+                      className="rounded-md"
+                    >
+                      Save
+                    </Button>
+                  )}
+                </form.Subscribe>
+              </div>
+
+              {isInvalid ? (
+                <FieldError errors={field.state.meta.errors} />
+              ) : (
+                <FieldDescription className="text-xs">
+                  This product&apos;s full stock. It shows as Low at half and
+                  Critical at a quarter.
+                </FieldDescription>
+              )}
+            </Field>
+          );
+        }}
+      </form.Field>
+    </form>
   );
 }

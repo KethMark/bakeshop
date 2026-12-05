@@ -6,6 +6,7 @@ import {
   deleteProduct,
   listProducts,
   restockProduct,
+  updateParStock,
 } from "../controllers/product.controller.js";
 import { requireAdmin } from "../middlewares/require-admin.js";
 
@@ -15,7 +16,7 @@ const readProductForm = multer({
   storage: multer.memoryStorage(),
   limits: {
     files: 1,
-    fields: 6,
+    fields: 7,
     fileSize: 5 * 1024 * 1024,
     fieldSize: 8 * 1024,
   },
@@ -49,7 +50,7 @@ productRouter.post(
       }
 
       res.status(400).json({
-        message: "Send six text fields and one file with the field name image.",
+        message: "Send seven text fields and one file with the field name image.",
       });
     });
   },
@@ -61,6 +62,8 @@ productRouter.post(
 productRouter.delete("/:id", requireAdmin, deleteProduct);
 
 productRouter.post("/:id/restock", requireAdmin, restockProduct);
+
+productRouter.patch("/:id/par-stock", requireAdmin, updateParStock);
 
 const handleProductError: ErrorRequestHandler = (error, req, res, next) => {
   if (res.headersSent) {

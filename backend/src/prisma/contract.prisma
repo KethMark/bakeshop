@@ -1,5 +1,4 @@
 // use prisma-8
-
 enum AccountRole {
   USER
   ADMIN
@@ -19,7 +18,6 @@ enum PaymentMethod {
 }
 
 // ---- Sign-in tables ----
-
 model User {
   id            String                 @id(map: "user_pkey")
   name          String
@@ -84,15 +82,15 @@ model Verification {
 }
 
 // ---- Shop tables ----
-
 model Customer {
-  id     Int    @id @default(autoincrement())
-  userId String @unique
+  id        Int               @id @default(autoincrement())
+  userId    String            @unique
 
   user      User              @relation(fields: [userId], references: [id])
   addresses CustomerAddress[]
   orders    CustomerOrder[]
   cartItems CartItem[]
+  reviews   ProductReview[]
 }
 
 model CustomerAddress {
@@ -109,24 +107,43 @@ model CustomerAddress {
   isDefault     Boolean  @default(false)
   createdAt     DateTime @default(now())
 
-  customer Customer @relation(fields: [customerId], references: [id])
+  customer      Customer @relation(fields: [customerId], references: [id])
 
   // A customer can have at most one default address
   @@index([customerId], where: sql`"isDefault"`, unique: true, name: "customer_one_default_address")
 }
 
 model Product {
-  id          Int      @id @default(autoincrement())
+  id          Int                              @id @default(autoincrement())
   name        String
   category    Category
   price       Decimal(precision: 12, scale: 2)
   sold        Int
   stock       Int
+  parStock    Int                              @default(20)
   image       String
   description String
 
-  cartItems  CartItem[]
-  orderItems OrderItem[]
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  reviews     ProductReview[]
+}
+
+model ProductReview {
+  id         Int      @id @default(autoincrement())
+  productId  Int
+  customerId Int
+  rating     Int // 1 to 5, checked by the API
+  comment    String? // optional, up to 200 characters
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now())
+
+  product    Product  @relation(fields: [productId], references: [id])
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  @@unique([customerId, productId])
+  // Newest reviews of a product first
+  @@index([productId, id])
 }
 
 model CartItem {
@@ -135,37 +152,37 @@ model CartItem {
   quantity   Int
   selected   Boolean
 
-  customer Customer @relation(fields: [customerId], references: [id])
-  product  Product  @relation(fields: [productId], references: [id])
+  customer   Customer @relation(fields: [customerId], references: [id])
+  product    Product  @relation(fields: [productId], references: [id])
 
   @@id([customerId, productId])
 }
 
 model CustomerOrder {
-  id            Int           @id @default(autoincrement())
+  id            Int                              @id @default(autoincrement())
   customerId    Int
-  orderId       String        @unique
+  orderId       String                           @unique
   status        String
   paymentMethod PaymentMethod
   shippingFee   Decimal(precision: 12, scale: 2)
-  createdAt     DateTime      @default(now())
+  createdAt     DateTime                         @default(now())
 
-  customer Customer       @relation(fields: [customerId], references: [id])
-  delivery OrderDelivery?
-  items    OrderItem[]
+  customer      Customer                         @relation(fields: [customerId], references: [id])
+  delivery      OrderDelivery?
+  items         OrderItem[]
 }
 
 model OrderDelivery {
-  orderId       Int     @id
+  orderId       Int           @id
   // Empty for orders placed before recipient names were collected
   recipientName String?
-  street   String
-  barangay String
-  city     String
-  province String
-  phone    String
+  street        String
+  barangay      String
+  city          String
+  province      String
+  phone         String
 
-  order CustomerOrder @relation(fields: [orderId], references: [id])
+  order         CustomerOrder @relation(fields: [orderId], references: [id])
 }
 
 model OrderItem {
@@ -174,8 +191,8 @@ model OrderItem {
   quantity  Int
   unitPrice Decimal(precision: 12, scale: 2)
 
-  order   CustomerOrder @relation(fields: [orderId], references: [id])
-  product Product       @relation(fields: [productId], references: [id])
+  order     CustomerOrder                    @relation(fields: [orderId], references: [id])
+  product   Product                          @relation(fields: [productId], references: [id])
 
   @@id([orderId, productId])
 }

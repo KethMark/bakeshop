@@ -31,3 +31,7 @@ export async function placeOrder(req: Request, res: Response) {
     throw error;
   }
 }
+
+export async function getMyOrders(_req: Request, res: Response) {
+  res.json(await orderService.listMyOrders(res.locals["userId"]));
+}
