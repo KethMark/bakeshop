@@ -2,21 +2,16 @@
 
 import { Chat, useChat } from "@ai-sdk/react";
 import {
-  IconCornerDownLeft,
-  IconPaperclip,
-  IconPlus,
+  IconArrowUp,
+  IconCake,
   IconDownload,
+  IconMaximize,
+  IconPlus,
+  IconShoppingBag,
   IconX,
 } from "@tabler/icons-react";
 import Image from "next/image";
-import { Button } from "@/components/ui/button";
 import { getMessageText } from "@/lib/ai";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   InputGroup,
   InputGroupAddon,
@@ -37,35 +32,115 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Message, MessageContent } from "../ui/message";
+import { Message, MessageAvatar, MessageContent } from "../ui/message";
 import { motion, useReducedMotion } from "motion/react";
 import { Bubble, BubbleContent } from "../ui/bubble";
 import { Trace } from "@/components/ui/trace";
 import { Markdown } from "./markdown";
 import React from "react";
-import type { UIDataTypes, UIMessage } from "ai";
+import {
+  DefaultChatTransport,
+  type UIDataTypes,
+  type UIMessage,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+} from "ai";
 import { Input } from "../ui/input";
 import { StepRow } from "./step-row";
-import { chat } from "@/lib/bakeshop-chat";
+import Link from "next/link";
+import { ProductImage } from "@/components/bakeshop/product-image";
+import { peso, type Category } from "@/lib/products";
+import { API_ORIGIN } from "@/lib/api-urls";
+import { useQueryClient } from "@tanstack/react-query";
+import { refreshAfterOrderChange } from "@/lib/admin-orders";
+import { IconArrowUpRight } from "@tabler/icons-react"; // add to the existing tabler import
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cartQueryKey } from "@/lib/cart";
+import { FavoriteButton } from "../bakeshop/product-card";
+
+type SuggestedProduct = {
+  id: number;
+  name: string;
+  price: number;
+  inStock: boolean;
+  rating: { average: number; count: number };
+  image: string;
+};
+
+function ratingLabel(product: SuggestedProduct) {
+  if (!product.inStock) return "Sold out";
+  if (product.rating.count === 0) return "No reviews yet";
+  return `★ ${product.rating.average.toFixed(1)} (${product.rating.count})`;
+}
+
+type SignedOut = { signedIn: false };
+type CartChange =
+  | SignedOut
+  | { signedIn: true; error: string }
+  | { signedIn: true; name: string; quantity: number };
+type CartView =
+  | SignedOut
+  | {
+      signedIn: true;
+      items: {
+        productId: number;
+        name: string;
+        price: number;
+        quantity: number;
+        subtotal: number;
+      }[];
+      total: number;
+    };
 
 export type ChatMessage = UIMessage<
   unknown,
   UIDataTypes,
   {
-    runCommand: {
-      input: { command: string };
-      output: { stdout: string };
+    getMenu: { input: { category?: Category }; output: unknown };
+    getDeliveryFee: { input: { subtotal: number }; output: unknown };
+    showProducts: {
+      input: { productIds: number[] };
+      output: SuggestedProduct[];
     };
+    getShopOverview: { input: Record<string, never>; output: unknown };
+    findCustomers: { input: { search?: string }; output: unknown };
+    getCustomerDetails: { input: { customerId: string }; output: unknown };
+    findOrders: {
+      input: { status?: "In process" | "Done"; search?: string };
+      output: unknown;
+    };
+    getInventory: { input: Record<string, never>; output: unknown };
+    markOrderDone: {
+      input: { orderCode: string };
+      output: { orderCode: string; status: string } | { error: string };
+    };
+    getProductReviews: { input: { productId: number }; output: unknown };
+    viewCart: { input: Record<string, never>; output: CartView };
+    addToCart: {
+      input: { productId: number; quantity: number };
+      output: CartChange;
+    };
+    updateCartQuantity: {
+      input: { productId: number; quantity: number };
+      output: CartChange;
+    };
+    removeFromCart: { input: { productId: number }; output: CartChange };
   }
 >;
 
-const initialMessages = chat.get(0);
-const transport = chat.transport({ delayMs: 20 });
 const sugarChat = new Chat<ChatMessage>({
-  messages: initialMessages,
-  transport,
+  transport: new DefaultChatTransport({
+    api: `${API_ORIGIN}/api/v1/sugar`,
+    credentials: "include",
+  }),
+  sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
 });
+
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
+
+export function resetSugarChat() {
+  void sugarChat.stop();
+  sugarChat.messages = [];
+}
 
 type PreviewImage = { url: string; filename: string };
 type SelectedImage = PreviewImage & { file: File };
@@ -75,11 +150,13 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   streaming,
   shouldReduceMotion,
   openPreview,
+  respondToApproval,
 }: {
   message: ChatMessage;
   streaming: boolean;
   shouldReduceMotion: boolean | null;
   openPreview: (image: PreviewImage) => void;
+  respondToApproval: (id: string, approved: boolean) => void;
 }) {
   if (message.role === "user") {
     const images = message.parts.filter(
@@ -140,13 +217,59 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   }
 
   const steps = message.parts.filter(
-    (part) => part.type === "reasoning" || part.type === "tool-runCommand",
+    (part) =>
+      part.type === "reasoning" ||
+      (part.type.startsWith("tool-") && part.type !== "tool-showProducts"),
   );
+  const pendingApprovals = message.parts.filter(
+    (part) =>
+      part.type === "tool-markOrderDone" &&
+      part.state === "approval-requested" &&
+      !part.approval.isAutomatic,
+  );
+  const suggested = message.parts.flatMap((part) =>
+    part.type === "tool-showProducts" && part.state === "output-available"
+      ? part.output
+      : [],
+  );
+
+  const cart = message.parts
+    .flatMap((part) =>
+      part.type === "tool-viewCart" && part.state === "output-available"
+        ? [part.output]
+        : [],
+    )
+    .at(-1);
+  const needsSignIn = message.parts.some(
+    (part) =>
+      (part.type === "tool-viewCart" ||
+        part.type === "tool-addToCart" ||
+        part.type === "tool-updateCartQuantity" ||
+        part.type === "tool-removeFromCart") &&
+      part.state === "output-available" &&
+      !part.output.signedIn,
+  );
+
+  // A cart change without a cart table: show a quick link to open the cart
+  const cartUpdated =
+    !cart &&
+    message.parts.some(
+      (part) =>
+        (part.type === "tool-addToCart" ||
+          part.type === "tool-updateCartQuantity" ||
+          part.type === "tool-removeFromCart") &&
+        part.state === "output-available" &&
+        part.output.signedIn &&
+        !("error" in part.output),
+    );
   const reply = getMessageText(message);
 
   return (
     <MessageScrollerItem messageId={message.id}>
       <Message>
+        <MessageAvatar className="size-7 min-w-7 self-start bg-brand-banner text-brand-caramel">
+          <IconCake className="size-4" stroke={1.5} />
+        </MessageAvatar>
         <MessageContent className="gap-3">
           {steps.length > 0 && (
             <Trace>
@@ -156,6 +279,214 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             </Trace>
           )}
           {reply && <Markdown>{reply}</Markdown>}
+          {pendingApprovals.map(
+            (part) =>
+              part.type === "tool-markOrderDone" &&
+              part.state === "approval-requested" && (
+                <div
+                  key={part.toolCallId}
+                  className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-3"
+                >
+                  <p className="text-sm">
+                    Mark order{" "}
+                    <span className="font-medium">{part.input.orderCode}</span>{" "}
+                    as Done?
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => respondToApproval(part.approval.id, true)}
+                    >
+                      Confirm
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => respondToApproval(part.approval.id, false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ),
+          )}
+          {suggested.length === 1 &&
+            suggested.map((product) => (
+              <div
+                key={product.id}
+                className="overflow-hidden rounded-xl border"
+              >
+                <div className="relative aspect-4/3 bg-muted">
+                  <ProductImage
+                    src={product.image}
+                    alt={product.name}
+                    sizes="(min-width: 640px) 400px, 100vw"
+                    className="p-[8%]"
+                  />
+                  <FavoriteButton
+                    product={product}
+                    className="absolute top-3 right-3"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="absolute right-3 bottom-3 rounded-full bg-background shadow-sm hover:bg-background"
+                    aria-label={`View full image of ${product.name}`}
+                    onClick={() =>
+                      openPreview({
+                        url: product.image,
+                        filename: product.name,
+                      })
+                    }
+                  >
+                    <IconMaximize className="size-4" stroke={1.5} />
+                  </Button>
+                </div>
+                <Link
+                  href={`/products/${product.id}`}
+                  className="flex items-center gap-3 p-3 transition-colors hover:bg-muted"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {product.name}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {ratingLabel(product)}
+                    </span>
+                  </span>
+                  <span className="text-sm font-medium tabular-nums">
+                    {peso.format(product.price)}
+                  </span>
+                  <IconArrowUpRight
+                    className="size-4 text-muted-foreground"
+                    stroke={1.5}
+                  />
+                </Link>
+              </div>
+            ))}
+
+          {suggested.length > 1 && (
+            <div className="flex flex-col divide-y overflow-hidden rounded-xl border">
+              {suggested.map((product) => (
+                <div key={product.id} className="flex items-center gap-3 p-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="relative size-12 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-muted p-0"
+                    aria-label={`View full image of ${product.name}`}
+                    onClick={() =>
+                      openPreview({
+                        url: product.image,
+                        filename: product.name,
+                      })
+                    }
+                  >
+                    <ProductImage
+                      src={product.image}
+                      alt=""
+                      sizes="48px"
+                      className="p-1"
+                    />
+                  </Button>
+                  <Link
+                    href={`/products/${product.id}`}
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-md outline-none hover:underline focus-visible:underline"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">
+                        {product.name}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {ratingLabel(product)}
+                      </span>
+                    </span>
+                    <span className="text-sm font-medium tabular-nums">
+                      {peso.format(product.price)}
+                    </span>
+                  </Link>
+                  <FavoriteButton product={product} />
+                </div>
+              ))}
+            </div>
+          )}
+          {needsSignIn && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
+              <p className="text-sm">Sign in to use your cart.</p>
+              <Link href="/login" className={buttonVariants({ size: "sm" })}>
+                Sign in
+                <IconArrowUpRight className="size-4" stroke={1.5} />
+              </Link>
+            </div>
+          )}
+          {cart?.signedIn && (
+            <div className="overflow-hidden rounded-xl border">
+              {cart.items.length === 0 ? (
+                <p className="p-3 text-sm text-muted-foreground">
+                  Your cart is empty.
+                </p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2 font-medium">Item</th>
+                      <th className="px-3 py-2 text-right font-medium">Qty</th>
+                      <th className="px-3 py-2 text-right font-medium">
+                        Subtotal
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {cart.items.map((item) => (
+                      <tr key={item.productId}>
+                        <td className="px-3 py-2">
+                          {item.name}
+                          <span className="block text-xs text-muted-foreground">
+                            {peso.format(item.price)} each
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {item.quantity}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {peso.format(item.subtotal)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="border-t font-medium">
+                    <tr>
+                      <td className="px-3 py-2" colSpan={2}>
+                        Items total
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {peso.format(cart.total)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              )}
+              <Link
+                href="/?cart=open"
+                className="flex items-center justify-center gap-1.5 border-t p-2.5 text-sm font-medium transition-colors hover:bg-muted"
+              >
+                View cart
+                <IconArrowUpRight className="size-4" stroke={1.5} />
+              </Link>
+            </div>
+          )}
+          {cartUpdated && (
+            <Link
+              href="/?cart=open"
+              className="flex items-center justify-center gap-1.5 rounded-xl border p-2.5 text-sm font-medium transition-colors hover:bg-muted"
+            >
+              <IconShoppingBag className="size-4" stroke={1.5} />
+              View your cart
+              <IconArrowUpRight className="size-4" stroke={1.5} />
+            </Link>
+          )}
         </MessageContent>
       </Message>
     </MessageScrollerItem>
@@ -163,9 +494,46 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
 });
 
 export function SugarChat() {
-  const { messages, sendMessage, status } = useChat<ChatMessage>({
-    chat: sugarChat,
-  });
+  const { messages, sendMessage, status, addToolApprovalResponse } =
+    useChat<ChatMessage>({ chat: sugarChat });
+
+  const respondToApproval = React.useCallback(
+    (id: string, approved: boolean) => {
+      void addToolApprovalResponse({ id, approved });
+    },
+    [addToolApprovalResponse],
+  );
+
+  const queryClient = useQueryClient();
+  const orderMarkedDone = messages
+    .at(-1)
+    ?.parts.some(
+      (part) =>
+        part.type === "tool-markOrderDone" &&
+        part.state === "output-available" &&
+        !("error" in part.output),
+    );
+
+  const cartChanges =
+    messages
+      .at(-1)
+      ?.parts.filter(
+        (part) =>
+          (part.type === "tool-addToCart" ||
+            part.type === "tool-updateCartQuantity" ||
+            part.type === "tool-removeFromCart") &&
+          part.state === "output-available" &&
+          part.output.signedIn &&
+          !("error" in part.output),
+      ).length ?? 0;
+  React.useEffect(() => {
+    if (cartChanges > 0)
+      void queryClient.invalidateQueries({ queryKey: cartQueryKey });
+  }, [cartChanges, queryClient]);
+
+  React.useEffect(() => {
+    if (orderMarkedDone) void refreshAfterOrderChange(queryClient);
+  }, [orderMarkedDone, queryClient]);
 
   const [selectedImages, setSelectedImages] = React.useState<SelectedImage[]>(
     [],
@@ -223,35 +591,28 @@ export function SugarChat() {
     );
   }
 
-  const nextMessage = React.useMemo(() => chat.next(messages), [messages]);
   const formRef = React.useRef<HTMLFormElement>(null);
   const isBusy = status === "submitted" || status === "streaming";
-  const [draft, setDraft] = React.useState<string | null>(null);
+  const [draft, setDraft] = React.useState("");
   const shouldReduceMotion = useReducedMotion();
-  const text = draft ?? (nextMessage ? getMessageText(nextMessage) : "");
   const canSend =
-    (text.trim().length > 0 || selectedImages.length > 0) && !isBusy;
+    (draft.trim().length > 0 || selectedImages.length > 0) && !isBusy;
   const isEmpty = messages.length === 0;
-  const noMessage = isEmpty ? "How can I help you today?" : "Reply";
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!canSend) return;
 
-    if (draft === null && nextMessage && selectedImages.length === 0) {
-      void sendMessage(nextMessage);
-    } else {
-      const dataTransfer = new DataTransfer();
-      selectedImages.forEach(({ file }) => dataTransfer.items.add(file));
+    const dataTransfer = new DataTransfer();
+    selectedImages.forEach(({ file }) => dataTransfer.items.add(file));
 
-      void sendMessage({
-        text: text.trim(),
-        files: dataTransfer.files,
-      });
-    }
+    void sendMessage({
+      text: draft.trim(),
+      files: dataTransfer.files,
+    });
 
-    setDraft(null);
+    setDraft("");
     setSelectedImages([]);
   }
 
@@ -283,212 +644,188 @@ export function SugarChat() {
 
   return (
     <MessageScrollerProvider autoScroll>
-      <div className="@container relative flex h-full w-full flex-col  [[data-slot=preview]:has(&)]:bg-background [[data-slot=preview]:has(&)>div]:p-0!">
-        <div
-          className={`flex min-h-0 w-full flex-1 flex-col gap-4 ${
-            isEmpty ? "justify-center" : ""
-          }`}
-        >
-          {!isEmpty && (
-            <div className="min-h-0 flex-1 pt-4">
-              <MessageScroller>
-                <MessageScrollerViewport>
-                  <MessageScrollerContent
-                    aria-busy={isBusy}
-                    className="mx-auto w-full max-w-175 gap-6 px-4 py-0 @md:px-8"
-                  >
-                    {messages.map((message, index) => (
-                      <ChatMessageRow
-                        key={message.id}
-                        message={message}
-                        streaming={isBusy && index === messages.length - 1}
-                        shouldReduceMotion={shouldReduceMotion}
-                        openPreview={openPreview}
-                      />
-                    ))}
-                  </MessageScrollerContent>
-                </MessageScrollerViewport>
-                <MessageScrollerButton />
-              </MessageScroller>
-            </div>
-          )}
-
-          <div className="mx-auto w-full max-w-175 p-1 px-4 pt-0">
-            <form ref={formRef} onSubmit={onSubmit} className="w-full">
-              <Input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={handleImageSelect}
-              />
-
-              <InputGroup className="bg-background shadow-xs border-border border has-[[data-slot=input-group-control]:focus-visible]:ring-0">
-                {selectedImages.length > 0 && (
-                  <InputGroupAddon align="block-start" className="w-full">
-                    <div className="flex w-full flex-wrap gap-2 px-2 pt-2">
-                      {selectedImages.map((image) => (
-                        <div
-                          key={image.url}
-                          className="group relative size-20 shrink-0 overflow-hidden rounded-md border bg-muted"
-                        >
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => openPreview(image)}
-                            className="relative size-full cursor-zoom-in rounded-none p-0"
-                            aria-label={`Preview ${image.filename}`}
-                          >
-                            <Image
-                              src={image.url}
-                              alt={image.filename}
-                              fill
-                              unoptimized
-                              sizes="80px"
-                              className="object-cover"
-                            />
-                          </Button>
-
-                          <Button
-                            type="button"
-                            size="icon-xs"
-                            variant="secondary"
-                            onClick={() => removeImage(image.url)}
-                            className="absolute right-1 top-1 size-5 rounded-full opacity-0 transition-opacity group-hover:opacity-100"
-                            aria-label={`Remove ${image.filename}`}
-                          >
-                            <IconX className="size-3" stroke={1.5} />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  </InputGroupAddon>
-                )}
-                <InputGroupTextarea
-                  value={text}
-                  onChange={(event) => {
-                    setDraft(
-                      typeof event === "string"
-                        ? event
-                        : event.currentTarget.value,
-                    );
-                  }}
-                  placeholder={noMessage}
-                  aria-label="Message"
-                  className={`px-5 py-4 ${isEmpty ? "min-h-24" : "min-h-2"} ${
-                    selectedImages.length > 0 ? "pr-16" : ""
-                  }`}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.shiftKey) {
-                      event.preventDefault();
-                      formRef.current?.requestSubmit();
-                    }
-                  }}
-                />
-                <InputGroupAddon
-                  align="inline-end"
-                  className={
-                    selectedImages.length > 0
-                      ? "absolute bottom-3 right-3 pr-0"
-                      : "self-center pr-3"
-                  }
+      <div className="@container relative flex h-full w-full flex-col [[data-slot=preview]:has(&)]:bg-background [[data-slot=preview]:has(&)>div]:p-0!">
+        {isEmpty ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+            <span className="flex size-11 items-center justify-center rounded-full bg-brand-banner text-brand-caramel">
+              <IconCake className="size-5" stroke={1.5} />
+            </span>
+            <h2 className="text-xl font-semibold tracking-tight">
+              How can I help?
+            </h2>
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1 pt-4">
+            <MessageScroller>
+              <MessageScrollerViewport>
+                <MessageScrollerContent
+                  aria-busy={isBusy}
+                  className="mx-auto w-full max-w-175 gap-6 px-4 py-0 @md:px-8"
                 >
-                  <InputGroupButton
-                    type="submit"
-                    size="icon-sm"
-                    disabled={!canSend}
-                  >
-                    <IconCornerDownLeft className="size-5" stroke={1.5} />
-                    <span className="sr-only">Send</span>
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
+                  {messages.map((message, index) => (
+                    <ChatMessageRow
+                      key={message.id}
+                      message={message}
+                      streaming={isBusy && index === messages.length - 1}
+                      shouldReduceMotion={shouldReduceMotion}
+                      openPreview={openPreview}
+                      respondToApproval={respondToApproval}
+                    />
+                  ))}
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton />
+            </MessageScroller>
+          </div>
+        )}
 
-              <div className="flex items-center justify-between px-2">
-                <div className="flex items-center gap-1">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <InputGroupButton
+        <div className="mx-auto w-full max-w-175 px-4 pt-2">
+          <form ref={formRef} onSubmit={onSubmit} className="w-full">
+            <Input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleImageSelect}
+            />
+            <InputGroup className="rounded-3xl border-border bg-background shadow-xs has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+              {selectedImages.length > 0 && (
+                <InputGroupAddon align="block-start" className="w-full">
+                  <div className="flex w-full flex-wrap gap-2 px-2 pt-2">
+                    {selectedImages.map((image) => (
+                      <div
+                        key={image.url}
+                        className="group relative size-14 shrink-0 overflow-hidden rounded-xl border bg-muted"
+                      >
+                        <Button
                           type="button"
                           variant="ghost"
-                          size="icon-sm"
-                          aria-label="Add context"
-                        />
-                      }
-                    >
-                      <IconPlus className="size-5" stroke={1.5} />
-                    </DropdownMenuTrigger>
+                          onClick={() => openPreview(image)}
+                          className="relative size-full cursor-zoom-in rounded-none p-0"
+                          aria-label={`Preview ${image.filename}`}
+                        >
+                          <Image
+                            src={image.url}
+                            alt={image.filename}
+                            fill
+                            unoptimized
+                            sizes="56px"
+                            className="object-cover"
+                          />
+                        </Button>
 
-                    <DropdownMenuContent
-                      side="top"
-                      align="start"
-                      className="w-36 rounded-md"
-                    >
-                      <DropdownMenuItem
-                        className="rounded-md"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <IconPaperclip stroke={1.5} />
-                        Add Photos
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                        <Button
+                          type="button"
+                          size="icon-xs"
+                          variant="secondary"
+                          onClick={() => removeImage(image.url)}
+                          className="absolute top-1 right-1 size-5 rounded-full opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                          aria-label={`Remove ${image.filename}`}
+                        >
+                          <IconX className="size-3" stroke={1.5} />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </InputGroupAddon>
+              )}
 
-                <p className="flex-1 py-1 text-center text-xs text-balance text-muted-foreground">
-                  Demo: sample answers, not real prices or allergy info.
-                </p>
+              <InputGroupTextarea
+                rows={1}
+                value={draft}
+                onChange={(event) => setDraft(event.currentTarget.value)}
+                placeholder={isEmpty ? "Ask Sugar…" : "Reply to Sugar…"}
+                aria-label="Message"
+                className="max-h-34 min-h-0 overflow-y-auto py-3 pr-12 pl-4"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    formRef.current?.requestSubmit();
+                  }
+                }}
+              />
 
-                <div className="w-8" />
-              </div>
-            </form>
-            <Dialog
-              open={isPreviewOpen}
-              onOpenChange={setIsPreviewOpen}
-              onOpenChangeComplete={(open) => {
-                if (!open) setPreviewImage(null);
-              }}
-            >
-              <DialogContent className="w-[calc(100vw-3rem)] max-h-[calc(100dvh-1rem)] max-w-5xl gap-3 overflow-y-auto border-none bg-background/95 p-3 shadow-xl sm:gap-6 sm:p-4 [&_button]:cursor-pointer">
-                <DialogDescription className="sr-only">
-                  Preview and download your attached image.
-                </DialogDescription>
+              <InputGroupAddon
+                align="inline-end"
+                className="absolute right-1.5 bottom-1.5 p-0 has-[>button]:mr-0"
+              >
+                <InputGroupButton
+                  type="submit"
+                  variant="default"
+                  size="icon-sm"
+                  className="rounded-full"
+                  disabled={!canSend}
+                >
+                  <IconArrowUp className="size-4" stroke={2} />
+                  <span className="sr-only">Send</span>
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
 
-                {previewImage && (
-                  <>
-                    <div className="relative flex max-h-[75dvh] min-h-0 w-full items-center justify-center overflow-hidden rounded-lg bg-muted/30">
-                      <Image
-                        src={previewImage.url}
-                        alt={previewImage.filename}
-                        width={1600}
-                        height={1200}
-                        unoptimized
-                        className="max-h-[75dvh] w-auto max-w-full object-contain"
-                      />
-                    </div>
+            <div className="flex items-center gap-2 py-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="rounded-full"
+                aria-label="Add photos"
+                title="Add photos"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <IconPlus className="size-5" stroke={1.5} />
+              </Button>
+              <p className="flex-1 text-center text-xs text-balance text-muted-foreground">
+                Demo only. Prices and allergy info aren&apos;t real.
+              </p>
+              <div className="size-7" aria-hidden />
+            </div>
+          </form>
 
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={handleDownloadImage}
-                      className="absolute right-3.5 top-12 z-50 size-8"
-                      aria-label="Download image"
-                      title="Download image"
-                    >
-                      <IconDownload className="size-4" stroke={1.5} />
-                    </Button>
-                  </>
-                )}
+          <Dialog
+            open={isPreviewOpen}
+            onOpenChange={setIsPreviewOpen}
+            onOpenChangeComplete={(open) => {
+              if (!open) setPreviewImage(null);
+            }}
+          >
+            <DialogContent className="w-[calc(100vw-3rem)] max-h-[calc(100dvh-1rem)] max-w-5xl gap-3 overflow-y-auto border-none bg-background/95 p-3 shadow-xl sm:gap-6 sm:p-4 [&_button]:cursor-pointer">
+              <DialogDescription className="sr-only">
+                Preview and download your attached image.
+              </DialogDescription>
 
-                <DialogFooter className="truncate text-center sm:justify-center text-xs">
-                  {previewImage?.filename ?? "Image Preview"}
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
+              {previewImage && (
+                <>
+                  <div className="relative flex max-h-[75dvh] min-h-0 w-full items-center justify-center overflow-hidden rounded-lg bg-muted/30">
+                    <Image
+                      src={previewImage.url}
+                      alt={previewImage.filename}
+                      width={1600}
+                      height={1200}
+                      unoptimized
+                      className="max-h-[75dvh] w-auto max-w-full object-contain"
+                    />
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleDownloadImage}
+                    className="absolute right-3.5 top-12 z-50 size-8"
+                    aria-label="Download image"
+                    title="Download image"
+                  >
+                    <IconDownload className="size-4" stroke={1.5} />
+                  </Button>
+                </>
+              )}
+
+              <DialogFooter className="truncate text-center sm:justify-center text-xs">
+                {previewImage?.filename ?? "Image Preview"}
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
     </MessageScrollerProvider>

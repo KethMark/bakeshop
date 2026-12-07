@@ -32,7 +32,7 @@ export function FavoriteButton({
   product,
   className,
 }: {
-  product: Product;
+  product: Pick<Product, "id" | "name">;
   className?: string;
 }) {
   const isFavorite = useFavoriteIds().includes(product.id);

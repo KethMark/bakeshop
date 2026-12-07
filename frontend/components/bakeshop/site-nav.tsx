@@ -2,7 +2,7 @@
 
 import { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { IconChevronDown, IconMenu2, IconReceipt } from "@tabler/icons-react";
 
 import { BrandLogo } from "@/components/brand-logo";
@@ -35,6 +35,9 @@ import { UserProfile } from "./products-user-profile";
 function CartButton() {
   const cart = useCart();
   const router = useRouter();
+  const pathname = usePathname();
+  // Sugar's "View cart" links here with ?cart=open
+  const openFromLink = useSearchParams().get("cart") === "open";
   const [open, setOpen] = useState(false);
 
   function showCartError(error: unknown) {
@@ -43,10 +46,13 @@ function CartButton() {
 
   return (
     <ProductCart
-      open={open}
+      open={open || openFromLink}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
         if (nextOpen) cart.refreshCart();
+        // Clear ?cart=open so the drawer closes and the link works again
+        if (!nextOpen && openFromLink)
+          router.replace(pathname, { scroll: false });
       }}
       items={cart.items}
       onSelectionChange={(productId, selected) => {
@@ -245,7 +251,9 @@ export function SiteNav() {
 
           <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:ml-0">
             <UserProfile />
-            <CartButton />
+            <Suspense fallback={null}>
+              <CartButton />
+            </Suspense>
           </div>
         </div>
       </header>

@@ -17,7 +17,7 @@ export class OrderError extends Error {
 }
 
 // Keep in sync with frontend/lib/shipping.ts, which shows the fee.
-function calculateShippingFee(subtotalCents: number) {
+export function calculateShippingFee(subtotalCents: number) {
   if (subtotalCents >= 5000_00) return "150.00";
   if (subtotalCents >= 3000_00) return "100.00";
   return "50.00";

@@ -55,6 +55,9 @@ export const UserProfile = () => {
 
   async function handleLogout() {
     await signOut();
+    void import("@/components/sugar/chat").then(({ resetSugarChat }) =>
+      resetSugarChat(),
+    );
     await queryClient.resetQueries({ queryKey: cartQueryKey });
     queryClient.removeQueries({ queryKey: addressesQueryKey });
     queryClient.removeQueries({ queryKey: myOrdersQueryKey });

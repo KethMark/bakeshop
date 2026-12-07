@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios, { isAxiosError } from "axios";
 
 import type { Order } from "@/components/orders/schema";
@@ -47,6 +47,15 @@ export function useMarkOrderDone() {
         // The customer pages show order statuses and totals spent too
         queryClient.invalidateQueries({ queryKey: adminCustomersQueryKey }),
         queryClient.invalidateQueries({ queryKey: adminOverviewQueryKey }),
+        refreshAfterOrderChange(queryClient),
       ]),
   });
+}
+
+export function refreshAfterOrderChange(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: adminOrdersQueryKey }),
+    queryClient.invalidateQueries({ queryKey: adminCustomersQueryKey }),
+    queryClient.invalidateQueries({ queryKey: adminOverviewQueryKey }),
+  ]);
 }

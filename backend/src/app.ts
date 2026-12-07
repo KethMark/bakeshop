@@ -12,6 +12,7 @@ import { reviewRouter } from "./routers/review.router.js";
 import { adminOrderRouter } from "./routers/admin-order.router.js"; 
 import { adminCustomerRouter } from "./routers/admin-customer.router.js"; 
 import { adminOverviewRouter } from "./routers/admin-overview.router.js";
+import { sugarRouter } from "./routers/sugar.router.js";
 
 const app: Express = express();
 const port = Number(process.env["PORT"] ?? 4000);
@@ -25,6 +26,7 @@ app.use(
 );
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
+app.use("/api/v1/sugar", express.json({ limit: "10mb" }), sugarRouter);
 app.use(express.json());
 
 app.use("/api/v1/products/:productId/reviews", reviewRouter);

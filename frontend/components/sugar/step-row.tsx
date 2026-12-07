@@ -1,8 +1,8 @@
-import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block";
 import {
+  IconAlertCircle,
   IconCircleCheck,
+  IconHandStop,
   IconLoader2,
-  IconTerminal,
 } from "@tabler/icons-react";
 import {
   TraceCollapsible,
@@ -17,7 +17,40 @@ import { ChatMessage } from "./chat";
 
 type ChatPart = ChatMessage["parts"][number];
 
-type ToolPart = Extract<ChatPart, { type: "tool-runCommand" }>;
+const toolTitles = {
+  "tool-getMenu": { running: "Checking the menu", done: "Checked the menu" },
+  "tool-getDeliveryFee": {
+    running: "Checking the delivery fee",
+    done: "Checked the delivery fee",
+  },
+  "tool-getShopOverview": { running: "Checking sales", done: "Checked sales" },
+  "tool-findCustomers": {
+    running: "Checking customers",
+    done: "Checked customers",
+  },
+  "tool-getCustomerDetails": {
+    running: "Checking customer details",
+    done: "Checked customer details",
+  },
+  "tool-findOrders": { running: "Checking orders", done: "Checked orders" },
+  "tool-getInventory": {
+    running: "Checking inventory",
+    done: "Checked inventory",
+  },
+  "tool-getProductReviews": {
+    running: "Reading reviews",
+    done: "Read reviews",
+  },
+  "tool-viewCart": { running: "Checking your cart", done: "Checked your cart" },
+} as const;
+
+type ToolPart = Extract<ChatPart, { type: keyof typeof toolTitles }>;
+type MarkOrderDonePart = Extract<ChatPart, { type: "tool-markOrderDone" }>;
+
+type CartChangePart = Extract<
+  ChatPart,
+  { type: "tool-addToCart" | "tool-updateCartQuantity" | "tool-removeFromCart" }
+>;
 
 export function StepRow({
   part,
@@ -32,8 +65,20 @@ export function StepRow({
     );
   }
 
-  if (part.type === "tool-runCommand") {
-    return <ToolRow part={part} streaming={streaming} />;
+  if (part.type === "tool-markOrderDone") {
+    return <MarkOrderDoneRow part={part} />;
+  }
+
+  if (
+    part.type === "tool-addToCart" ||
+    part.type === "tool-updateCartQuantity" ||
+    part.type === "tool-removeFromCart"
+  ) {
+    return <CartChangeRow part={part} streaming={streaming} />;
+  }
+
+  if (part.type in toolTitles) {
+    return <ToolRow part={part as ToolPart} streaming={streaming} />;
   }
 
   return null;
@@ -64,41 +109,104 @@ function ReasoningRow({ text, running }: { text: string; running: boolean }) {
 }
 
 function ToolRow({ part, streaming }: { part: ToolPart; streaming: boolean }) {
-  const command = part.input?.command;
-
-  if (part.state === "output-available" || part.state === "output-error") {
-    const failed = part.state === "output-error";
-
-    return (
-      <TraceCollapsible>
-        <TraceCollapsibleTrigger>
-          <TraceLine status={failed ? "error" : undefined}>
-            <TraceIcon>
-              <IconTerminal stroke={1.5} />
-            </TraceIcon>
-            <TraceTitle>
-              {failed ? "Failed to run" : "Ran"} {command}
-            </TraceTitle>
-          </TraceLine>
-        </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <CodeBlock size="sm">
-            <CodeBlockContent wrap className="max-h-64">
-              {failed ? part.errorText : part.output.stdout}
-            </CodeBlockContent>
-          </CodeBlock>
-        </TraceCollapsibleContent>
-      </TraceCollapsible>
-    );
-  }
+  const title = toolTitles[part.type];
+  const done = part.state === "output-available";
+  const failed = part.state === "output-error" || (!done && !streaming);
 
   return (
-    <TraceLine status={streaming ? "running" : "error"}>
+    <TraceLine status={failed ? "error" : done ? undefined : "running"}>
       <TraceIcon>
-        <IconTerminal stroke={1.5} />
+        {failed ? (
+          <IconAlertCircle stroke={1.5} />
+        ) : done ? (
+          <IconCircleCheck stroke={1.5} />
+        ) : (
+          <IconLoader2 stroke={1.5} className="animate-spin" />
+        )}
       </TraceIcon>
       <TraceTitle>
-        {streaming ? "Running" : "Failed to run"} {command}
+        {failed ? "Couldn't check" : done ? title.done : title.running}
+      </TraceTitle>
+    </TraceLine>
+  );
+}
+
+function MarkOrderDoneRow({ part }: { part: MarkOrderDonePart }) {
+  const order = part.input?.orderCode ?? "the order";
+  const failed =
+    part.state === "output-error" ||
+    (part.state === "output-available" && "error" in part.output);
+  const done = part.state === "output-available" && !failed;
+  const waiting = part.state === "approval-requested";
+  const cancelled = part.state === "output-denied";
+
+  return (
+    <TraceLine
+      status={
+        failed ? "error" : done || waiting || cancelled ? undefined : "running"
+      }
+    >
+      <TraceIcon>
+        {failed || cancelled ? (
+          <IconAlertCircle stroke={1.5} />
+        ) : done ? (
+          <IconCircleCheck stroke={1.5} />
+        ) : waiting ? (
+          <IconHandStop stroke={1.5} />
+        ) : (
+          <IconLoader2 stroke={1.5} className="animate-spin" />
+        )}
+      </TraceIcon>
+      <TraceTitle>
+        {waiting
+          ? `Waiting for you to confirm ${order}`
+          : cancelled
+            ? `Cancelled. ${order} was not changed`
+            : failed
+              ? `Couldn't mark ${order} as Done`
+              : done
+                ? `Marked ${order} as Done`
+                : `Marking ${order} as Done`}
+      </TraceTitle>
+    </TraceLine>
+  );
+}
+
+function CartChangeRow({
+  part,
+  streaming,
+}: {
+  part: CartChangePart;
+  streaming: boolean;
+}) {
+  const output = part.state === "output-available" ? part.output : undefined;
+  const changed = output?.signedIn && "name" in output ? output : undefined;
+  const failed =
+    part.state === "output-error" ||
+    (output !== undefined && !changed) ||
+    (!output && !streaming);
+
+  return (
+    <TraceLine status={failed ? "error" : changed ? undefined : "running"}>
+      <TraceIcon>
+        {failed ? (
+          <IconAlertCircle stroke={1.5} />
+        ) : changed ? (
+          <IconCircleCheck stroke={1.5} />
+        ) : (
+          <IconLoader2 stroke={1.5} className="animate-spin" />
+        )}
+      </TraceIcon>
+      <TraceTitle>
+        {changed
+          ? part.type === "tool-removeFromCart"
+            ? `Removed ${changed.name} from your cart`
+            : `${changed.name} ×${changed.quantity} in your cart`
+          : output && !output.signedIn
+            ? "Sign in needed"
+            : failed
+              ? "Couldn't update your cart"
+              : "Updating your cart"}
       </TraceTitle>
     </TraceLine>
   );
