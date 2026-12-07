@@ -1,0 +1,19 @@
+import { Router, type ErrorRequestHandler } from "express";
+
+import { chatWithSugar } from "../controllers/sugar.controller.js";
+
+export const sugarRouter: Router = Router();
+
+sugarRouter.post("/", chatWithSugar);
+
+const handleSugarError: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+
+  console.error("Sugar could not answer.", error);
+  res.status(500).json({ message: "Sugar could not answer right now." });
+};
+
+sugarRouter.use(handleSugarError);

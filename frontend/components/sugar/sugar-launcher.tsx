@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   IconArrowsDiagonal,
+  IconEdit,
   IconMessageChatbot,
   IconX,
 } from "@tabler/icons-react";
@@ -18,7 +19,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 
 const SugarChat = dynamic(
   () => import("./chat").then(({ SugarChat }) => SugarChat),
@@ -40,7 +40,8 @@ export function SugarLauncher() {
     <Popover
       open={open}
       onOpenChange={(nextOpen, { reason }) => {
-        if (reason === "outside-press" || reason === "focus-out") return;
+        // The photo picker takes focus away; keep Sugar open while it's up.
+        if (reason === "focus-out") return;
         setOpen(nextOpen);
       }}
     >
@@ -68,25 +69,48 @@ export function SugarLauncher() {
         sideOffset={12}
         className="h-[min(36rem,var(--available-height))] w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 sm:w-100"
       >
-        <div className="flex items-center gap-2 border-b py-2 pr-2 pl-5">
-          <PopoverTitle>Sugar</PopoverTitle>
+        <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
+          <PopoverTitle className="text-[15px] font-semibold">Sugar</PopoverTitle>
           <Badge variant="secondary" className="rounded-full">
             Demo
           </Badge>
-          <Link
-            href="/sugar"
-            onClick={() => setOpen(false)}
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "sm" }),
-              "ml-auto",
-            )}
-          >
-            <IconArrowsDiagonal className="size-4" stroke={1.5} />
-            Open full page
-          </Link>
+
+          <div className="ml-auto flex items-center">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              title="New chat"
+              aria-label="New chat"
+              onClick={() =>
+                import("./chat").then(({ resetSugarChat }) => resetSugarChat())
+              }
+            >
+              <IconEdit className="size-4.5" stroke={1.5} />
+            </Button>
+            <Link
+              href="/sugar"
+              onClick={() => setOpen(false)}
+              title="Open full page"
+              aria-label="Open full page"
+              className={buttonVariants({ variant: "ghost", size: "icon" })}
+            >
+              <IconArrowsDiagonal className="size-4.5" stroke={1.5} />
+            </Link>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              title="Close"
+              aria-label="Close Sugar"
+              onClick={() => setOpen(false)}
+            >
+              <IconX className="size-4.5" stroke={1.5} />
+            </Button>
+          </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 pb-2">
+        <div className="flex min-h-0 flex-1">
           <SugarChat />
         </div>
       </PopoverContent>
