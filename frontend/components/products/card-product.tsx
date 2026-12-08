@@ -8,7 +8,7 @@ import { Price } from "../bakeshop/product-card";
 import { ProductImage } from "../bakeshop/product-image";
 import { categories } from "../bakeshop/products";
 import { AddProduct } from "./add-product";
-import { DeleteProduct } from "./delete-product";
+import { ProductOptions } from "./product-options";
 import { EmptyBanner } from "../bakeshop/empty-banner";
 
 const emptyWords: Record<Category, { plural: string; one: string }> = {
@@ -90,7 +90,7 @@ export function ProductCards({ products }: { products: Product[] }) {
                     </div>
 
                     <div className="absolute top-3 right-3">
-                      <DeleteProduct id={product.id} name={product.name} />
+                      <ProductOptions product={product} />
                     </div>
                   </article>
                 ))}

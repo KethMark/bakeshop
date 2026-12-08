@@ -6,7 +6,6 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { Request, Response } from "express";
-import sharp from "sharp";
 
 import {
   productImageBucket,
@@ -18,8 +17,13 @@ import {
   createProductSchema,
   parStockSchema,
   restockSchema,
+  updateProductSchema,
 } from "../validators/product.validator.js";
-import { productImageUrl } from "../services/product-image.service.js";
+import {
+  deleteProductImage,
+  productImageUrl,
+  toProductWebp,
+} from "../services/product-image.service.js";
 import { productSalesThisWeek } from "../services/sales.service.js";
 
 export async function createProduct(req: Request, res: Response) {
@@ -44,26 +48,10 @@ export async function createProduct(req: Request, res: Response) {
     return;
   }
 
-  let imageBytes: Buffer;
+  const image = await toProductWebp(req.file.buffer);
 
-  try {
-    const image = sharp(req.file.buffer, { limitInputPixels: 24_000_000 });
-    const { format } = await image.metadata();
-
-    if (!["jpeg", "png", "webp"].includes(format ?? "")) {
-      res.status(415).json({
-        field: "image",
-        message: "Choose a JPEG, PNG, or WebP image.",
-      });
-      return;
-    }
-
-    imageBytes = await image.autoOrient().webp().toBuffer();
-  } catch {
-    res.status(422).json({
-      field: "image",
-      message: "The image could not be read or exceeds 24 megapixels.",
-    });
+  if ("status" in image) {
+    res.status(image.status).json({ field: "image", message: image.message });
     return;
   }
 
@@ -81,7 +69,7 @@ export async function createProduct(req: Request, res: Response) {
   await productStorage.send(
     new PutObjectCommand({
       ...object,
-      Body: imageBytes,
+      Body: image.bytes,
       ContentType: "image/webp",
     }),
   );
@@ -159,6 +147,87 @@ export async function listProducts(_req: Request, res: Response) {
 function parseProductId(value: unknown) {
   const id = Number(value);
   return Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : null;
+}
+
+// Edits a product's name, category, price and description, and its photo when a new
+// image file comes with the form. Stock, sold and par level have their own
+// routes. Past orders keep the price they were placed at.
+export async function updateProduct(req: Request, res: Response) {
+  const id = parseProductId(req.params["id"]);
+
+  if (id === null) {
+    res.status(400).json({ message: "Invalid product ID." });
+    return;
+  }
+
+  const fields = updateProductSchema.safeParse(req.body);
+
+  if (!fields.success) {
+    res.status(422).json({
+      message: "Check the product fields.",
+      errors: fields.error.issues.map(({ path, message }) => ({
+        field: path.join("."),
+        message,
+      })),
+    });
+    return;
+  }
+
+  const current = await db.orm.public.Product.where({ id }).first();
+
+  if (!current) {
+    res.status(404).json({ message: "Product not found." });
+    return;
+  }
+
+  let newImageKey: string | undefined;
+
+  if (req.file?.size) {
+    const image = await toProductWebp(req.file.buffer);
+
+    if ("status" in image) {
+      res.status(image.status).json({ field: "image", message: image.message });
+      return;
+    }
+
+    newImageKey = `products/${randomUUID()}.webp`;
+
+    await productStorage.send(
+      new PutObjectCommand({
+        Bucket: productImageBucket,
+        Key: newImageKey,
+        Body: image.bytes,
+        ContentType: "image/webp",
+      }),
+    );
+  }
+
+  let product;
+
+  try {
+    product = await db.orm.public.Product.where({ id }).update({
+      ...fields.data,
+      ...(newImageKey ? { image: newImageKey } : {}),
+    });
+  } catch (error) {
+    if (newImageKey) await deleteProductImage(newImageKey);
+    throw error;
+  }
+
+  if (!product) {
+    // Deleted between the read and the update
+    if (newImageKey) await deleteProductImage(newImageKey);
+    res.status(404).json({ message: "Product not found." });
+    return;
+  }
+
+  if (newImageKey) await deleteProductImage(current.image);
+
+  res.json({
+    ...product,
+    price: Number(product.price),
+    image: await productImageUrl(product.image),
+  });
 }
 
 export async function restockProduct(req: Request, res: Response) {

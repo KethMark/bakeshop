@@ -1,0 +1,348 @@
+"use client";
+
+import React from "react";
+import { useForm } from "@tanstack/react-form";
+import axios from "axios";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
+import { useUpdateProduct, type ProductApiError } from "@/lib/admin-products";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { categories, editProductFormSchema } from "@/lib/product-schema";
+import type { Product } from "@/lib/products";
+import { ProductImage } from "../bakeshop/product-image";
+
+type EditProductDialogProps = {
+  product: Product;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+};
+
+const maxDescription = 500;
+
+// The parent remounts this dialog each time it opens (via key), so the form
+// starts from the product's saved values every time.
+export function EditProductDialog({
+  product,
+  open,
+  setOpen,
+}: EditProductDialogProps) {
+  const [preview, setPreview] = React.useState<string | null>(null);
+
+  // Shows the newly chosen photo; frees its URL when it changes or closes
+  React.useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
+  const mutation = useUpdateProduct(product.id);
+
+  const form = useForm({
+    defaultValues: {
+      name: product.name,
+      category: product.category as string,
+      price: product.price.toFixed(2),
+      description: product.description,
+      image: undefined as File | undefined,
+    },
+    validators: {
+      onSubmit: editProductFormSchema,
+    },
+    onSubmit: async ({ value }) => {
+      if (mutation.isPending) return;
+
+      try {
+        await toast.promise(mutation.mutateAsync(value), {
+          loading: "Saving changes…",
+          success: `${value.name.trim()} updated.`,
+          error: (error: unknown) =>
+            (axios.isAxiosError<ProductApiError>(error) &&
+              (error.response?.data?.errors?.[0]?.message ??
+                error.response?.data?.message)) ||
+            "Could not save the changes.",
+        });
+      } catch (error) {
+        // The toast shows the first problem; mark every field the API named
+        const body = axios.isAxiosError<ProductApiError>(error)
+          ? error.response?.data
+          : undefined;
+        const issues =
+          body?.errors ??
+          (body?.field && body.message
+            ? [{ field: body.field, message: body.message }]
+            : []);
+
+        if (issues.length > 0) {
+          form.setErrorMap({
+            onSubmit: {
+              fields: Object.fromEntries(
+                issues.map(({ field, message }) => [field, { message }]),
+              ),
+            },
+          });
+        }
+        return;
+      }
+
+      setOpen(false);
+    },
+  });
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!mutation.isPending) setOpen(nextOpen);
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="border-b p-2">
+          <DialogTitle>Edit {product.name}</DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
+            Changes show in the shop right away. Past orders keep their price.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form
+          id={`edit-product-${product.id}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            form.handleSubmit();
+          }}
+        >
+          <FieldGroup>
+            <form.Field name="image">
+              {(field) => {
+                const isInvalid = !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid} className="gap-1">
+                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                      Photo
+                    </FieldLabel>
+                    <div className="flex items-center gap-3">
+                      <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-muted">
+                        {preview ? (
+                          // A local blob URL, so next/image can't load it
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={preview}
+                            alt="New photo"
+                            className="size-full object-contain p-1.5 mix-blend-multiply"
+                          />
+                        ) : (
+                          product.image && (
+                            <ProductImage
+                              src={product.image}
+                              alt={product.name}
+                              sizes="64px"
+                              className="p-1.5"
+                            />
+                          )
+                        )}
+                      </div>
+                      <Input
+                        id={`${field.name}-${product.id}`}
+                        name={field.name}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          field.handleChange(file);
+                          setPreview(file ? URL.createObjectURL(file) : null);
+                        }}
+                        aria-invalid={isInvalid}
+                        className="rounded-md text-muted-foreground file:border-input file:text-foreground p-0 pr-3 italic file:mr-3 file:h-full file:border-0 file:border-r file:border-solid file:bg-transparent file:px-3 file:text-sm file:font-medium file:not-italic"
+                      />
+                    </div>
+                    {isInvalid ? (
+                      <FieldError errors={field.state.meta.errors} />
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Leave empty to keep the current photo. JPEG, PNG or
+                        WebP, up to 5 MB.
+                      </p>
+                    )}
+                  </Field>
+                );
+              }}
+            </form.Field>
+
+            <form.Field name="name">
+              {(field) => {
+                const isInvalid =
+                  field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid} className="gap-1">
+                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                      Name
+                    </FieldLabel>
+                    <Input
+                      id={`${field.name}-${product.id}`}
+                      name={field.name}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      aria-invalid={isInvalid}
+                      className="rounded-md text-sm"
+                    />
+                    {isInvalid && (
+                      <FieldError errors={field.state.meta.errors} />
+                    )}
+                  </Field>
+                );
+              }}
+            </form.Field>
+
+            <form.Field name="category">
+              {(field) => {
+                const isInvalid =
+                  field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid} className="gap-1">
+                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                      Category
+                    </FieldLabel>
+                    <Select
+                      name={field.name}
+                      value={field.state.value}
+                      onValueChange={(value) => {
+                        if (value !== null) field.handleChange(value);
+                      }}
+                    >
+                      <SelectTrigger
+                        id={`${field.name}-${product.id}`}
+                        className="rounded-md"
+                        aria-invalid={isInvalid}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        alignItemWithTrigger={false}
+                        side="bottom"
+                        sideOffset={4}
+                        className="w-(--anchor-width)"
+                      >
+                        {categories.map((category) => (
+                          <SelectItem key={category} value={category}>
+                            {category}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {isInvalid && (
+                      <FieldError errors={field.state.meta.errors} />
+                    )}
+                  </Field>
+                );
+              }}
+            </form.Field>
+
+            <form.Field name="price">
+              {(field) => {
+                const isInvalid =
+                  field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid} className="gap-1">
+                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                      Price (₱)
+                    </FieldLabel>
+                    <Input
+                      id={`${field.name}-${product.id}`}
+                      name={field.name}
+                      inputMode="decimal"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      aria-invalid={isInvalid}
+                      className="rounded-md"
+                    />
+                    {isInvalid && (
+                      <FieldError errors={field.state.meta.errors} />
+                    )}
+                  </Field>
+                );
+              }}
+            </form.Field>
+
+            <form.Field name="description">
+              {(field) => {
+                const isInvalid =
+                  field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid} className="gap-1">
+                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                      Description
+                    </FieldLabel>
+                    <Textarea
+                      id={`${field.name}-${product.id}`}
+                      name={field.name}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      maxLength={maxDescription}
+                      aria-invalid={isInvalid}
+                      className="min-h-32 resize-none rounded-md text-sm"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      {isInvalid ? (
+                        <FieldError errors={field.state.meta.errors} />
+                      ) : (
+                        <span />
+                      )}
+                      <span className="text-xs text-muted-foreground">
+                        {field.state.value.length}/{maxDescription}
+                      </span>
+                    </div>
+                  </Field>
+                );
+              }}
+            </form.Field>
+          </FieldGroup>
+        </form>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-md"
+            disabled={mutation.isPending}
+            onClick={() => setOpen(false)}
+          >
+            Cancel
+          </Button>
+          <form.Subscribe selector={(state) => state.isDirty}>
+            {(isDirty) => (
+              <Button
+                type="submit"
+                form={`edit-product-${product.id}`}
+                disabled={!isDirty || mutation.isPending}
+                aria-busy={mutation.isPending}
+                className="rounded-md"
+              >
+                {mutation.isPending ? "Saving…" : "Save changes"}
+              </Button>
+            )}
+          </form.Subscribe>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
