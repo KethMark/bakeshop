@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'2eace885066e314002061ea06954870414aaec2aeb714755d88ce8275d196b9a'>;
+  StorageHashBase<'03b600eb74bd8f8e2049b111423364c0655559b570b0c3d77ce52c42c0ac38c7'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -282,6 +282,10 @@ type FieldTypeOverrides = {
           readonly output: 'gcash' | 'cod' | 'card';
           readonly input: 'gcash' | 'cod' | 'card';
         };
+        readonly status: {
+          readonly output: 'In process' | 'Baking' | 'Out for delivery' | 'Done' | 'Cancelled';
+          readonly input: 'In process' | 'Baking' | 'Out for delivery' | 'Done' | 'Cancelled';
+        };
       };
       readonly Product: {
         readonly category: {
@@ -317,6 +321,10 @@ type ColumnTypeOverrides = {
       readonly paymentMethod: {
         readonly output: 'gcash' | 'cod' | 'card';
         readonly input: 'gcash' | 'cod' | 'card';
+      };
+      readonly status: {
+        readonly output: 'In process' | 'Baking' | 'Out for delivery' | 'Done' | 'Cancelled';
+        readonly input: 'In process' | 'Baking' | 'Out for delivery' | 'Done' | 'Cancelled';
       };
     };
     readonly Product: {
@@ -1444,6 +1452,16 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['Cakes', 'Cupcakes', 'Tarts', 'Seasonal'];
             };
+            readonly OrderStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'In process',
+                'Baking',
+                'Out for delivery',
+                'Done',
+                'Cancelled',
+              ];
+            };
             readonly PaymentMethod: {
               readonly kind: 'valueSet';
               readonly values: readonly ['gcash', 'cod', 'card'];
@@ -2427,6 +2445,16 @@ type ContractBase = Omit<
               { readonly name: 'Seasonal'; readonly value: 'Seasonal' },
             ];
           };
+          readonly OrderStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'InProcess'; readonly value: 'In process' },
+              { readonly name: 'Baking'; readonly value: 'Baking' },
+              { readonly name: 'OutForDelivery'; readonly value: 'Out for delivery' },
+              { readonly name: 'Done'; readonly value: 'Done' },
+              { readonly name: 'Cancelled'; readonly value: 'Cancelled' },
+            ];
+          };
           readonly PaymentMethod: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -2446,6 +2474,13 @@ type ContractBase = Omit<
             { readonly name: 'Cupcakes'; readonly value: 'Cupcakes' },
             { readonly name: 'Tarts'; readonly value: 'Tarts' },
             { readonly name: 'Seasonal'; readonly value: 'Seasonal' },
+          ];
+          readonly OrderStatus: readonly [
+            { readonly name: 'InProcess'; readonly value: 'In process' },
+            { readonly name: 'Baking'; readonly value: 'Baking' },
+            { readonly name: 'OutForDelivery'; readonly value: 'Out for delivery' },
+            { readonly name: 'Done'; readonly value: 'Done' },
+            { readonly name: 'Cancelled'; readonly value: 'Cancelled' },
           ];
           readonly PaymentMethod: readonly [
             { readonly name: 'gcash'; readonly value: 'gcash' },

@@ -1,7 +1,8 @@
 import {type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios, { isAxiosError } from "axios";
 
-import type { Order } from "@/components/orders/schema";
+import type { Order, OrderStatus } from "@/components/orders/schema";
+import { productsQueryKey } from "@/hooks/use-products";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { adminCustomersQueryKey } from "@/lib/admin-customers";
 import { adminOverviewQueryKey } from "@/lib/admin-overview";
@@ -30,32 +31,28 @@ export function useAdminOrders() {
   });
 }
 
-export function useMarkOrderDone() {
+export function useUpdateOrderStatus() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async ({ id, status }: { id: number; status: OrderStatus }) => {
       await axios.patch(
         `${adminOrdersUrl}/${id}/status`,
-        { status: "Done" },
+        { status },
         { withCredentials: true },
       );
     },
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: adminOrdersQueryKey }),
-        // The customer pages show order statuses and totals spent too
-        queryClient.invalidateQueries({ queryKey: adminCustomersQueryKey }),
-        queryClient.invalidateQueries({ queryKey: adminOverviewQueryKey }),
-        refreshAfterOrderChange(queryClient),
-      ]),
+    onSettled: () => refreshAfterOrderChange(queryClient),
   });
 }
 
+// The customer pages and the overview show order statuses and totals too.
+// A cancelled order also puts its items back in stock.
 export function refreshAfterOrderChange(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: adminOrdersQueryKey }),
     queryClient.invalidateQueries({ queryKey: adminCustomersQueryKey }),
     queryClient.invalidateQueries({ queryKey: adminOverviewQueryKey }),
+    queryClient.invalidateQueries({ queryKey: productsQueryKey }),
   ]);
 }

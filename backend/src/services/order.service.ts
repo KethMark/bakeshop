@@ -3,14 +3,19 @@ import { randomUUID } from "node:crypto";
 import { db } from "../prisma/db.js";
 import { findAddress } from "./address.service.js";
 import { findCustomer } from "./cart.service.js";
+import {
+  canCustomerCancel,
+  ORDER_CANCELLED,
+  ORDER_IN_PROCESS,
+} from "./order-status.js";
 import { productImageUrl } from "./product-image.service.js";
 
 type OrderLine = { productId: number; quantity: number };
 
 export class OrderError extends Error {
-  readonly status: 409 | 422;
+  readonly status: 404 | 409 | 422;
 
-  constructor(status: 409 | 422, message: string) {
+  constructor(status: 404 | 409 | 422, message: string) {
     super(message);
     this.status = status;
   }
@@ -93,7 +98,7 @@ export async function placeOrder(
     const order = await tx.orm.public.CustomerOrder.create({
       customerId,
       orderId: createOrderId(),
-      status: "In process",
+      status: ORDER_IN_PROCESS,
       paymentMethod,
       shippingFee: calculateShippingFee(subtotalCents),
     });
@@ -128,6 +133,73 @@ export async function placeOrder(
     }
 
     return { orderId: order.orderId };
+  });
+}
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Puts a cancelled order's items back on the shelf: the stock goes back up
+// and they no longer count as sold. Call it in the same transaction that
+// cancels the order.
+export async function returnStock(tx: Transaction, orderId: number) {
+  const items = await tx.orm.public.OrderItem.where({ orderId }).all();
+
+  // Same lock order as placeOrder, so the two can't block each other
+  for (const { productId, quantity } of items.toSorted(
+    (a, b) => a.productId - b.productId,
+  )) {
+    const putBack = tx.raw.sql`
+      UPDATE "public"."Product"
+      SET "stock" = "stock" + ${quantity},
+          "sold" = greatest("sold" - ${quantity}, 0)
+      WHERE "id" = ${productId}
+      RETURNING "id"
+    `
+      .returnsRow({ id: { codecId: "pg/int4@1", nullable: false } })
+      .build();
+
+    await tx.query(putBack);
+  }
+}
+
+// A customer cancels their own order. Only possible while it is still
+// "In process": once baking starts, the shop has to handle it.
+export async function cancelMyOrder(userId: string, id: number) {
+  const customer = await findCustomer(userId);
+  if (!customer) throw new OrderError(404, "Order not found.");
+
+  return db.transaction(async (tx) => {
+    const order = await tx.orm.public.CustomerOrder.where({
+      id,
+      customerId: customer.id,
+    }).first();
+
+    if (!order) throw new OrderError(404, "Order not found.");
+    if (order.status === ORDER_CANCELLED) {
+      throw new OrderError(409, "This order is already cancelled.");
+    }
+    if (!canCustomerCancel(order.status)) {
+      throw new OrderError(
+        409,
+        "We've already started on this order, so it can't be cancelled anymore.",
+      );
+    }
+
+    // Only while it is still in process, in case the shop moved it just now
+    const cancelled = await tx.orm.public.CustomerOrder.where({
+      id,
+      status: order.status,
+    }).update({ status: ORDER_CANCELLED });
+
+    if (!cancelled) {
+      throw new OrderError(
+        409,
+        "This order was just updated by the shop. Refresh to see where it is.",
+      );
+    }
+
+    await returnStock(tx, order.id);
+    return { id: cancelled.id, orderId: cancelled.orderId, status: cancelled.status };
   });
 }
 

@@ -45,7 +45,10 @@ const toolTitles = {
 } as const;
 
 type ToolPart = Extract<ChatPart, { type: keyof typeof toolTitles }>;
-type MarkOrderDonePart = Extract<ChatPart, { type: "tool-markOrderDone" }>;
+type UpdateOrderStatusPart = Extract<
+  ChatPart,
+  { type: "tool-updateOrderStatus" }
+>;
 
 type CartChangePart = Extract<
   ChatPart,
@@ -65,8 +68,8 @@ export function StepRow({
     );
   }
 
-  if (part.type === "tool-markOrderDone") {
-    return <MarkOrderDoneRow part={part} />;
+  if (part.type === "tool-updateOrderStatus") {
+    return <UpdateOrderStatusRow part={part} />;
   }
 
   if (
@@ -131,8 +134,10 @@ function ToolRow({ part, streaming }: { part: ToolPart; streaming: boolean }) {
   );
 }
 
-function MarkOrderDoneRow({ part }: { part: MarkOrderDonePart }) {
+function UpdateOrderStatusRow({ part }: { part: UpdateOrderStatusPart }) {
   const order = part.input?.orderCode ?? "the order";
+  const status = part.input?.status;
+  const cancelling = status === "Cancelled";
   const failed =
     part.state === "output-error" ||
     (part.state === "output-available" && "error" in part.output);
@@ -163,10 +168,16 @@ function MarkOrderDoneRow({ part }: { part: MarkOrderDonePart }) {
           : cancelled
             ? `Cancelled. ${order} was not changed`
             : failed
-              ? `Couldn't mark ${order} as Done`
+              ? cancelling
+                ? `Couldn't cancel ${order}`
+                : `Couldn't move ${order} to ${status ?? "the new status"}`
               : done
-                ? `Marked ${order} as Done`
-                : `Marking ${order} as Done`}
+                ? cancelling
+                  ? `Cancelled ${order}`
+                  : `Moved ${order} to ${status}`
+                : cancelling
+                  ? `Cancelling ${order}`
+                  : `Moving ${order} to ${status ?? "a new status"}`}
       </TraceTitle>
     </TraceLine>
   );

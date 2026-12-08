@@ -1,7 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
-import axios from "axios";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios, { isAxiosError } from "axios";
 
+import { productsQueryKey } from "@/hooks/use-products";
 import { API_ORIGIN } from "@/lib/api-urls";
+import type { OrderStatus } from "@/lib/order-status";
 import type { MyReview } from "@/lib/reviews";
 
 export type MyOrderItem = {
@@ -17,7 +19,7 @@ export type MyOrderItem = {
 export type MyOrder = {
   id: number;
   orderId: string;
-  status: "In process" | "Done";
+  status: OrderStatus;
   paymentMethod: "gcash" | "cod" | "card";
   createdAt: string;
   total: number;
@@ -33,12 +35,6 @@ export type MyOrder = {
 
 export const myOrdersQueryKey = ["orders", "mine"] as const;
 
-// Customers see "Delivered" where the admin sees "Done"
-export const customerStatusLabel = {
-  "In process": "In process",
-  Done: "Delivered",
-} as const;
-
 export const paymentLabel = {
   cod: "Cash on delivery",
   gcash: "GCash",
@@ -47,6 +43,15 @@ export const paymentLabel = {
 
 export function isDelivered(order: MyOrder) {
   return order.status === "Done";
+}
+
+export function isCancelled(order: MyOrder) {
+  return order.status === "Cancelled";
+}
+
+// Placed, baking, or on the way
+export function isActive(order: MyOrder) {
+  return !isDelivered(order) && !isCancelled(order);
 }
 
 // Products from delivered orders that the customer hasn't reviewed yet.
@@ -64,7 +69,7 @@ export function productsToRate(orders: MyOrder[]) {
 }
 
 // Newest first. Refreshes when the tab regains focus and every 60 seconds
-// while the page is open, so "Done" from the admin shows up on its own.
+// while the page is open, so status changes from the shop show up on their own.
 export function useMyOrders(signedIn: boolean) {
   return useQuery({
     queryKey: myOrdersQueryKey,
@@ -78,5 +83,33 @@ export function useMyOrders(signedIn: boolean) {
     enabled: signedIn,
     refetchOnWindowFocus: true,
     refetchInterval: 60_000,
+  });
+}
+export function cancelOrderErrorMessage(error: unknown) {
+  return (
+    (isAxiosError<{ message?: string }>(error) &&
+      error.response?.data.message) ||
+    "Could not cancel your order. Please try again."
+  );
+}
+
+// Possible only while the order is "In process"; the server checks
+export function useCancelMyOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: number) => {
+      await axios.post(
+        `${API_ORIGIN}/api/v1/orders/${id}/cancel`,
+        {},
+        { withCredentials: true },
+      );
+    },
+    // The status may have changed either way, and stock goes back on cancel
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: myOrdersQueryKey }),
+        queryClient.invalidateQueries({ queryKey: productsQueryKey }),
+      ]),
   });
 }

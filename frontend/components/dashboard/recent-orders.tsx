@@ -1,7 +1,6 @@
 "use client";
 
-import { IconCircleCheck, IconLoader } from "@tabler/icons-react";
-
+import { OrderStatusIcon } from "@/components/orders/order-status-cell";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -75,11 +74,7 @@ export function RecentOrders() {
                       variant="outline"
                       className="px-1.5 text-muted-foreground"
                     >
-                      {order.status === "Done" ? (
-                        <IconCircleCheck className="fill-green-500 dark:fill-green-400" />
-                      ) : (
-                        <IconLoader />
-                      )}
+                      <OrderStatusIcon status={order.status} />
                       {order.status}
                     </Badge>
                   </TableCell>

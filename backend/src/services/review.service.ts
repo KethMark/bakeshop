@@ -1,8 +1,6 @@
 import { db } from "../prisma/db.js";
 import { findCustomer } from "./cart.service.js";
-
-// The status the admin sets when an order is delivered
-const DELIVERED = "Done";
+import { ORDER_DONE as DELIVERED } from "./order-status.js";
 
 export const REVIEWS_PAGE_SIZE = 10;
 const MAX_ID = 2147483647;

@@ -91,6 +91,31 @@
               }
             ]
           },
+          "OrderStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "InProcess",
+                "value": "In process"
+              },
+              {
+                "name": "Baking",
+                "value": "Baking"
+              },
+              {
+                "name": "OutForDelivery",
+                "value": "Out for delivery"
+              },
+              {
+                "name": "Done",
+                "value": "Done"
+              },
+              {
+                "name": "Cancelled",
+                "value": "Cancelled"
+              }
+            ]
+          },
           "PaymentMethod": {
             "codecId": "pg/text@1",
             "members": [
@@ -675,6 +700,12 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "OrderStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               }
             },
@@ -1843,6 +1874,11 @@
                   "expression": "\"paymentMethod\" IN ('gcash', 'cod', 'card')",
                   "name": "CustomerOrder_paymentMethod_check_ae324943",
                   "prefix": "CustomerOrder_paymentMethod_check"
+                },
+                {
+                  "expression": "\"status\" IN ('In process', 'Baking', 'Out for delivery', 'Done', 'Cancelled')",
+                  "name": "CustomerOrder_status_check_13a17e31",
+                  "prefix": "CustomerOrder_status_check"
                 }
               ],
               "columns": {
@@ -1900,7 +1936,13 @@
                 "status": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "OrderStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 }
               },
               "foreignKeys": [
@@ -2710,6 +2752,16 @@
                 "Seasonal"
               ]
             },
+            "OrderStatus": {
+              "kind": "valueSet",
+              "values": [
+                "In process",
+                "Baking",
+                "Out for delivery",
+                "Done",
+                "Cancelled"
+              ]
+            },
             "PaymentMethod": {
               "kind": "valueSet",
               "values": [
@@ -2724,7 +2776,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2eace885066e314002061ea06954870414aaec2aeb714755d88ce8275d196b9a"
+    "storageHash": "03b600eb74bd8f8e2049b111423364c0655559b570b0c3d77ce52c42c0ac38c7"
   },
   "capabilities": {
     "postgres": {
