@@ -11,6 +11,16 @@ enum Category {
   Seasonal
 }
 
+// The steps an order goes through. "Done" means delivered; "Done" and
+// "Cancelled" are final.
+enum OrderStatus {
+  InProcess      = "In process"
+  Baking         = "Baking"
+  OutForDelivery = "Out for delivery"
+  Done           = "Done"
+  Cancelled      = "Cancelled"
+}
+
 enum PaymentMethod {
   gcash
   cod
@@ -162,7 +172,7 @@ model CustomerOrder {
   id            Int                              @id @default(autoincrement())
   customerId    Int
   orderId       String                           @unique
-  status        String
+  status        OrderStatus
   paymentMethod PaymentMethod
   shippingFee   Decimal(precision: 12, scale: 2)
   createdAt     DateTime                         @default(now())

@@ -96,7 +96,7 @@ export function SectionCards() {
         badge={
           <ChangeBadge change={percentChange(orders.current, orders.previous)} />
         }
-        detail={`${orders.inProcess} in process · ${orders.delivered} delivered`}
+        detail={`${orders.inProcess} active · ${orders.delivered} delivered`}
         note={`vs ${orders.previous} ${byDate}`}
       />
 

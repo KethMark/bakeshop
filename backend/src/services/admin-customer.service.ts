@@ -1,5 +1,5 @@
 import { db } from "../prisma/db.js";
-import { ORDER_DONE } from "./admin-order.service.js";
+import { ORDER_DONE } from "./order-status.js";
 
 export class AdminCustomerError extends Error {
   readonly status: 404;

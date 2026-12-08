@@ -52,6 +52,7 @@ import { peso, type Category } from "@/lib/products";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { useQueryClient } from "@tanstack/react-query";
 import { refreshAfterOrderChange } from "@/lib/admin-orders";
+import type { OrderStatus } from "@/lib/order-status";
 import { IconArrowUpRight } from "@tabler/icons-react"; // add to the existing tabler import
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cartQueryKey } from "@/lib/cart";
@@ -105,13 +106,13 @@ export type ChatMessage = UIMessage<
     findCustomers: { input: { search?: string }; output: unknown };
     getCustomerDetails: { input: { customerId: string }; output: unknown };
     findOrders: {
-      input: { status?: "In process" | "Done"; search?: string };
+      input: { status?: OrderStatus; search?: string };
       output: unknown;
     };
     getInventory: { input: Record<string, never>; output: unknown };
-    markOrderDone: {
-      input: { orderCode: string };
-      output: { orderCode: string; status: string } | { error: string };
+    updateOrderStatus: {
+      input: { orderCode: string; status: OrderStatus };
+      output: { orderCode: string; status: OrderStatus } | { error: string };
     };
     getProductReviews: { input: { productId: number }; output: unknown };
     viewCart: { input: Record<string, never>; output: CartView };
@@ -223,7 +224,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   );
   const pendingApprovals = message.parts.filter(
     (part) =>
-      part.type === "tool-markOrderDone" &&
+      part.type === "tool-updateOrderStatus" &&
       part.state === "approval-requested" &&
       !part.approval.isAutomatic,
   );
@@ -281,16 +282,34 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
           {reply && <Markdown>{reply}</Markdown>}
           {pendingApprovals.map(
             (part) =>
-              part.type === "tool-markOrderDone" &&
+              part.type === "tool-updateOrderStatus" &&
               part.state === "approval-requested" && (
                 <div
                   key={part.toolCallId}
                   className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-3"
                 >
                   <p className="text-sm">
-                    Mark order{" "}
-                    <span className="font-medium">{part.input.orderCode}</span>{" "}
-                    as Done?
+                    {part.input.status === "Cancelled" ? (
+                      <>
+                        Cancel order{" "}
+                        <span className="font-medium">
+                          {part.input.orderCode}
+                        </span>
+                        ? Its items go back in stock.
+                      </>
+                    ) : (
+                      <>
+                        Move order{" "}
+                        <span className="font-medium">
+                          {part.input.orderCode}
+                        </span>{" "}
+                        to{" "}
+                        <span className="font-medium">
+                          {part.input.status}
+                        </span>
+                        ?
+                      </>
+                    )}
                   </p>
                   <div className="flex gap-2">
                     <Button
@@ -505,11 +524,11 @@ export function SugarChat() {
   );
 
   const queryClient = useQueryClient();
-  const orderMarkedDone = messages
+  const orderStatusChanged = messages
     .at(-1)
     ?.parts.some(
       (part) =>
-        part.type === "tool-markOrderDone" &&
+        part.type === "tool-updateOrderStatus" &&
         part.state === "output-available" &&
         !("error" in part.output),
     );
@@ -532,8 +551,8 @@ export function SugarChat() {
   }, [cartChanges, queryClient]);
 
   React.useEffect(() => {
-    if (orderMarkedDone) void refreshAfterOrderChange(queryClient);
-  }, [orderMarkedDone, queryClient]);
+    if (orderStatusChanged) void refreshAfterOrderChange(queryClient);
+  }, [orderStatusChanged, queryClient]);
 
   const [selectedImages, setSelectedImages] = React.useState<SelectedImage[]>(
     [],

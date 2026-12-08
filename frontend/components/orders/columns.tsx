@@ -2,6 +2,7 @@
 
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 
+import { orderStatusOptions } from "@/lib/order-status";
 import { peso } from "@/lib/products";
 
 import { DataTableColumnHeader } from "../data-table/data-table-header";
@@ -11,11 +12,6 @@ import { OrderStatusCell } from "./order-status-cell";
 import type { Order } from "./schema";
 
 const columnHelper = createColumnHelper<DataTableFeatures, Order>();
-
-const statuses = [
-  { label: "In process", value: "In process" },
-  { label: "Done", value: "Done" },
-];
 
 const placedAt = new Intl.DateTimeFormat("en-PH", {
   month: "short",
@@ -119,7 +115,7 @@ export function createOrderColumns(
         <DataTableColumnHeader
           column={column}
           title="Status"
-          props={statuses}
+          props={orderStatusOptions}
         />
       ),
       cell: ({ row }) => <OrderStatusCell order={row.original} />,

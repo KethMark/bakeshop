@@ -1,9 +1,11 @@
 import { db } from "../prisma/db.js";
-
-// "Done" means the order was delivered. It is final, and it lets the
-// customer review the products in the order.
-export const ORDER_IN_PROCESS = "In process";
-export const ORDER_DONE = "Done";
+import { returnStock } from "./order.service.js";
+import {
+  canAdminMove,
+  isFinal,
+  ORDER_CANCELLED,
+  type OrderStatus,
+} from "./order-status.js";
 
 export class AdminOrderError extends Error {
   readonly status: 404 | 409;
@@ -59,18 +61,47 @@ export async function listOrders() {
   });
 }
 
-export async function markOrderDone(id: number) {
-  // Only an order that is still in process can be marked as done, so two
-  // admins clicking at once can't both "complete" it
-  const updated = await db.orm.public.CustomerOrder.where({
-    id,
-    status: ORDER_IN_PROCESS,
-  }).update({ status: ORDER_DONE });
+// Moves an order to a later step, or cancels it. Cancelling puts the items
+// back in stock.
+export async function updateOrderStatus(id: number, to: OrderStatus) {
+  return db.transaction(async (tx) => {
+    const order = await tx.orm.public.CustomerOrder.where({ id }).first();
 
-  if (updated) return { id: updated.id, status: updated.status };
+    if (!order) throw new AdminOrderError(404, "Order not found.");
 
-  const order = await db.orm.public.CustomerOrder.where({ id }).first();
+    const from = order.status;
+    if (from === to) {
+      throw new AdminOrderError(409, `This order is already ${to}.`);
+    }
+    if (isFinal(from)) {
+      throw new AdminOrderError(
+        409,
+        `This order is ${from} and can't be changed anymore.`,
+      );
+    }
+    if (!canAdminMove(from, to)) {
+      throw new AdminOrderError(
+        409,
+        `Orders only move forward. This one is already ${from}.`,
+      );
+    }
 
-  if (!order) throw new AdminOrderError(404, "Order not found.");
-  throw new AdminOrderError(409, "This order is already marked as done.");
+    // Only if nobody changed it in the meantime, so two admins (or an admin
+    // and a cancelling customer) can't both change it
+    const updated = await tx.orm.public.CustomerOrder.where({
+      id,
+      status: from,
+    }).update({ status: to });
+
+    if (!updated) {
+      throw new AdminOrderError(
+        409,
+        "This order was just changed by someone else. Refresh and try again.",
+      );
+    }
+
+    if (to === ORDER_CANCELLED) await returnStock(tx, id);
+
+    return { id: updated.id, orderId: updated.orderId, status: updated.status };
+  });
 }

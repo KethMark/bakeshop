@@ -1,6 +1,10 @@
 import { Router, type ErrorRequestHandler } from "express";
 
-import { placeOrder, getMyOrders } from "../controllers/order.controller.js";
+import {
+  cancelMyOrder,
+  getMyOrders,
+  placeOrder,
+} from "../controllers/order.controller.js";
 import { requireAuth } from "../middlewares/require-auth.js";
 
 export const orderRouter: Router = Router();
@@ -8,7 +12,8 @@ export const orderRouter: Router = Router();
 orderRouter.use(requireAuth);
 
 orderRouter.post("/", placeOrder);
-orderRouter.get("/mine", getMyOrders); 
+orderRouter.get("/mine", getMyOrders);
+orderRouter.post("/:id/cancel", cancelMyOrder);
 
 const handleOrderError: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) {

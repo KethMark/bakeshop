@@ -18,6 +18,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth";
 import {
+  isActive,
+  isCancelled,
   isDelivered,
   productsToRate,
   useMyOrders,
@@ -28,7 +30,7 @@ import { cn } from "@/lib/utils";
 
 import { OrderCard } from "./order-card";
 
-type Filter = "all" | "in-process" | "delivered";
+type Filter = "all" | "active" | "delivered" | "cancelled";
 
 export function MyOrders() {
   const { data: session, isPending: isSessionPending } = useSession();
@@ -38,19 +40,28 @@ export function MyOrders() {
   const [reviewing, setReviewing] = useState<MyOrderItem | null>(null);
 
   const all = orders.data ?? [];
-  const inProcess = all.filter((order) => !isDelivered(order));
+  const active = all.filter(isActive);
   const delivered = all.filter(isDelivered);
+  const cancelled = all.filter(isCancelled);
   const toRate = productsToRate(all);
-  const shown =
-    filter === "in-process" ? inProcess : filter === "delivered" ? delivered : all;
+  const shown = {
+    all,
+    active,
+    delivered,
+    cancelled,
+  }[filter];
 
   const filters: { value: Filter; label: string }[] = [
     { value: "all", label: `All (${all.length})` },
-    { value: "in-process", label: `In process (${inProcess.length})` },
+    { value: "active", label: `In progress (${active.length})` },
     {
       value: "delivered",
       label: `Delivered (${delivered.length})${toRate > 0 ? ` · ${toRate} to rate` : ""}`,
     },
+    // Only once there is something to show
+    ...(cancelled.length > 0 || filter === "cancelled"
+      ? [{ value: "cancelled" as const, label: `Cancelled (${cancelled.length})` }]
+      : []),
   ];
 
   return (
@@ -120,9 +131,11 @@ export function MyOrders() {
 
           {shown.length === 0 ? (
             <p className="rounded-xl border p-5 text-sm text-muted-foreground">
-              {filter === "in-process"
-                ? "Nothing in process right now."
-                : "No delivered orders yet."}
+              {filter === "active"
+                ? "Nothing in progress right now."
+                : filter === "cancelled"
+                  ? "No cancelled orders."
+                  : "No delivered orders yet."}
             </p>
           ) : (
             <div className="space-y-4">

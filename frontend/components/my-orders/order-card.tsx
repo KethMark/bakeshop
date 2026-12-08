@@ -2,23 +2,31 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  IconCircleCheck,
-  IconLoader,
-  IconMapPin,
-  IconStar,
-} from "@tabler/icons-react";
+import { IconMapPin, IconStar } from "@tabler/icons-react";
 
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { Stars } from "@/components/bakeshop/star-rating";
 import { Button } from "@/components/ui/button";
 import {
-  customerStatusLabel,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast";
+import {
+  cancelOrderErrorMessage,
+  isCancelled,
   isDelivered,
   paymentLabel,
+  useCancelMyOrder,
   type MyOrder,
   type MyOrderItem,
 } from "@/lib/my-orders";
+import { canCustomerCancel, orderStatusInfo } from "@/lib/order-status";
 import { peso } from "@/lib/products";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +48,9 @@ type OrderCardProps = {
 export function OrderCard({ order, onRate }: OrderCardProps) {
   const [expanded, setExpanded] = useState(false);
   const delivered = isDelivered(order);
+  const cancelled = isCancelled(order);
+  const status = orderStatusInfo[order.status];
+  const StatusIcon = status.icon;
   const hidden = order.items.length - ITEMS_SHOWN;
   const items = expanded ? order.items : order.items.slice(0, ITEMS_SHOWN);
   const { delivery } = order;
@@ -66,17 +77,11 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
         <span
           className={cn(
             "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
-            delivered
-              ? "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"
-              : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+            status.pill,
           )}
         >
-          {delivered ? (
-            <IconCircleCheck className="size-3.5" aria-hidden="true" />
-          ) : (
-            <IconLoader className="size-3.5" aria-hidden="true" />
-          )}
-          {customerStatusLabel[order.status]}
+          <StatusIcon className="size-3.5" aria-hidden="true" />
+          {status.customerLabel}
         </span>
       </header>
 
@@ -86,6 +91,7 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
             key={item.productId}
             item={item}
             delivered={delivered}
+            cancelled={cancelled}
             onRate={() => onRate(item)}
           />
         ))}
@@ -117,21 +123,103 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
             </span>
           </p>
         )}
-        <p className="ml-auto font-semibold tabular-nums">
+        <p
+          className={cn(
+            "ml-auto font-semibold tabular-nums",
+            cancelled && "text-muted-foreground line-through",
+          )}
+        >
           Total {peso.format(order.total)}
         </p>
       </footer>
+
+      {canCustomerCancel(order.status) && <CancelOrder order={order} />}
     </article>
+  );
+}
+
+// Shown until the bakers start on the order
+function CancelOrder({ order }: { order: MyOrder }) {
+  const cancel = useCancelMyOrder();
+  const [open, setOpen] = useState(false);
+
+  async function handleCancel() {
+    try {
+      await toast.promise(cancel.mutateAsync(order.id), {
+        loading: { title: `Cancelling ${order.orderId}...` },
+        success: { title: `${order.orderId} cancelled.` },
+        error: (error: unknown) => ({ title: cancelOrderErrorMessage(error) }),
+      });
+      setOpen(false);
+    } catch {
+      // The toast says what went wrong. The order list refreshes, so if the
+      // shop already started baking, this button goes away.
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3">
+      <p className="text-xs text-muted-foreground">
+        You can cancel until we start baking.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="shrink-0 rounded-full text-xs"
+        onClick={() => setOpen(true)}
+      >
+        Cancel order
+      </Button>
+
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!cancel.isPending) setOpen(next);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Cancel {order.orderId}?</DialogTitle>
+            <DialogDescription>
+              We won&apos;t bake or deliver this order. You can&apos;t undo
+              this, but you can always order again.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose
+              render={<Button variant="outline" disabled={cancel.isPending} />}
+            >
+              Keep order
+            </DialogClose>
+            <Button
+              variant="destructive"
+              onClick={handleCancel}
+              disabled={cancel.isPending}
+            >
+              Cancel order
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
 
 type OrderItemRowProps = {
   item: MyOrderItem;
   delivered: boolean;
+  cancelled: boolean;
   onRate: () => void;
 };
 
-function OrderItemRow({ item, delivered, onRate }: OrderItemRowProps) {
+function OrderItemRow({
+  item,
+  delivered,
+  cancelled,
+  onRate,
+}: OrderItemRowProps) {
   const href = `/products/${item.productId}`;
 
   return (
@@ -191,7 +279,7 @@ function OrderItemRow({ item, delivered, onRate }: OrderItemRowProps) {
             <IconStar className="size-3.5" aria-hidden="true" />
             Rate
           </Button>
-        ) : (
+        ) : cancelled ? null : (
           // Rating opens once the admin marks the order as done
           <>
             <Button

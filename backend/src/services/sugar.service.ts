@@ -18,10 +18,9 @@ import {
 import {
   AdminOrderError,
   listOrders,
-  markOrderDone,
-  ORDER_DONE,
-  ORDER_IN_PROCESS,
+  updateOrderStatus,
 } from "./admin-order.service.js";
+import { ORDER_STATUSES } from "./order-status.js";
 import { getOverview } from "./admin-overview.service.js";
 import * as cartService from "./cart.service.js";
 import { calculateShippingFee } from "./order.service.js";
@@ -346,14 +345,20 @@ const adminAgent = new ToolLoopAgent({
   model: textModel,
   prepareStep: ({ messages }) => ({ model: modelFor(messages) }),
   stopWhen: isStepCount(10),
-  toolApproval: { markOrderDone: "user-approval" },
+  toolApproval: { updateOrderStatus: "user-approval" },
   experimental_toolApprovalSecret: toolApprovalSecret,
   instructions: `You are Sugar, the assistant for the owner and staff of our online bakeshop. You are talking to a signed-in admin.
 
 Scope
 - Help with the shop's sales, orders, customers, products and inventory using your tools. You may share customer details (names, emails, addresses, phone numbers, orders) with the admin.
 - Only state facts from your tools. Never guess numbers, names or dates. If a tool doesn't have it, say so.
-- You can change one thing: mark an "In process" order as "Done" with markOrderDone. The admin confirms it before it runs. For anything else (prices, stock, deleting customers), say which dashboard page to use.
+- You can change one thing: an order's status, with updateOrderStatus. The admin confirms it before it runs. For anything else (prices, stock, deleting customers), say which dashboard page to use.
+
+Order statuses
+- An order goes In process → Baking → Out for delivery → Done (delivered and paid). It can be moved forward, skipping steps if the admin asks, but never back.
+- Any order that isn't Done can be Cancelled. Cancelling puts its items back in stock.
+- Done and Cancelled are final.
+- Customers can cancel their own orders themselves while they are In process.
 
 ${shopFacts}
 
@@ -366,7 +371,7 @@ How to answer
 - Show several records as a Markdown table with a header row, for example: Order | Customer | Items | Total | Date. A single record or number can be a sentence.
 - Money as ₱1,234.00. Dates from tools are in UTC: show them in Philippine time (UTC+8), like "Dec 5, 2:45 AM".
 - Only use getCustomerDetails when the admin asks about one specific customer.
-- When the admin asks to mark an order as Done, look it up with findOrders, then call markOrderDone straight away. Don't ask for confirmation in your reply: the app shows the admin a Confirm/Cancel button for markOrderDone. After it runs, say in one line whether it worked.`,
+- When the admin asks to change an order's status (for example "start baking ORD-…", "send it out", "mark it delivered", "cancel it"), look it up with findOrders, then call updateOrderStatus straight away. Don't ask for confirmation in your reply: the app shows the admin a Confirm/Cancel button for updateOrderStatus. After it runs, say in one line whether it worked.`,
   tools: {
     getMenu,
     getDeliveryFee,
@@ -424,7 +429,7 @@ How to answer
       description:
         "Orders, newest first, with order code, status, customer, recipient, city, items and total. Optionally filter by status and search by part of an order code, customer name, recipient or city.",
       inputSchema: z.object({
-        status: z.enum([ORDER_IN_PROCESS, ORDER_DONE]).nullish(),
+        status: z.enum(ORDER_STATUSES).nullish(),
         search: z.string().nullish(),
       }),
       execute: async ({ status, search }) => {
@@ -467,21 +472,22 @@ How to answer
       },
     }),
 
-    markOrderDone: tool({
+    updateOrderStatus: tool({
       description:
-        'Mark an order that is still "In process" as "Done" (delivered). The admin confirms before it runs. Use the order code from findOrders.',
+        'Move an order to a later status (Baking, Out for delivery, or Done when delivered), or cancel it (Cancelled puts the items back in stock). Done and Cancelled orders can\'t change. The admin confirms before it runs. Use the order code from findOrders.',
       inputSchema: z.object({
         orderCode: z.string().describe('Like "ORD-2026-6DDA546EBA"'),
+        status: z.enum(ORDER_STATUSES).describe("The new status"),
       }),
-      execute: async ({ orderCode }) => {
+      execute: async ({ orderCode, status }) => {
         const order = await db.orm.public.CustomerOrder.where({
           orderId: orderCode.trim(),
         }).first();
         if (!order) return { error: "Order not found." };
 
         try {
-          await markOrderDone(order.id);
-          return { orderCode: order.orderId, status: ORDER_DONE };
+          const updated = await updateOrderStatus(order.id, status);
+          return { orderCode: updated.orderId, status: updated.status };
         } catch (error) {
           if (error instanceof AdminOrderError) return { error: error.message };
           throw error;

@@ -1,4 +1,6 @@
-export type OrderStatus = "In process" | "Done";
+import type { OrderStatus } from "@/lib/order-status";
+
+export type { OrderStatus };
 
 export type OrderItem = {
   productId: number;
