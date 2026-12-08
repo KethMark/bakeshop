@@ -1,4 +1,8 @@
-import { Router, type ErrorRequestHandler } from "express";
+import {
+  Router,
+  type ErrorRequestHandler,
+  type RequestHandler,
+} from "express";
 import multer from "multer";
 
 import {
@@ -7,6 +11,7 @@ import {
   listProducts,
   restockProduct,
   updateParStock,
+  updateProduct,
 } from "../controllers/product.controller.js";
 import { requireAdmin } from "../middlewares/require-admin.js";
 
@@ -24,10 +29,10 @@ const readProductForm = multer({
 
 productRouter.get("/", listProducts);
 
-productRouter.post(
-  "/",
-  requireAdmin,
-  (req, res, next) => {
+// Reads a multipart product form. The image file is required when creating
+// and optional when editing; the controllers check that.
+function productForm(fieldsMessage: string): RequestHandler {
+  return (req, res, next) => {
     if (!req.is("multipart/form-data")) {
       res.status(415).json({ message: "Use multipart/form-data." });
       return;
@@ -49,15 +54,26 @@ productRouter.post(
         return;
       }
 
-      res.status(400).json({
-        message: "Send seven text fields and one file with the field name image.",
-      });
+      res.status(400).json({ message: fieldsMessage });
     });
-  },
+  };
+}
+
+productRouter.post(
+  "/",
+  requireAdmin,
+  productForm("Send seven text fields and one file with the field name image."),
   createProduct,
 );
 
-// productRouter.patch("/:id", requireAdmin, updateProduct);
+productRouter.patch(
+  "/:id",
+  requireAdmin,
+  productForm(
+    "Send name, price and description, and optionally one file with the field name image.",
+  ),
+  updateProduct,
+);
 
 productRouter.delete("/:id", requireAdmin, deleteProduct);
 

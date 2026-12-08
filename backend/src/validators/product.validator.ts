@@ -36,6 +36,14 @@ export const createProductSchema = z.strictObject({
     .max(500, "Description must be 500 characters or fewer."),
 });
 
+// Edits from the admin product form: name, price and description. A new photo
+// comes as the optional image file, not a field.
+export const updateProductSchema = createProductSchema.pick({
+  name: true,
+  price: true,
+  description: true,
+});
+
 export const restockSchema = z.strictObject({
   quantity: z
     .int()
