@@ -13,7 +13,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
@@ -113,10 +118,10 @@ export function EditProductDialog({
         if (!mutation.isPending) setOpen(nextOpen);
       }}
     >
-      {/* Fits short and narrow screens: the fields scroll while the title and
-          buttons stay in view */}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 p-4 sm:gap-6 sm:p-6 sm:max-w-md">
-        <DialogHeader className="border-b p-2 pr-10">
+      {/* Phones: full screen, with the title and buttons fixed while the
+          fields scroll. Tablets: a centered card. Laptops: wider, two columns */}
+      <DialogContent className="h-dvh max-h-dvh max-w-none grid-rows-[auto_minmax(0,1fr)_auto] gap-0 rounded-none p-0 sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-[min(var(--radius-4xl),24px)] lg:max-w-3xl">
+        <DialogHeader className="border-b px-4 py-3 pr-14 sm:px-6 sm:py-4">
           <DialogTitle>Edit {product.name}</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             Changes show in the shop right away. Past orders keep their price.
@@ -125,166 +130,168 @@ export function EditProductDialog({
 
         <form
           id={`edit-product-${product.id}`}
-          className="-mx-1 min-h-0 overflow-y-auto px-1 pb-1"
+          className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5"
           onSubmit={(e) => {
             e.preventDefault();
             form.handleSubmit();
           }}
         >
-          <FieldGroup>
-            <form.Field name="image">
-              {(field) => {
-                const isInvalid = !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid} className="gap-1">
-                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
-                      Photo
-                    </FieldLabel>
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-muted">
-                        {preview ? (
-                          // A local blob URL, so next/image can't load it
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={preview}
-                            alt="New photo"
-                            className="size-full object-contain p-1.5 mix-blend-multiply"
-                          />
-                        ) : (
-                          product.image && (
-                            <ProductImage
-                              src={product.image}
-                              alt={product.name}
-                              sizes="64px"
-                              loading="eager"
-                              className="p-1.5"
+          <FieldGroup className="gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+            <FieldGroup>
+              <form.Field name="image">
+                {(field) => {
+                  const isInvalid = !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid} className="gap-1">
+                      <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                        Photo
+                      </FieldLabel>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-muted lg:size-20">
+                          {preview ? (
+                            // A local blob URL, so next/image can't load it
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={preview}
+                              alt="New photo"
+                              className="size-full object-contain p-1.5 mix-blend-multiply"
                             />
-                          )
-                        )}
+                          ) : (
+                            product.image && (
+                              <ProductImage
+                                src={product.image}
+                                alt={product.name}
+                                sizes="64px"
+                                loading="eager"
+                                className="p-1.5"
+                              />
+                            )
+                          )}
+                        </div>
+                        <Input
+                          id={`${field.name}-${product.id}`}
+                          name={field.name}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            field.handleChange(file);
+                            setPreview(file ? URL.createObjectURL(file) : null);
+                          }}
+                          aria-invalid={isInvalid}
+                          className="rounded-md text-muted-foreground file:border-input file:text-foreground p-0 pr-3 italic file:mr-3 file:h-full file:border-0 file:border-r file:border-solid file:bg-transparent file:px-3 file:text-sm file:font-medium file:not-italic"
+                        />
                       </div>
+                      {isInvalid ? (
+                        <FieldError errors={field.state.meta.errors} />
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          Leave empty to keep the current photo. JPEG, PNG or
+                          WebP, up to 5 MB.
+                        </p>
+                      )}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+
+              <form.Field name="name">
+                {(field) => {
+                  const isInvalid =
+                    field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid} className="gap-1">
+                      <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                        Name
+                      </FieldLabel>
                       <Input
                         id={`${field.name}-${product.id}`}
                         name={field.name}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          field.handleChange(file);
-                          setPreview(file ? URL.createObjectURL(file) : null);
-                        }}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
                         aria-invalid={isInvalid}
-                        className="rounded-md text-muted-foreground file:border-input file:text-foreground p-0 pr-3 italic file:mr-3 file:h-full file:border-0 file:border-r file:border-solid file:bg-transparent file:px-3 file:text-sm file:font-medium file:not-italic"
+                        className="rounded-md text-sm"
                       />
-                    </div>
-                    {isInvalid ? (
-                      <FieldError errors={field.state.meta.errors} />
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        Leave empty to keep the current photo. JPEG, PNG or
-                        WebP, up to 5 MB.
-                      </p>
-                    )}
-                  </Field>
-                );
-              }}
-            </form.Field>
+                      {isInvalid && (
+                        <FieldError errors={field.state.meta.errors} />
+                      )}
+                    </Field>
+                  );
+                }}
+              </form.Field>
 
-            <form.Field name="name">
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid} className="gap-1">
-                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
-                      Name
-                    </FieldLabel>
-                    <Input
-                      id={`${field.name}-${product.id}`}
-                      name={field.name}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                      className="rounded-md text-sm"
-                    />
-                    {isInvalid && (
-                      <FieldError errors={field.state.meta.errors} />
-                    )}
-                  </Field>
-                );
-              }}
-            </form.Field>
+              <form.Field name="category">
+                {(field) => {
+                  const isInvalid =
+                    field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid} className="gap-1">
+                      <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                        Category
+                      </FieldLabel>
+                      <Select
+                        name={field.name}
+                        value={field.state.value}
+                        onValueChange={(value) => {
+                          if (value !== null) field.handleChange(value);
+                        }}
+                      >
+                        <SelectTrigger
+                          id={`${field.name}-${product.id}`}
+                          className="rounded-md"
+                          aria-invalid={isInvalid}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent
+                          alignItemWithTrigger={false}
+                          side="bottom"
+                          sideOffset={4}
+                          className="w-(--anchor-width)"
+                        >
+                          {categories.map((category) => (
+                            <SelectItem key={category} value={category}>
+                              {category}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {isInvalid && (
+                        <FieldError errors={field.state.meta.errors} />
+                      )}
+                    </Field>
+                  );
+                }}
+              </form.Field>
 
-            <form.Field name="category">
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid} className="gap-1">
-                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
-                      Category
-                    </FieldLabel>
-                    <Select
-                      name={field.name}
-                      value={field.state.value}
-                      onValueChange={(value) => {
-                        if (value !== null) field.handleChange(value);
-                      }}
-                    >
-                      <SelectTrigger
+              <form.Field name="price">
+                {(field) => {
+                  const isInvalid =
+                    field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid} className="gap-1">
+                      <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                        Price (₱)
+                      </FieldLabel>
+                      <Input
                         id={`${field.name}-${product.id}`}
-                        className="rounded-md"
+                        name={field.name}
+                        inputMode="decimal"
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
                         aria-invalid={isInvalid}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent
-                        alignItemWithTrigger={false}
-                        side="bottom"
-                        sideOffset={4}
-                        className="w-(--anchor-width)"
-                      >
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {category}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {isInvalid && (
-                      <FieldError errors={field.state.meta.errors} />
-                    )}
-                  </Field>
-                );
-              }}
-            </form.Field>
-
-            <form.Field name="price">
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid} className="gap-1">
-                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
-                      Price (₱)
-                    </FieldLabel>
-                    <Input
-                      id={`${field.name}-${product.id}`}
-                      name={field.name}
-                      inputMode="decimal"
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      aria-invalid={isInvalid}
-                      className="rounded-md"
-                    />
-                    {isInvalid && (
-                      <FieldError errors={field.state.meta.errors} />
-                    )}
-                  </Field>
-                );
-              }}
-            </form.Field>
+                        className="rounded-md"
+                      />
+                      {isInvalid && (
+                        <FieldError errors={field.state.meta.errors} />
+                      )}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+            </FieldGroup>
 
             <form.Field name="description">
               {(field) => {
@@ -303,7 +310,7 @@ export function EditProductDialog({
                       onChange={(e) => field.handleChange(e.target.value)}
                       maxLength={maxDescription}
                       aria-invalid={isInvalid}
-                      className="min-h-24 resize-none rounded-md text-sm sm:min-h-32"
+                      className="min-h-32 resize-none rounded-md text-sm lg:min-h-72"
                     />
                     <div className="flex items-center justify-between gap-2">
                       {isInvalid ? (
@@ -322,11 +329,11 @@ export function EditProductDialog({
           </FieldGroup>
         </form>
 
-        <DialogFooter>
+        <DialogFooter className="flex-row border-t px-4 py-3 sm:px-6 sm:py-4">
           <Button
             type="button"
             variant="outline"
-            className="rounded-md"
+            className="flex-1 rounded-md sm:flex-none"
             disabled={mutation.isPending}
             onClick={() => setOpen(false)}
           >
@@ -339,7 +346,7 @@ export function EditProductDialog({
                 form={`edit-product-${product.id}`}
                 disabled={!isDirty || mutation.isPending}
                 aria-busy={mutation.isPending}
-                className="rounded-md"
+                className="flex-1 rounded-md sm:flex-none"
               >
                 {mutation.isPending ? "Saving…" : "Save changes"}
               </Button>
