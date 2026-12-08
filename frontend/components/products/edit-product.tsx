@@ -113,8 +113,10 @@ export function EditProductDialog({
         if (!mutation.isPending) setOpen(nextOpen);
       }}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader className="border-b p-2">
+      {/* Fits short and narrow screens: the fields scroll while the title and
+          buttons stay in view */}
+      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 p-4 sm:gap-6 sm:p-6 sm:max-w-md">
+        <DialogHeader className="border-b p-2 pr-10">
           <DialogTitle>Edit {product.name}</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             Changes show in the shop right away. Past orders keep their price.
@@ -123,6 +125,7 @@ export function EditProductDialog({
 
         <form
           id={`edit-product-${product.id}`}
+          className="-mx-1 min-h-0 overflow-y-auto px-1 pb-1"
           onSubmit={(e) => {
             e.preventDefault();
             form.handleSubmit();
@@ -137,7 +140,7 @@ export function EditProductDialog({
                     <FieldLabel htmlFor={`${field.name}-${product.id}`}>
                       Photo
                     </FieldLabel>
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-muted">
                         {preview ? (
                           // A local blob URL, so next/image can't load it
@@ -153,6 +156,7 @@ export function EditProductDialog({
                               src={product.image}
                               alt={product.name}
                               sizes="64px"
+                              loading="eager"
                               className="p-1.5"
                             />
                           )
@@ -299,7 +303,7 @@ export function EditProductDialog({
                       onChange={(e) => field.handleChange(e.target.value)}
                       maxLength={maxDescription}
                       aria-invalid={isInvalid}
-                      className="min-h-32 resize-none rounded-md text-sm"
+                      className="min-h-24 resize-none rounded-md text-sm sm:min-h-32"
                     />
                     <div className="flex items-center justify-between gap-2">
                       {isInvalid ? (

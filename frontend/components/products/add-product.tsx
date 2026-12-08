@@ -183,15 +183,21 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
           )
         }
       />
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader className="border-b p-2">
+      {/* Fits short and narrow screens: the fields scroll while the title, tabs
+          and buttons stay in view */}
+      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 p-4 sm:gap-6 sm:p-6 sm:max-w-sm">
+        <DialogHeader className="border-b p-2 pr-10">
           <DialogTitle>Create your new Product</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             Add a new cake, cupcake, or treat to your catalog.
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          className="min-h-0 w-full"
+        >
           <form.Subscribe selector={(state) => state.values}>
             {(values) => {
               const isOverviewValid = overviewSchema.safeParse(values).success;
@@ -218,6 +224,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
           </form.Subscribe>
           <form
             id="add-product-form"
+            className="-mx-1 min-h-0 overflow-y-auto px-1 pb-1"
             onSubmit={(e) => {
               e.preventDefault();
               form.handleSubmit();
@@ -486,7 +493,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                           onChange={(e) => field.handleChange(e.target.value)}
                           maxLength={maxLength}
                           aria-invalid={isInvalid}
-                          className="min-h-56 resize-none rounded-md text-sm"
+                          className="min-h-32 resize-none rounded-md text-sm sm:min-h-56"
                         />
 
                         <div className="flex items-center justify-between">
