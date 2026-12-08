@@ -2,7 +2,6 @@
 
 import React from "react";
 import { useForm } from "@tanstack/react-form";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 
 import { Button } from "@/components/ui/button";
@@ -18,20 +17,10 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { productsQueryKey } from "@/hooks/use-products";
-import { API_ORIGIN } from "@/lib/api-urls";
-import {
-  editProductFormSchema,
-  type ProductFormEdit,
-} from "@/lib/product-schema";
+import { useUpdateProduct, type ProductApiError } from "@/lib/admin-products";
+import { editProductFormSchema } from "@/lib/product-schema";
 import type { Product } from "@/lib/products";
 import { ProductImage } from "../bakeshop/product-image";
-
-type ProductApiError = {
-  message?: string;
-  field?: string;
-  errors?: { field: string; message: string }[];
-};
 
 type EditProductDialogProps = {
   product: Product;
@@ -48,7 +37,6 @@ export function EditProductDialog({
   open,
   setOpen,
 }: EditProductDialogProps) {
-  const queryClient = useQueryClient();
   const [preview, setPreview] = React.useState<string | null>(null);
 
   // Shows the newly chosen photo; frees its URL when it changes or closes
@@ -58,42 +46,7 @@ export function EditProductDialog({
     };
   }, [preview]);
 
-  const mutation = useMutation({
-    mutationFn: async (values: ProductFormEdit): Promise<Product> => {
-      const { image, ...fields } = values;
-      const { data } = await axios.patchForm<Product>(
-        `${API_ORIGIN}/api/v1/products/${product.id}`,
-        image ? { ...fields, image } : fields,
-        { withCredentials: true },
-      );
-      return data;
-    },
-    retry: false,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: productsQueryKey });
-    },
-    onError: (error) => {
-      const body = axios.isAxiosError<ProductApiError>(error)
-        ? error.response?.data
-        : undefined;
-
-      const issues =
-        body?.errors ??
-        (body?.field && body.message
-          ? [{ field: body.field, message: body.message }]
-          : []);
-
-      if (issues.length > 0) {
-        form.setErrorMap({
-          onSubmit: {
-            fields: Object.fromEntries(
-              issues.map(({ field, message }) => [field, { message }]),
-            ),
-          },
-        });
-      }
-    },
-  });
+  const mutation = useUpdateProduct(product.id);
 
   const form = useForm({
     defaultValues: {
@@ -118,8 +71,26 @@ export function EditProductDialog({
                 error.response?.data?.message)) ||
             "Could not save the changes.",
         });
-      } catch {
-        // The toast and the field errors already show what went wrong
+      } catch (error) {
+        // The toast shows the first problem; mark every field the API named
+        const body = axios.isAxiosError<ProductApiError>(error)
+          ? error.response?.data
+          : undefined;
+        const issues =
+          body?.errors ??
+          (body?.field && body.message
+            ? [{ field: body.field, message: body.message }]
+            : []);
+
+        if (issues.length > 0) {
+          form.setErrorMap({
+            onSubmit: {
+              fields: Object.fromEntries(
+                issues.map(({ field, message }) => [field, { message }]),
+              ),
+            },
+          });
+        }
         return;
       }
 
@@ -127,12 +98,13 @@ export function EditProductDialog({
     },
   });
 
-  function handleOpenChange(nextOpen: boolean) {
-    if (!mutation.isPending) setOpen(nextOpen);
-  }
-
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!mutation.isPending) setOpen(nextOpen);
+      }}
+    >
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="border-b p-2">
           <DialogTitle>Edit {product.name}</DialogTitle>

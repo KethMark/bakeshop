@@ -6,7 +6,6 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { Request, Response } from "express";
-import sharp from "sharp";
 
 import {
   productImageBucket,
@@ -20,44 +19,12 @@ import {
   restockSchema,
   updateProductSchema,
 } from "../validators/product.validator.js";
-import { productImageUrl } from "../services/product-image.service.js";
+import {
+  deleteProductImage,
+  productImageUrl,
+  toProductWebp,
+} from "../services/product-image.service.js";
 import { productSalesThisWeek } from "../services/sales.service.js";
-
-// Converts an uploaded photo to WebP. On a bad file it sends the error
-// response and returns null.
-async function readProductImage(
-  file: Express.Multer.File,
-  res: Response,
-): Promise<Buffer | null> {
-  try {
-    const image = sharp(file.buffer, { limitInputPixels: 24_000_000 });
-    const { format } = await image.metadata();
-
-    if (!["jpeg", "png", "webp"].includes(format ?? "")) {
-      res.status(415).json({
-        field: "image",
-        message: "Choose a JPEG, PNG, or WebP image.",
-      });
-      return null;
-    }
-
-    return await image.autoOrient().webp().toBuffer();
-  } catch {
-    res.status(422).json({
-      field: "image",
-      message: "The image could not be read or exceeds 24 megapixels.",
-    });
-    return null;
-  }
-}
-
-function removeProductImage(key: string, reason: string) {
-  return productStorage
-    .send(new DeleteObjectCommand({ Bucket: productImageBucket, Key: key }))
-    .catch((cause) => {
-      console.error(reason, key, cause);
-    });
-}
 
 export async function createProduct(req: Request, res: Response) {
   const fields = createProductSchema.safeParse(req.body);
@@ -81,8 +48,12 @@ export async function createProduct(req: Request, res: Response) {
     return;
   }
 
-  const imageBytes = await readProductImage(req.file, res);
-  if (!imageBytes) return;
+  const image = await toProductWebp(req.file.buffer);
+
+  if ("status" in image) {
+    res.status(image.status).json({ field: "image", message: image.message });
+    return;
+  }
 
   const object = {
     Bucket: productImageBucket,
@@ -98,7 +69,7 @@ export async function createProduct(req: Request, res: Response) {
   await productStorage.send(
     new PutObjectCommand({
       ...object,
-      Body: imageBytes,
+      Body: image.bytes,
       ContentType: "image/webp",
     }),
   );
@@ -212,8 +183,12 @@ export async function updateProduct(req: Request, res: Response) {
   let newImageKey: string | undefined;
 
   if (req.file?.size) {
-    const imageBytes = await readProductImage(req.file, res);
-    if (!imageBytes) return;
+    const image = await toProductWebp(req.file.buffer);
+
+    if ("status" in image) {
+      res.status(image.status).json({ field: "image", message: image.message });
+      return;
+    }
 
     newImageKey = `products/${randomUUID()}.webp`;
 
@@ -221,7 +196,7 @@ export async function updateProduct(req: Request, res: Response) {
       new PutObjectCommand({
         Bucket: productImageBucket,
         Key: newImageKey,
-        Body: imageBytes,
+        Body: image.bytes,
         ContentType: "image/webp",
       }),
     );
@@ -235,33 +210,18 @@ export async function updateProduct(req: Request, res: Response) {
       ...(newImageKey ? { image: newImageKey } : {}),
     });
   } catch (error) {
-    if (newImageKey) {
-      await removeProductImage(
-        newImageKey,
-        "Could not remove unused product image",
-      );
-    }
+    if (newImageKey) await deleteProductImage(newImageKey);
     throw error;
   }
 
   if (!product) {
     // Deleted between the read and the update
-    if (newImageKey) {
-      await removeProductImage(
-        newImageKey,
-        "Could not remove unused product image",
-      );
-    }
+    if (newImageKey) await deleteProductImage(newImageKey);
     res.status(404).json({ message: "Product not found." });
     return;
   }
 
-  if (newImageKey && current.image !== newImageKey) {
-    await removeProductImage(
-      current.image,
-      "Could not remove replaced product image",
-    );
-  }
+  if (newImageKey) await deleteProductImage(current.image);
 
   res.json({
     ...product,
