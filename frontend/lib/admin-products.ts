@@ -6,11 +6,34 @@ import { API_ORIGIN } from "@/lib/api-urls";
 import type { ProductFormEdit } from "@/lib/product-schema";
 import type { Product } from "@/lib/products";
 
-export type ProductApiError = {
+type ProductApiError = {
   message?: string;
   field?: string;
   errors?: { field: string; message: string }[];
 };
+
+// The field problems the product API reported (for the add and edit forms),
+// plus its overall message
+export function productApiIssues(error: unknown) {
+  const body = axios.isAxiosError<ProductApiError>(error)
+    ? error.response?.data
+    : undefined;
+
+  const issues =
+    body?.errors ??
+    (body?.field && body.message
+      ? [{ field: body.field, message: body.message }]
+      : []);
+
+  return {
+    issues,
+    // Field errors in the shape TanStack Form's setErrorMap takes
+    fields: Object.fromEntries(
+      issues.map(({ field, message }) => [field, { message }]),
+    ),
+    message: issues[0]?.message ?? body?.message,
+  };
+}
 
 // Saves a product's name, category, price and description, plus a new photo if chosen
 export function useUpdateProduct(id: number) {

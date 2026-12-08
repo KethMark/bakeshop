@@ -45,12 +45,7 @@ import {
   type ProductFormCreate,
 } from "@/lib/product-schema";
 import { API_ORIGIN } from "@/lib/api-urls";
-
-type ProductApiError = {
-  message?: string;
-  field?: string;
-  errors?: { field: string; message: string }[];
-};
+import { productApiIssues } from "@/lib/admin-products";
 
 type AddProductProps = {
   // Preselects the category, e.g. from an empty category tab
@@ -136,23 +131,10 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
     },
 
     onError: (error) => {
-      const body = axios.isAxiosError<ProductApiError>(error)
-        ? error.response?.data
-        : undefined;
-
-      const issues =
-        body?.errors ??
-        (body?.field && body.message
-          ? [{ field: body.field, message: body.message }]
-          : []);
-
+      const { issues, fields, message } = productApiIssues(error);
       const first = issues[0];
 
       if (first) {
-        const fields = Object.fromEntries(
-          issues.map(({ field, message }) => [field, { message }]),
-        );
-
         form.setErrorMap({ onSubmit: { fields } });
 
         if (first.field in overviewSchema.shape) {
@@ -166,7 +148,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
 
       toast.add({
         type: "error",
-        title: first?.message ?? body?.message ?? error.message,
+        title: message ?? error.message,
       });
     },
   });

@@ -2,7 +2,6 @@
 
 import React from "react";
 import { useForm } from "@tanstack/react-form";
-import axios from "axios";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { useUpdateProduct, type ProductApiError } from "@/lib/admin-products";
+import { productApiIssues, useUpdateProduct } from "@/lib/admin-products";
 import {
   Select,
   SelectContent,
@@ -79,31 +78,12 @@ export function EditProductDialog({
           loading: "Saving changes…",
           success: `${value.name.trim()} updated.`,
           error: (error: unknown) =>
-            (axios.isAxiosError<ProductApiError>(error) &&
-              (error.response?.data?.errors?.[0]?.message ??
-                error.response?.data?.message)) ||
-            "Could not save the changes.",
+            productApiIssues(error).message ?? "Could not save the changes.",
         });
       } catch (error) {
         // The toast shows the first problem; mark every field the API named
-        const body = axios.isAxiosError<ProductApiError>(error)
-          ? error.response?.data
-          : undefined;
-        const issues =
-          body?.errors ??
-          (body?.field && body.message
-            ? [{ field: body.field, message: body.message }]
-            : []);
-
-        if (issues.length > 0) {
-          form.setErrorMap({
-            onSubmit: {
-              fields: Object.fromEntries(
-                issues.map(({ field, message }) => [field, { message }]),
-              ),
-            },
-          });
-        }
+        const { issues, fields } = productApiIssues(error);
+        if (issues.length > 0) form.setErrorMap({ onSubmit: { fields } });
         return;
       }
 
