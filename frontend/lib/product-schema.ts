@@ -36,7 +36,7 @@ type ProductFormCreate = z.infer<typeof formSchema>;
 
 // Editing a product: the photo is optional and keeps the current one if empty
 export const editProductFormSchema = formSchema
-  .pick({ name: true, price: true, description: true })
+  .pick({ name: true, category: true, price: true, description: true })
   .extend({
     image: z.union([z.instanceof(File), z.undefined()]),
   });

@@ -18,7 +18,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useUpdateProduct, type ProductApiError } from "@/lib/admin-products";
-import { editProductFormSchema } from "@/lib/product-schema";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { categories, editProductFormSchema } from "@/lib/product-schema";
 import type { Product } from "@/lib/products";
 import { ProductImage } from "../bakeshop/product-image";
 
@@ -51,6 +58,7 @@ export function EditProductDialog({
   const form = useForm({
     defaultValues: {
       name: product.name,
+      category: product.category as string,
       price: product.price.toFixed(2),
       description: product.description,
       image: undefined as File | undefined,
@@ -195,6 +203,50 @@ export function EditProductDialog({
                       aria-invalid={isInvalid}
                       className="rounded-md text-sm"
                     />
+                    {isInvalid && (
+                      <FieldError errors={field.state.meta.errors} />
+                    )}
+                  </Field>
+                );
+              }}
+            </form.Field>
+
+            <form.Field name="category">
+              {(field) => {
+                const isInvalid =
+                  field.state.meta.isTouched && !field.state.meta.isValid;
+                return (
+                  <Field data-invalid={isInvalid} className="gap-1">
+                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                      Category
+                    </FieldLabel>
+                    <Select
+                      name={field.name}
+                      value={field.state.value}
+                      onValueChange={(value) => {
+                        if (value !== null) field.handleChange(value);
+                      }}
+                    >
+                      <SelectTrigger
+                        id={`${field.name}-${product.id}`}
+                        className="rounded-md"
+                        aria-invalid={isInvalid}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        alignItemWithTrigger={false}
+                        side="bottom"
+                        sideOffset={4}
+                        className="w-(--anchor-width)"
+                      >
+                        {categories.map((category) => (
+                          <SelectItem key={category} value={category}>
+                            {category}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     {isInvalid && (
                       <FieldError errors={field.state.meta.errors} />
                     )}

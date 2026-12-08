@@ -70,7 +70,7 @@ productRouter.patch(
   "/:id",
   requireAdmin,
   productForm(
-    "Send name, price and description, and optionally one file with the field name image.",
+    "Send name, category, price and description, and optionally one file with the field name image.",
   ),
   updateProduct,
 );

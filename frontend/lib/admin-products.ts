@@ -12,7 +12,7 @@ export type ProductApiError = {
   errors?: { field: string; message: string }[];
 };
 
-// Saves a product's name, price and description, plus a new photo if chosen
+// Saves a product's name, category, price and description, plus a new photo if chosen
 export function useUpdateProduct(id: number) {
   const queryClient = useQueryClient();
 
