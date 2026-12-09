@@ -16,6 +16,8 @@ export function isDeliveryLocation({
 }: DeliveryLocation) {
   return (
     province === DELIVERY_PROVINCE &&
+    // hasOwn so names like "constructor" don't reach Object.prototype
+    Object.hasOwn(deliveryLocations, city) &&
     !!deliveryLocations[city]?.includes(barangay)
   );
 }
