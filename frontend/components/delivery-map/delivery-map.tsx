@@ -2,7 +2,7 @@
 
 import "mapbox-gl/dist/mapbox-gl.css";
 
-import type { ReactNode, Ref } from "react";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
 import Map, {
   Layer,
   Marker,
@@ -52,8 +52,14 @@ export function DeliveryMap({
   children,
   ...props
 }: MapProps & { ref?: Ref<MapRef> }) {
+  // Next keeps visited pages alive but hidden, and hiding a page destroys its
+  // Mapbox map. A new key starts a fresh map when the page shows again.
+  const [mapKey, setMapKey] = useState(0);
+  useEffect(() => () => setMapKey((key) => key + 1), []);
+
   return (
     <Map
+      key={mapKey}
       mapboxAccessToken={MAPBOX_TOKEN}
       mapStyle="mapbox://styles/mapbox/streets-v12"
       initialViewState={{ bounds: bohol, fitBoundsOptions: { padding: 16 } }}
