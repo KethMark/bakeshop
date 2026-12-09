@@ -61,8 +61,17 @@ export async function placeOrder(
     );
   }
 
-  const { customerId, recipientName, street, barangay, city, province, phone } =
-    address;
+  const {
+    customerId,
+    recipientName,
+    street,
+    barangay,
+    city,
+    province,
+    phone,
+    latitude,
+    longitude,
+  } = address;
 
   // The same lock order for everyone, so two orders can't block each other
   const lines = [...items].sort((a, b) => a.productId - b.productId);
@@ -120,6 +129,8 @@ export async function placeOrder(
       city,
       province,
       phone,
+      latitude,
+      longitude,
     });
 
     for (const line of priced) {
@@ -272,6 +283,8 @@ export async function listMyOrders(userId: string) {
           barangay: order.delivery.barangay,
           city: order.delivery.city,
           province: order.delivery.province,
+          latitude: order.delivery.latitude,
+          longitude: order.delivery.longitude,
         },
         items,
       };

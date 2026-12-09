@@ -551,6 +551,20 @@
                   "kind": "scalar"
                 }
               },
+              "latitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "longitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
               "phone": {
                 "nullable": false,
                 "type": {
@@ -620,6 +634,12 @@
                 },
                 "label": {
                   "column": "label"
+                },
+                "latitude": {
+                  "column": "latitude"
+                },
+                "longitude": {
+                  "column": "longitude"
                 },
                 "phone": {
                   "column": "phone"
@@ -802,6 +822,20 @@
                   "kind": "scalar"
                 }
               },
+              "latitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "longitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
               "orderId": {
                 "nullable": false,
                 "type": {
@@ -863,6 +897,12 @@
                 },
                 "city": {
                   "column": "city"
+                },
+                "latitude": {
+                  "column": "latitude"
+                },
+                "longitude": {
+                  "column": "longitude"
                 },
                 "orderId": {
                   "column": "orderId"
@@ -1800,6 +1840,16 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "latitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
+                "longitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
                 "phone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2000,6 +2050,16 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "latitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
+                "longitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
                 },
                 "orderId": {
                   "codecId": "pg/int4@1",
@@ -2776,7 +2836,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "03b600eb74bd8f8e2049b111423364c0655559b570b0c3d77ce52c42c0ac38c7"
+    "storageHash": "70c2b7c895c9d421a391e789b9949d6454a44edf968d8c1eb93ae8f57c38044d"
   },
   "capabilities": {
     "postgres": {

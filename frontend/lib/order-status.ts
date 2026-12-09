@@ -65,7 +65,8 @@ export const orderStatusOptions = ORDER_STATUSES.map((status) => ({
   value: status,
 }));
 
-const steps: readonly OrderStatus[] = [
+// The path of an order that isn't cancelled, for the tracking steps too
+export const orderSteps: readonly OrderStatus[] = [
   "In process",
   "Baking",
   "Out for delivery",
@@ -80,7 +81,7 @@ export function isFinal(status: OrderStatus) {
 // before it's Done. The server checks this too.
 export function nextStatuses(status: OrderStatus): OrderStatus[] {
   if (isFinal(status)) return [];
-  return [...steps.slice(steps.indexOf(status) + 1), "Cancelled"];
+  return [...orderSteps.slice(orderSteps.indexOf(status) + 1), "Cancelled"];
 }
 
 // Customers can cancel only until the bakers start on the order

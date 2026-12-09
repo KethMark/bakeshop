@@ -29,6 +29,9 @@ export type MyOrder = {
     barangay: string;
     city: string;
     province: string;
+    // null when the address had no map pin
+    latitude: number | null;
+    longitude: number | null;
   } | null;
   items: MyOrderItem[];
 };

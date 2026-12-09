@@ -1,0 +1,127 @@
+"use client";
+
+import { useState } from "react";
+import dynamic from "next/dynamic";
+import { IconMapPinOff, IconNavigation } from "@tabler/icons-react";
+
+import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { directionsUrl, savedPin } from "@/lib/delivery-map";
+import { isFinal, orderStatusInfo } from "@/lib/order-status";
+import { cn } from "@/lib/utils";
+
+import { OrderStatusCell } from "./order-status-cell";
+import type { Order } from "./schema";
+
+// Mapbox only loads when the admin opens the Map tab
+const DeliveriesMap = dynamic(
+  () => import("./deliveries-map").then(({ DeliveriesMap }) => DeliveriesMap),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="size-full rounded-none" />,
+  },
+);
+
+// Orders still to deliver: the list on one side, their pins on the other
+export function OrdersMap({ orders }: { orders: Order[] }) {
+  const open = orders.filter((order) => !isFinal(order.status));
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  if (open.length === 0) {
+    return (
+      <p className="rounded-lg border p-5 text-sm text-muted-foreground">
+        No orders to deliver right now. Open orders show up here with their
+        pins.
+      </p>
+    );
+  }
+
+  return (
+    <div className="grid overflow-hidden rounded-lg border lg:h-[36rem] lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="h-[50dvh] min-h-72 bg-muted lg:order-last lg:h-full">
+        <DeliveriesMap
+          orders={open}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+        />
+      </div>
+
+      <ol
+        aria-label="Orders to deliver"
+        className="divide-y overflow-y-auto border-t lg:border-t-0 lg:border-r"
+      >
+        {open.map((order, index) => {
+          const pin = savedPin(order);
+          const selected = order.id === selectedId;
+          const { pill, icon: StatusIcon } = orderStatusInfo[order.status];
+
+          return (
+            <li key={order.id} className={cn(selected && "bg-muted/60")}>
+              <button
+                type="button"
+                aria-pressed={selected}
+                className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-muted/40"
+                onClick={() => setSelectedId(order.id)}
+              >
+                <span
+                  className={cn(
+                    "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                    pill,
+                  )}
+                >
+                  {index + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate font-medium">
+                      {order.recipientName ?? order.customerName}
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+                        pill,
+                      )}
+                    >
+                      <StatusIcon className="size-3" aria-hidden="true" />
+                      {order.status}
+                    </span>
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {[order.street, order.barangay, order.city]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
+                  {!pin && (
+                    <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                      <IconMapPinOff className="size-3.5" aria-hidden="true" />
+                      No map pin on this address
+                    </span>
+                  )}
+                </span>
+              </button>
+
+              {selected && (
+                <div className="flex flex-wrap items-center gap-2 px-4 pb-3 pl-13">
+                  <OrderStatusCell order={order} />
+                  {pin && (
+                    <a
+                      href={directionsUrl(pin)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" }),
+                      )}
+                    >
+                      <IconNavigation aria-hidden="true" />
+                      Directions
+                    </a>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

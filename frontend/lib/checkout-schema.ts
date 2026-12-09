@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isDeliveryLocation } from "@/lib/delivery-locations";
+import { isDeliveryLocation, isInBohol } from "@/lib/delivery-locations";
 
 // Fields the address form sends. isDefault comes from the checkbox, not FormData.
 export const addressSchema = z
@@ -19,11 +19,18 @@ export const addressSchema = z
       .string()
       .trim()
       .regex(/^(09\d{9}|\+639\d{9})$/, "Enter a valid mobile number"),
+    // From the pin map; empty until the customer moves the map
+    latitude: z.number({ error: "Pin your house on the map" }),
+    longitude: z.number({ error: "Pin your house on the map" }),
   })
   // The location picker only offers Bohol places, but older addresses were typed in
   .refine(isDeliveryLocation, {
     path: ["barangay"],
     message: "Choose your city and barangay in Bohol",
+  })
+  .refine(isInBohol, {
+    path: ["latitude"],
+    message: "Move the pin to your house in Bohol",
   });
 
 export type AddressFormValues = z.infer<typeof addressSchema>;

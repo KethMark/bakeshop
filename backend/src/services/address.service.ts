@@ -11,6 +11,8 @@ export type AddressInput = {
   city: string;
   province: string;
   phone: string;
+  latitude: number;
+  longitude: number;
   isDefault: boolean;
 };
 

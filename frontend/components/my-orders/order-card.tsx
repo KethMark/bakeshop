@@ -30,6 +30,8 @@ import { canCustomerCancel, orderStatusInfo } from "@/lib/order-status";
 import { peso } from "@/lib/products";
 import { cn } from "@/lib/utils";
 
+import { OrderTracking } from "./order-tracking";
+
 // Longer orders show this many items until "Show N more" is clicked
 const ITEMS_SHOWN = 3;
 
@@ -84,6 +86,10 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
           {status.customerLabel}
         </span>
       </header>
+
+      {order.status === "Out for delivery" && delivery && (
+        <OrderTracking order={order} delivery={delivery} />
+      )}
 
       <ul className="mt-3 divide-y border-t">
         {items.map((item) => (
