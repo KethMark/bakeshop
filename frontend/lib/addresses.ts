@@ -17,6 +17,9 @@ export type SavedAddress = {
   city: string;
   province: string;
   phone: string;
+  // null for addresses saved before pins were asked for
+  latitude: number | null;
+  longitude: number | null;
   isDefault: boolean;
   createdAt: string;
 };

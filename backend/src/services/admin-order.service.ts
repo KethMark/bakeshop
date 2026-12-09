@@ -54,7 +54,12 @@ export async function listOrders() {
       // A refined include is typed as nullable, though every order has a customer
       customerName: order.customer?.user.name ?? "Unknown customer",
       recipientName: order.delivery?.recipientName ?? null,
+      street: order.delivery?.street ?? null,
+      barangay: order.delivery?.barangay ?? null,
       city: order.delivery?.city ?? null,
+      // Empty for orders whose address had no map pin
+      latitude: order.delivery?.latitude ?? null,
+      longitude: order.delivery?.longitude ?? null,
       items,
       total: (subtotalCents + toCents(order.shippingFee)) / 100,
     };

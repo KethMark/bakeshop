@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -9,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import {
   addressErrorMessage,
@@ -31,9 +33,20 @@ import {
   DELIVERY_PROVINCE,
   isDeliveryLocation,
   type DeliveryLocation,
+  type MapPoint,
 } from "@/lib/delivery-locations";
+import { savedPin, useBarangayCenter } from "@/lib/delivery-map";
 import { addressFields, FieldErrors, labelChoices } from "./checkout-address";
 import { LocationPicker } from "./checkout-location-picker";
+
+// Mapbox only loads when the form opens
+const PinMap = dynamic(
+  () => import("./checkout-pin-map").then(({ PinMap }) => PinMap),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-56 rounded-md sm:h-64" />,
+  },
+);
 
 type AddressFormProps = {
   editing: SavedAddress | null;
@@ -74,6 +87,9 @@ export function AddressForm({
   );
   const locationError =
     errors.province?.[0] ?? errors.city?.[0] ?? errors.barangay?.[0];
+  const [pin, setPin] = useState<MapPoint | null>(editing && savedPin(editing));
+  const { data: barangayCenter = null } = useBarangayCenter(location);
+  const pinError = errors.latitude?.[0] ?? errors.longitude?.[0];
 
   // The first address is always the default, and the current default can
   // only change by making another address the default
@@ -90,6 +106,8 @@ export function AddressForm({
       province: location.province,
       city: location.city,
       barangay: location.barangay,
+      latitude: pin?.latitude,
+      longitude: pin?.longitude,
       label: label ?? "",
     });
     if (!result.success) {
@@ -182,7 +200,11 @@ export function AddressForm({
                     describedBy={
                       locationError ? "delivery-location-error" : undefined
                     }
-                    onChange={setLocation}
+                    onChange={(next) => {
+                      // A pin from another barangay would be in the wrong place
+                      if (next.barangay !== location.barangay) setPin(null);
+                      setLocation(next);
+                    }}
                   />
                   {locationError && (
                     <p
@@ -232,6 +254,28 @@ export function AddressForm({
                   </p>
                 )}
               </div>
+              {name === "street" && (
+                <div className="grid content-start gap-1 sm:col-span-2">
+                  <p id="delivery-pin-label" className="text-sm font-medium">
+                    Pin your house on the map
+                  </p>
+                  <PinMap
+                    value={pin}
+                    barangayCenter={barangayCenter}
+                    invalid={!!pinError}
+                    onChange={setPin}
+                  />
+                  <p
+                    className={cn(
+                      "text-xs",
+                      pinError ? "text-destructive" : "text-muted-foreground",
+                    )}
+                  >
+                    {pinError ??
+                      "Helps our rider find you. Tap the target button to use your current location."}
+                  </p>
+                </div>
+              )}
             </Fragment>
           );
         })}

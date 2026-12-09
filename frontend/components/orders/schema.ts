@@ -18,7 +18,12 @@ export type Order = {
   createdAt: string;
   customerName: string;
   recipientName: string | null;
+  street: string | null;
+  barangay: string | null;
   city: string | null;
+  // null when the address had no map pin
+  latitude: number | null;
+  longitude: number | null;
   items: OrderItem[];
   total: number;
 };

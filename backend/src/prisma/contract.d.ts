@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'03b600eb74bd8f8e2049b111423364c0655559b570b0c3d77ce52c42c0ac38c7'>;
+  StorageHashBase<'70c2b7c895c9d421a391e789b9949d6454a44edf968d8c1eb93ae8f57c38044d'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -398,6 +398,8 @@ export namespace Models {
     id: FieldOutputTypes['public']['CustomerAddress']['id'];
     isDefault: FieldOutputTypes['public']['CustomerAddress']['isDefault'];
     label: FieldOutputTypes['public']['CustomerAddress']['label'];
+    latitude: FieldOutputTypes['public']['CustomerAddress']['latitude'];
+    longitude: FieldOutputTypes['public']['CustomerAddress']['longitude'];
     phone: FieldOutputTypes['public']['CustomerAddress']['phone'];
     province: FieldOutputTypes['public']['CustomerAddress']['province'];
     recipientName: FieldOutputTypes['public']['CustomerAddress']['recipientName'];
@@ -421,6 +423,8 @@ export namespace Models {
   export type public_OrderDelivery = {
     barangay: FieldOutputTypes['public']['OrderDelivery']['barangay'];
     city: FieldOutputTypes['public']['OrderDelivery']['city'];
+    latitude: FieldOutputTypes['public']['OrderDelivery']['latitude'];
+    longitude: FieldOutputTypes['public']['OrderDelivery']['longitude'];
     orderId: FieldOutputTypes['public']['OrderDelivery']['orderId'];
     phone: FieldOutputTypes['public']['OrderDelivery']['phone'];
     province: FieldOutputTypes['public']['OrderDelivery']['province'];
@@ -803,6 +807,18 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly latitude: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly longitude: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly phone: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -949,6 +965,18 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly latitude: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly longitude: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly orderId: {
@@ -1776,6 +1804,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly latitude: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly longitude: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
               readonly phone: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1818,6 +1854,8 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly isDefault: { readonly column: 'isDefault' };
                 readonly label: { readonly column: 'label' };
+                readonly latitude: { readonly column: 'latitude' };
+                readonly longitude: { readonly column: 'longitude' };
                 readonly phone: { readonly column: 'phone' };
                 readonly province: { readonly column: 'province' };
                 readonly recipientName: { readonly column: 'recipientName' };
@@ -1925,6 +1963,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly latitude: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly longitude: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
               readonly orderId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1966,6 +2012,8 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly barangay: { readonly column: 'barangay' };
                 readonly city: { readonly column: 'city' };
+                readonly latitude: { readonly column: 'latitude' };
+                readonly longitude: { readonly column: 'longitude' };
                 readonly orderId: { readonly column: 'orderId' };
                 readonly phone: { readonly column: 'phone' };
                 readonly province: { readonly column: 'province' };

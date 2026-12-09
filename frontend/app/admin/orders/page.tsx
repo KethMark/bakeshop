@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { IconMap, IconTable } from "@tabler/icons-react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import {
@@ -11,6 +12,8 @@ import {
   DataTableSkeleton,
   type SkeletonColumn,
 } from "@/components/data-table/data-table-skeleton";
+import { OrdersMap } from "@/components/orders/orders-map";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAdminOrders } from "@/lib/admin-orders";
 
 // Matches the real columns, so nothing jumps when the orders load
@@ -32,15 +35,28 @@ export default function Page() {
   );
 
   return (
-    <div className="flex flex-col gap-6 p-4 lg:p-6">
-      <div>
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">
-          Sales Workspace
-        </p>
-        <h1 className="font-serif text-4xl">Orders</h1>
-        <p className="text-xs text-muted-foreground">
-          Manage every pickup, delivery, and walk-in order.
-        </p>
+    <Tabs defaultValue="table" className="gap-6 p-4 lg:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
+            Sales Workspace
+          </p>
+          <h1 className="font-serif text-4xl">Orders</h1>
+          <p className="text-xs text-muted-foreground">
+            Manage every pickup, delivery, and walk-in order.
+          </p>
+        </div>
+
+        <TabsList aria-label="Show orders as">
+          <TabsTrigger value="table" className="px-3">
+            <IconTable aria-hidden="true" />
+            Table
+          </TabsTrigger>
+          <TabsTrigger value="map" className="px-3">
+            <IconMap aria-hidden="true" />
+            Map
+          </TabsTrigger>
+        </TabsList>
       </div>
 
       {isPending ? (
@@ -57,8 +73,15 @@ export default function Page() {
           No orders yet. They&apos;ll show up here when customers check out.
         </p>
       ) : (
-        <DataTable data={orders} columns={columns} />
+        <>
+          <TabsContent value="table">
+            <DataTable data={orders} columns={columns} />
+          </TabsContent>
+          <TabsContent value="map">
+            <OrdersMap orders={orders} />
+          </TabsContent>
+        </>
       )}
-    </div>
+    </Tabs>
   );
 }

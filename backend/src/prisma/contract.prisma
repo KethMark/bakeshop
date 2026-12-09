@@ -114,6 +114,9 @@ model CustomerAddress {
   city          String
   province      String
   phone         String
+  // The customer's map pin. Empty for addresses saved before pins were asked for
+  latitude      Float?
+  longitude     Float?
   isDefault     Boolean  @default(false)
   createdAt     DateTime @default(now())
 
@@ -191,6 +194,9 @@ model OrderDelivery {
   city          String
   province      String
   phone         String
+  // Copy of the address pin when the order was placed, if it had one
+  latitude      Float?
+  longitude     Float?
 
   order         CustomerOrder @relation(fields: [orderId], references: [id])
 }

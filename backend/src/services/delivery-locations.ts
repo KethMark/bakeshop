@@ -22,6 +22,33 @@ export function isDeliveryLocation({
   );
 }
 
+// A spot on the map, from a customer's pin or a phone's GPS
+export type MapPoint = {
+  latitude: number;
+  longitude: number;
+};
+
+// Deliveries start from the bakeshop in Sawang, Guindulman
+export const SHOP_LOCATION: MapPoint = { latitude: 9.7614, longitude: 124.4848 };
+
+// Bohol and its islands (from Mapbox's outline of the province). Map pins
+// must fall inside it.
+export const BOHOL_BOUNDS = {
+  west: 123.58,
+  south: 9.38,
+  east: 124.72,
+  north: 10.45,
+};
+
+export function isInBohol({ latitude, longitude }: MapPoint) {
+  return (
+    latitude >= BOHOL_BOUNDS.south &&
+    latitude <= BOHOL_BOUNDS.north &&
+    longitude >= BOHOL_BOUNDS.west &&
+    longitude <= BOHOL_BOUNDS.east
+  );
+}
+
 export const deliveryLocations: Record<string, string[]> = {
   Alburquerque: [
     "Bahi",
