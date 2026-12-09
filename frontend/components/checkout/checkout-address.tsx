@@ -23,6 +23,7 @@ import {
   type SavedAddress,
 } from "@/lib/addresses";
 import { type AddressFormValues } from "@/lib/checkout-schema";
+import { isDeliveryLocation } from "@/lib/delivery-locations";
 import { cn } from "@/lib/utils";
 import { AddressForm } from "./checkout-address-form";
 import { AddressList, AddressSummary } from "./checkout-address-list";
@@ -40,12 +41,10 @@ export const addressFields = [
   { name: "phone", label: "Mobile number", placeholder: "09171234567" },
   {
     name: "street",
-    label: "House, building, street, or sitio",
+    label: "House no., building, street, or sitio",
+    placeholder: "e.g. 123 Rizal St., Purok 2",
     wide: true,
   },
-  { name: "barangay", label: "Barangay" },
-  { name: "city", label: "City or municipality" },
-  { name: "province", label: "Province" },
 ] as const;
 
 const addressLabels = ["Home", "Work", "Other"];
@@ -99,9 +98,13 @@ export function CheckoutAddress({
     const draft = savedAddresses.find(({ id }) => id === draftId);
     if (!draft) return;
 
-    // Older addresses have no recipient name; the order needs one
-    if (!draft.recipientName) {
-      setView({ name: "form", editing: draft, needsName: true });
+    // Older addresses may have no recipient name or be outside Bohol
+    if (!draft.recipientName || !isDeliveryLocation(draft)) {
+      setView({
+        name: "form",
+        editing: draft,
+        needsName: !draft.recipientName,
+      });
       return;
     }
 

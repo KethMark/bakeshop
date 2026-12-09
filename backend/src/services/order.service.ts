@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { db } from "../prisma/db.js";
 import { findAddress } from "./address.service.js";
+import { isDeliveryLocation } from "./delivery-locations.js";
 import { findCustomer } from "./cart.service.js";
 import {
   canCustomerCancel,
@@ -50,6 +51,14 @@ export async function placeOrder(
   // Addresses saved before recipient names were collected
   if (!address.recipientName) {
     throw new OrderError(422, "Add the recipient's name to this address.");
+  }
+
+  // Addresses saved before delivery was limited to Bohol
+  if (!isDeliveryLocation(address)) {
+    throw new OrderError(
+      422,
+      "We only deliver within Bohol for now. Edit this address to choose a Bohol city and barangay.",
+    );
   }
 
   const { customerId, recipientName, street, barangay, city, province, phone } =

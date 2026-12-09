@@ -17,18 +17,8 @@ import {
 } from "@/components/ui/command";
 import { useProducts } from "@/hooks/use-products";
 import { peso, type Product } from "@/lib/products";
+import { matchEveryWord } from "@/lib/utils";
 import { ProductImage } from "./product-image";
-
-function matchEveryWord(
-  _value: string,
-  search: string,
-  keywords: string[] = [],
-) {
-  const text = keywords.join(" ").toLowerCase();
-  const words = search.toLowerCase().trim().split(/\s+/);
-
-  return words.every((word) => text.includes(word)) ? 1 : 0;
-}
 
 function SearchResults({
   onSelect,

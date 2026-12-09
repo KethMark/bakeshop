@@ -7,7 +7,7 @@ import {
 } from "../validators/address.validator.js";
 
 const invalidAddressMessage =
-  "Complete all fields. Use a phone number like 09171234567.";
+  "Complete all fields, choose a city and barangay in Bohol, and use a phone number like 09171234567.";
 
 // Don't send the internal customerId
 function toResponse<T extends { customerId: number }>({
