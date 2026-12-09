@@ -104,7 +104,7 @@ export function deliveryPreviewUrl(home: MapPoint) {
     `pin-s-home+16a34a(${home.longitude},${home.latitude})`,
   ].join(",");
 
-  return `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/${pins}/auto/640x240@2x?padding=48&access_token=${MAPBOX_TOKEN}`;
+  return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/${pins}/auto/640x240@2x?padding=48&access_token=${MAPBOX_TOKEN}`;
 }
 
 // Opens Google Maps with driving directions to a pin

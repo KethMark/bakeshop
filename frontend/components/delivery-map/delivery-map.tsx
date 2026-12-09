@@ -46,7 +46,7 @@ const panLimit: Bounds = [
   [bohol[1][0] + 0.3, bohol[1][1] + 0.3],
 ];
 
-// The shop's map: light style, kept to Bohol, opens on the whole province
+// The shop's map: streets style, kept to Bohol, opens on the whole province
 // unless initialViewState says otherwise
 export function DeliveryMap({
   children,
@@ -55,7 +55,7 @@ export function DeliveryMap({
   return (
     <Map
       mapboxAccessToken={MAPBOX_TOKEN}
-      mapStyle="mapbox://styles/mapbox/light-v11"
+      mapStyle="mapbox://styles/mapbox/streets-v12"
       initialViewState={{ bounds: bohol, fitBoundsOptions: { padding: 16 } }}
       maxBounds={panLimit}
       style={{ width: "100%", height: "100%" }}

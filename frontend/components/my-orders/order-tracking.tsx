@@ -130,7 +130,7 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
               </div>
             )}
 
-            <ol aria-label="Order progress" className="grid gap-4">
+            <ol aria-label="Order progress">
               {orderSteps.map((step, index) => {
                 const { icon: StepIcon, customerLabel } = orderStatusInfo[step];
                 const reached = index <= currentStep;
@@ -139,8 +139,18 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
                   <li
                     key={step}
                     aria-current={index === currentStep ? "step" : undefined}
-                    className="flex items-center gap-3"
+                    className="relative flex gap-3 pb-5 last:pb-0"
                   >
+                    {/* Line down to the next step, filled once it's reached */}
+                    {index < orderSteps.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute top-8 bottom-1 left-3.5 w-0.5 -translate-x-1/2 rounded-full",
+                          index < currentStep ? "bg-primary" : "bg-border",
+                        )}
+                      />
+                    )}
                     <span
                       className={cn(
                         "flex size-7 shrink-0 items-center justify-center rounded-full border",
@@ -153,7 +163,7 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
                     >
                       <StepIcon className="size-4" aria-hidden="true" />
                     </span>
-                    <div className="min-w-0">
+                    <div className="flex min-h-7 min-w-0 flex-col justify-center">
                       <p
                         className={cn(
                           "text-sm",
