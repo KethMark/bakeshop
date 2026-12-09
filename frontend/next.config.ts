@@ -6,25 +6,19 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-images: {
-  remotePatterns: [
-    {
-      protocol: "https",
-      hostname: "images.unsplash.com",
-      pathname: "/**",
-    },
-    ...(storageEndpoint
+  images: {
+    // Product photos are signed URLs from our storage bucket
+    remotePatterns: storageEndpoint
       ? [
           {
-            protocol: "https" as const,
+            protocol: "https",
             hostname: new URL(storageEndpoint).hostname,
             port: "",
             pathname: "/image/products/**",
           },
         ]
-      : []),
-  ],
-},
+      : [],
+  },
   turbopack: {
     rules: {
       "*.css": {
