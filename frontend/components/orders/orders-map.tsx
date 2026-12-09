@@ -2,14 +2,25 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { IconMapPinOff, IconNavigation } from "@tabler/icons-react";
+import {
+  IconMapPinOff,
+  IconMotorbike,
+  IconNavigation,
+} from "@tabler/icons-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { directionsUrl, savedPin } from "@/lib/delivery-map";
+import {
+  directionsUrl,
+  isStale,
+  savedPin,
+  timeAgo,
+  useNow,
+} from "@/lib/delivery-map";
 import { isFinal, orderStatusInfo } from "@/lib/order-status";
 import { cn } from "@/lib/utils";
 
+import { OrderRiderCell } from "./order-rider-cell";
 import { OrderStatusCell } from "./order-status-cell";
 import type { Order } from "./schema";
 
@@ -26,6 +37,7 @@ const DeliveriesMap = dynamic(
 export function OrdersMap({ orders }: { orders: Order[] }) {
   const open = orders.filter((order) => !isFinal(order.status));
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const now = useNow();
 
   if (open.length === 0) {
     return (
@@ -91,6 +103,7 @@ export function OrdersMap({ orders }: { orders: Order[] }) {
                       .filter(Boolean)
                       .join(", ")}
                   </span>
+                  <RiderLine rider={order.rider} now={now} />
                   {!pin && (
                     <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                       <IconMapPinOff className="size-3.5" aria-hidden="true" />
@@ -103,6 +116,7 @@ export function OrdersMap({ orders }: { orders: Order[] }) {
               {selected && (
                 <div className="flex flex-wrap items-center gap-2 px-4 pb-3 pl-13">
                   <OrderStatusCell order={order} />
+                  <OrderRiderCell order={order} />
                   {pin && (
                     <a
                       href={directionsUrl(pin)}
@@ -123,5 +137,40 @@ export function OrdersMap({ orders }: { orders: Order[] }) {
         })}
       </ol>
     </div>
+  );
+}
+
+// Who brings the order, and whether their phone is sending where they are
+function RiderLine({ rider, now }: { rider: Order["rider"]; now: number }) {
+  if (!rider) {
+    return (
+      <span className="mt-0.5 block text-xs text-destructive">
+        No rider yet
+      </span>
+    );
+  }
+
+  const firstName = rider.name.split(" ")[0];
+  const { location } = rider;
+  const stale = !!location && isStale(location, now);
+
+  return (
+    <span
+      className={cn(
+        "mt-0.5 flex items-center gap-1 text-xs",
+        !location
+          ? "text-muted-foreground"
+          : stale
+            ? "text-amber-700 dark:text-amber-400"
+            : "text-blue-700 dark:text-blue-400",
+      )}
+    >
+      <IconMotorbike className="size-3.5" aria-hidden="true" />
+      {!location
+        ? `${rider.name} will deliver`
+        : stale
+          ? `${firstName} · last seen ${timeAgo(location.updatedAt, now)}`
+          : `${firstName} · live`}
+    </span>
   );
 }

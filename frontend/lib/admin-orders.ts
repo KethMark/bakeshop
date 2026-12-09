@@ -6,6 +6,7 @@ import { productsQueryKey } from "@/hooks/use-products";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { adminCustomersQueryKey } from "@/lib/admin-customers";
 import { adminOverviewQueryKey } from "@/lib/admin-overview";
+import { adminRidersQueryKey } from "@/lib/admin-riders";
 
 const adminOrdersUrl = `${API_ORIGIN}/api/v1/admin/orders`;
 
@@ -19,7 +20,8 @@ export function adminOrderErrorMessage(error: unknown, fallback: string) {
   );
 }
 
-export function useAdminOrders() {
+// The map asks for a refresh every 15 seconds to follow the riders
+export function useAdminOrders(refetchInterval: number | false = false) {
   return useQuery({
     queryKey: adminOrdersQueryKey,
     queryFn: async () => {
@@ -28,6 +30,7 @@ export function useAdminOrders() {
       });
       return data;
     },
+    refetchInterval,
   });
 }
 
@@ -46,10 +49,37 @@ export function useUpdateOrderStatus() {
   });
 }
 
-// The customer pages and the overview show order statuses and totals too.
-// A cancelled order also puts its items back in stock.
+// Picks who delivers an order, or takes the rider off it (riderId null)
+export function useAssignRider() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      riderId,
+    }: {
+      id: number;
+      riderId: string | null;
+    }) => {
+      await axios.patch(
+        `${adminOrdersUrl}/${id}/rider`,
+        { riderId },
+        { withCredentials: true },
+      );
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminOrdersQueryKey }),
+        queryClient.invalidateQueries({ queryKey: adminRidersQueryKey }),
+      ]),
+  });
+}
+
+// The customer pages, the overview, and the riders page show order statuses
+// and totals too. A cancelled order also puts its items back in stock.
 export function refreshAfterOrderChange(queryClient: QueryClient) {
   return Promise.all([
+    queryClient.invalidateQueries({ queryKey: adminRidersQueryKey }),
     queryClient.invalidateQueries({ queryKey: adminOrdersQueryKey }),
     queryClient.invalidateQueries({ queryKey: adminCustomersQueryKey }),
     queryClient.invalidateQueries({ queryKey: adminOverviewQueryKey }),

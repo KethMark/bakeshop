@@ -2,6 +2,8 @@
 enum AccountRole {
   USER
   ADMIN
+  // Staff who deliver orders. Set by an admin on the Riders page
+  RIDER
 }
 
 enum Category {
@@ -40,6 +42,9 @@ model User {
   accounts      Account[]
   sessions      Session[]
   customer      Customer?
+  // Orders this rider delivers, and their latest shared position
+  deliveries    OrderDelivery[]
+  riderLocation RiderLocation?
 
   @@map("user")
 }
@@ -197,8 +202,24 @@ model OrderDelivery {
   // Copy of the address pin when the order was placed, if it had one
   latitude      Float?
   longitude     Float?
+  // The rider an admin assigned, if any
+  riderId          String?
+  outForDeliveryAt DateTime?
+  deliveredAt      DateTime?
 
   order         CustomerOrder @relation(fields: [orderId], references: [id])
+  rider         User?         @relation(fields: [riderId], references: [id], onDelete: SetNull)
+}
+
+// A rider's latest position while they have an order out for delivery. Only
+// the newest point is kept, never a trail, and the row goes once they're done.
+model RiderLocation {
+  riderId   String   @id
+  latitude  Float
+  longitude Float
+  updatedAt DateTime @default(now())
+
+  rider     User     @relation(fields: [riderId], references: [id], onDelete: Cascade)
 }
 
 model OrderItem {

@@ -4,11 +4,11 @@ import {
   getCustomer,
   getCustomers,
 } from "../controllers/admin-customer.controller.js";
-import { requireAdmin } from "../middlewares/require-admin.js";
+import { requireRole } from "../middlewares/require-role.js";
 
 export const adminCustomerRouter: Router = Router();
 
-adminCustomerRouter.use(requireAdmin);
+adminCustomerRouter.use(requireRole("ADMIN"));
 
 adminCustomerRouter.get("/", getCustomers);
 adminCustomerRouter.get("/:id", getCustomer);

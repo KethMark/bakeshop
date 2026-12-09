@@ -16,7 +16,9 @@ export async function postLogin(
       ? "/login"
       : session.user.role === "ADMIN"
         ? "/admin"
-        : "/";
+        : session.user.role === "RIDER"
+          ? "/rider"
+          : "/";
 
     const frontendOrigin =
       process.env["FRONTEND_ORIGIN"] ?? "http://localhost:3000";

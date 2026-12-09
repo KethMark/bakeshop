@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { IconMap, IconTable } from "@tabler/icons-react";
 
 import { DataTable } from "@/components/data-table/data-table";
@@ -24,10 +24,15 @@ const loadingColumns: SkeletonColumn[] = [
   { header: "Amount", width: "w-20" },
   // Shaped like the status dropdown
   { header: "Status", width: "h-7 w-36 rounded-full" },
+  { header: "Rider", width: "h-7 w-36 rounded-full" },
 ];
 
 export default function Page() {
-  const { data: orders, isPending, isError } = useAdminOrders();
+  const [view, setView] = useState("table");
+  // The map follows the riders, so it refreshes every 15 seconds
+  const { data: orders, isPending, isError } = useAdminOrders(
+    view === "map" && 15_000,
+  );
 
   const columns = useMemo(
     () => createOrderColumns(productFilterOptions(orders ?? [])),
@@ -35,7 +40,11 @@ export default function Page() {
   );
 
   return (
-    <Tabs defaultValue="table" className="gap-6 p-4 lg:p-6">
+    <Tabs
+      value={view}
+      onValueChange={setView}
+      className="gap-6 p-4 lg:p-6"
+    >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground">

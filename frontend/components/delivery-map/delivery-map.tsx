@@ -12,7 +12,7 @@ import Map, {
   type MapRef,
   type MarkerProps,
 } from "react-map-gl/mapbox";
-import { IconBuildingStore } from "@tabler/icons-react";
+import { IconBuildingStore, IconMotorbike } from "@tabler/icons-react";
 
 import {
   BOHOL_BOUNDS,
@@ -130,5 +130,46 @@ export function RouteLine({ route }: { route: Route }) {
         }}
       />
     </Source>
+  );
+}
+
+type RiderPinProps = {
+  point: MapPoint;
+  label: string;
+  // A short name under the dot, on maps with more than one rider
+  caption?: string;
+  // Grey when the position is old
+  stale: boolean;
+};
+
+// A rider's last known position: a blue dot with a glow while it's fresh
+export function RiderPin({ point, label, caption, stale }: RiderPinProps) {
+  return (
+    <Marker
+      latitude={point.latitude}
+      longitude={point.longitude}
+      anchor="center"
+    >
+      <span className="relative flex flex-col items-center">
+        <span
+          role="img"
+          aria-label={label}
+          title={label}
+          className={cn(
+            "flex size-8 items-center justify-center rounded-full border-2 border-white text-white shadow-md [&_svg]:size-4",
+            stale
+              ? "bg-muted-foreground"
+              : "bg-blue-600 ring-6 ring-blue-600/20",
+          )}
+        >
+          <IconMotorbike aria-hidden="true" />
+        </span>
+        {caption && (
+          <span className="absolute top-full mt-1 rounded-full bg-background/90 px-1.5 text-[11px] font-medium whitespace-nowrap shadow-sm">
+            {caption}
+          </span>
+        )}
+      </span>
+    </Marker>
   );
 }

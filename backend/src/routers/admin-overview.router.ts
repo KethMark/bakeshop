@@ -1,11 +1,11 @@
 import { Router, type ErrorRequestHandler } from "express";
 
 import { getAdminOverview } from "../controllers/admin-overview.controller.js";
-import { requireAdmin } from "../middlewares/require-admin.js";
+import { requireRole } from "../middlewares/require-role.js";
 
 export const adminOverviewRouter: Router = Router();
 
-adminOverviewRouter.use(requireAdmin);
+adminOverviewRouter.use(requireRole("ADMIN"));
 
 adminOverviewRouter.get("/", getAdminOverview);
 

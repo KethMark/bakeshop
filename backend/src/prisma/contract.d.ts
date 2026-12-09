@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'70c2b7c895c9d421a391e789b9949d6454a44edf968d8c1eb93ae8f57c38044d'>;
+  StorageHashBase<'989874e3a5b162d66cdbacbe6a51bb2a603f3cb0010f569d20801315b560fb3f'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -294,7 +294,10 @@ type FieldTypeOverrides = {
         };
       };
       readonly User: {
-        readonly role: { readonly output: 'USER' | 'ADMIN'; readonly input: 'USER' | 'ADMIN' };
+        readonly role: {
+          readonly output: 'USER' | 'ADMIN' | 'RIDER';
+          readonly input: 'USER' | 'ADMIN' | 'RIDER';
+        };
       };
     };
   };
@@ -334,7 +337,10 @@ type ColumnTypeOverrides = {
       };
     };
     readonly user: {
-      readonly role: { readonly output: 'USER' | 'ADMIN'; readonly input: 'USER' | 'ADMIN' };
+      readonly role: {
+        readonly output: 'USER' | 'ADMIN' | 'RIDER';
+        readonly input: 'USER' | 'ADMIN' | 'RIDER';
+      };
     };
   };
 };
@@ -423,15 +429,19 @@ export namespace Models {
   export type public_OrderDelivery = {
     barangay: FieldOutputTypes['public']['OrderDelivery']['barangay'];
     city: FieldOutputTypes['public']['OrderDelivery']['city'];
+    deliveredAt: FieldOutputTypes['public']['OrderDelivery']['deliveredAt'];
     latitude: FieldOutputTypes['public']['OrderDelivery']['latitude'];
     longitude: FieldOutputTypes['public']['OrderDelivery']['longitude'];
     orderId: FieldOutputTypes['public']['OrderDelivery']['orderId'];
+    outForDeliveryAt: FieldOutputTypes['public']['OrderDelivery']['outForDeliveryAt'];
     phone: FieldOutputTypes['public']['OrderDelivery']['phone'];
     province: FieldOutputTypes['public']['OrderDelivery']['province'];
     recipientName: FieldOutputTypes['public']['OrderDelivery']['recipientName'];
+    riderId: FieldOutputTypes['public']['OrderDelivery']['riderId'];
     street: FieldOutputTypes['public']['OrderDelivery']['street'];
     order: public_CustomerOrder;
-    readonly [RelationKeys]?: 'order';
+    rider: public_User | null;
+    readonly [RelationKeys]?: 'order' | 'rider';
   };
   export type public_OrderItem = {
     orderId: FieldOutputTypes['public']['OrderItem']['orderId'];
@@ -469,6 +479,14 @@ export namespace Models {
     product: public_Product;
     readonly [RelationKeys]?: 'customer' | 'product';
   };
+  export type public_RiderLocation = {
+    latitude: FieldOutputTypes['public']['RiderLocation']['latitude'];
+    longitude: FieldOutputTypes['public']['RiderLocation']['longitude'];
+    riderId: FieldOutputTypes['public']['RiderLocation']['riderId'];
+    updatedAt: FieldOutputTypes['public']['RiderLocation']['updatedAt'];
+    rider: public_User;
+    readonly [RelationKeys]?: 'rider';
+  };
   export type public_Session = {
     createdAt: FieldOutputTypes['public']['Session']['createdAt'];
     expiresAt: FieldOutputTypes['public']['Session']['expiresAt'];
@@ -492,8 +510,10 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     accounts: public_Account[];
     customer: public_Customer | null;
+    deliveries: public_OrderDelivery[];
+    riderLocation: public_RiderLocation | null;
     sessions: public_Session[];
-    readonly [RelationKeys]?: 'accounts' | 'customer' | 'sessions';
+    readonly [RelationKeys]?: 'accounts' | 'customer' | 'deliveries' | 'riderLocation' | 'sessions';
   };
   export type public_Verification = {
     createdAt: FieldOutputTypes['public']['Verification']['createdAt'];
@@ -517,6 +537,7 @@ export declare const models: {
     OrderItem: Models.public_OrderItem;
     Product: Models.public_Product;
     ProductReview: Models.public_ProductReview;
+    RiderLocation: Models.public_RiderLocation;
     Session: Models.public_Session;
     User: Models.public_User;
     Verification: Models.public_Verification;
@@ -967,6 +988,13 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly deliveredAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly latitude: {
                   readonly dataType: 'pg/float8';
                   readonly codecId: 'pg/float8@1';
@@ -983,6 +1011,13 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly outForDeliveryAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly phone: {
@@ -1003,6 +1038,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly riderId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly street: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1012,7 +1053,14 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['orderId'] };
               uniques: readonly [];
-              indexes: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'OrderDelivery_riderId_idx_966752c5';
+                  readonly prefix: 'OrderDelivery_riderId_idx';
+                  readonly columns: readonly ['riderId'];
+                  readonly unique: false;
+                },
+              ];
               foreignKeys: readonly [
                 {
                   readonly source: {
@@ -1023,6 +1071,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'CustomerOrder';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'OrderDelivery';
+                    readonly columns: readonly ['riderId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'user';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1272,6 +1332,53 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly RiderLocation: {
+              columns: {
+                readonly latitude: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly longitude: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly riderId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['riderId'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'RiderLocation';
+                    readonly columns: readonly ['riderId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly session: {
               columns: {
                 readonly createdAt: {
@@ -1474,7 +1581,7 @@ type ContractBase = Omit<
           readonly valueSet: {
             readonly AccountRole: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['USER', 'ADMIN'];
+              readonly values: readonly ['USER', 'ADMIN', 'RIDER'];
             };
             readonly Category: {
               readonly kind: 'valueSet';
@@ -1524,6 +1631,10 @@ type ContractBase = Omit<
     readonly ProductReview: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ProductReview';
+    };
+    readonly RiderLocation: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RiderLocation';
     };
     readonly account: { readonly namespace: 'public' & NamespaceId; readonly model: 'Account' };
     readonly session: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
@@ -1963,6 +2074,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly deliveredAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly latitude: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
@@ -1975,6 +2094,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly outForDeliveryAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly phone: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1984,6 +2111,10 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly recipientName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly riderId: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -2005,6 +2136,15 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly rider: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['riderId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'OrderDelivery';
@@ -2012,12 +2152,15 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly barangay: { readonly column: 'barangay' };
                 readonly city: { readonly column: 'city' };
+                readonly deliveredAt: { readonly column: 'deliveredAt' };
                 readonly latitude: { readonly column: 'latitude' };
                 readonly longitude: { readonly column: 'longitude' };
                 readonly orderId: { readonly column: 'orderId' };
+                readonly outForDeliveryAt: { readonly column: 'outForDeliveryAt' };
                 readonly phone: { readonly column: 'phone' };
                 readonly province: { readonly column: 'province' };
                 readonly recipientName: { readonly column: 'recipientName' };
+                readonly riderId: { readonly column: 'riderId' };
                 readonly street: { readonly column: 'street' };
               };
             };
@@ -2255,6 +2398,51 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly RiderLocation: {
+            readonly fields: {
+              readonly latitude: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly longitude: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly riderId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly rider: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['riderId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'RiderLocation';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly latitude: { readonly column: 'latitude' };
+                readonly longitude: { readonly column: 'longitude' };
+                readonly riderId: { readonly column: 'riderId' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly Session: {
             readonly fields: {
               readonly createdAt: {
@@ -2395,6 +2583,29 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly deliveries: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'OrderDelivery';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['riderId'];
+                };
+              };
+              readonly riderLocation: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RiderLocation';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['riderId'];
+                };
+              };
               readonly sessions: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2482,6 +2693,7 @@ type ContractBase = Omit<
             readonly members: readonly [
               { readonly name: 'USER'; readonly value: 'USER' },
               { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
+              { readonly name: 'RIDER'; readonly value: 'RIDER' },
             ];
           };
           readonly Category: {
@@ -2516,6 +2728,7 @@ type ContractBase = Omit<
           readonly AccountRole: readonly [
             { readonly name: 'USER'; readonly value: 'USER' },
             { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
+            { readonly name: 'RIDER'; readonly value: 'RIDER' },
           ];
           readonly Category: readonly [
             { readonly name: 'Cakes'; readonly value: 'Cakes' },

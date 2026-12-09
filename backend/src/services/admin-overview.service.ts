@@ -3,7 +3,7 @@ import { ORDER_CANCELLED, ORDER_DONE } from "./order-status.js";
 import { productSalesThisWeek } from "./sales.service.js";
 
 // Days, months, and "this month" follow the shop's clock, not the server's
-const SHOP_TIME_ZONE = "Asia/Manila";
+export const SHOP_TIME_ZONE = "Asia/Manila";
 
 // The chart's longest range ("Last 3 months")
 const CHART_DAYS = 90;

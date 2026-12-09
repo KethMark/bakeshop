@@ -7,10 +7,11 @@ import {
   boundsOf,
   DeliveryMap,
   MapPin,
+  RiderPin,
   ShopPin,
 } from "@/components/delivery-map/delivery-map";
 import { SHOP_LOCATION } from "@/lib/delivery-locations";
-import { savedPin } from "@/lib/delivery-map";
+import { isStale, savedPin, timeAgo, useNow } from "@/lib/delivery-map";
 import { orderStatusInfo } from "@/lib/order-status";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,13 @@ export function DeliveriesMap({
     const point = savedPin(order);
     return point ? [{ order, point, number: index + 1 }] : [];
   });
+  // One dot per rider, wherever their phone last was
+  const riders = new Map(
+    orders.flatMap(({ rider }) =>
+      rider?.location ? [[rider.id, { ...rider, location: rider.location }]] : [],
+    ),
+  );
+  const now = useNow();
   const selected = pinned.find(({ order }) => order.id === selectedId)?.point;
   // Numbers, so a refresh of the orders doesn't fly the map again
   const latitude = selected?.latitude;
@@ -67,6 +75,24 @@ export function DeliveriesMap({
           {number}
         </MapPin>
       ))}
+      {[...riders.values()].map(({ id, name, location }) => {
+        const firstName = name.split(" ")[0];
+        const stale = isStale(location, now);
+
+        return (
+          <RiderPin
+            key={id}
+            point={location}
+            label={`${name}, rider`}
+            caption={
+              stale
+                ? `${firstName} · ${timeAgo(location.updatedAt, now)}`
+                : firstName
+            }
+            stale={stale}
+          />
+        );
+      })}
     </DeliveryMap>
   );
 }

@@ -3,6 +3,7 @@ import axios, { isAxiosError } from "axios";
 
 import { productsQueryKey } from "@/hooks/use-products";
 import { API_ORIGIN } from "@/lib/api-urls";
+import type { RiderPosition } from "@/lib/delivery-map";
 import type { OrderStatus } from "@/lib/order-status";
 import type { MyReview } from "@/lib/reviews";
 
@@ -32,6 +33,11 @@ export type MyOrder = {
     // null when the address had no map pin
     latitude: number | null;
     longitude: number | null;
+    // When it left the shop
+    outForDeliveryAt: string | null;
+    // Who brings it, once the shop picks a rider. Their position is only
+    // sent while the order is on its way.
+    rider: { firstName: string; location: RiderPosition | null } | null;
   } | null;
   items: MyOrderItem[];
 };
@@ -73,7 +79,8 @@ export function productsToRate(orders: MyOrder[]) {
 
 // Newest first. Refreshes when the tab regains focus and every 60 seconds
 // while the page is open, so status changes from the shop show up on their own.
-export function useMyOrders(signedIn: boolean) {
+// Order tracking asks for every 15 seconds to follow the rider.
+export function useMyOrders(signedIn: boolean, refetchInterval = 60_000) {
   return useQuery({
     queryKey: myOrdersQueryKey,
     queryFn: async () => {
@@ -85,7 +92,7 @@ export function useMyOrders(signedIn: boolean) {
     },
     enabled: signedIn,
     refetchOnWindowFocus: true,
-    refetchInterval: 60_000,
+    refetchInterval,
   });
 }
 export function cancelOrderErrorMessage(error: unknown) {

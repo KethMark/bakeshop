@@ -1,0 +1,154 @@
+"use client";
+
+import { useState } from "react";
+import { createColumnHelper } from "@tanstack/react-table";
+import {
+  IconDotsVertical,
+  IconMotorbike,
+  IconUserMinus,
+} from "@tabler/icons-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { isStale, timeAgo, useNow } from "@/lib/delivery-map";
+import { cn } from "@/lib/utils";
+
+import { type DataTableFeatures } from "../data-table/data-table-features";
+import { RemoveRiderDialog } from "./remove-rider";
+import type { Rider } from "./schema";
+
+const columnHelper = createColumnHelper<DataTableFeatures, Rider>();
+
+// What the rider is doing: delivering (live or last seen), or free
+function RiderNow({ rider }: { rider: Rider }) {
+  const now = useNow();
+  const { deliveringTo, location } = rider;
+
+  if (deliveringTo.length === 0) {
+    return (
+      <Badge variant="outline" className="text-muted-foreground">
+        {rider.assigned ? "Has orders waiting" : "Free"}
+      </Badge>
+    );
+  }
+
+  const stale = !!location && isStale(location, now);
+
+  return (
+    <div className="grid justify-items-start gap-1">
+      <Badge className="bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+        <IconMotorbike aria-hidden="true" />
+        Delivering to {deliveringTo.join(", ")}
+      </Badge>
+      <p
+        className={cn(
+          "flex items-center gap-1.5 text-xs",
+          !location
+            ? "text-muted-foreground"
+            : stale
+              ? "text-amber-700 dark:text-amber-400"
+              : "text-green-700 dark:text-green-400",
+        )}
+      >
+        {location && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-2 rounded-full",
+              stale ? "bg-amber-500" : "bg-green-500",
+            )}
+          />
+        )}
+        {!location
+          ? "Location not shared yet"
+          : stale
+            ? `Last seen ${timeAgo(location.updatedAt, now)}`
+            : `Live, updated ${timeAgo(location.updatedAt, now)}`}
+      </p>
+    </div>
+  );
+}
+
+function RiderActions({ rider }: { rider: Rider }) {
+  const [removing, setRemoving] = useState(false);
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 text-muted-foreground data-popup-open:bg-muted"
+            />
+          }
+        >
+          <IconDotsVertical />
+          <span className="sr-only">Open menu for {rider.name}</span>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem
+            variant="destructive"
+            // Blocked on the server too, while an order is on its way
+            disabled={rider.deliveringTo.length > 0}
+            onClick={() => setRemoving(true)}
+          >
+            <IconUserMinus />
+            Remove rider
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <RemoveRiderDialog rider={rider} open={removing} setOpen={setRemoving} />
+    </>
+  );
+}
+
+export const riderColumns = columnHelper.columns([
+  columnHelper.accessor("name", {
+    header: "Rider",
+    cell: ({ row }) => (
+      <div className="min-w-0">
+        <p className="font-medium">{row.original.name}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {row.original.email}
+        </p>
+      </div>
+    ),
+    enableHiding: false,
+  }),
+
+  columnHelper.display({
+    id: "now",
+    header: "Now",
+    cell: ({ row }) => <RiderNow rider={row.original} />,
+  }),
+
+  columnHelper.accessor("assigned", {
+    header: "Assigned",
+    cell: ({ row }) => (
+      <div className="tabular-nums">{row.original.assigned}</div>
+    ),
+  }),
+
+  columnHelper.accessor("deliveredToday", {
+    header: "Delivered today",
+    cell: ({ row }) => (
+      <div className="tabular-nums">{row.original.deliveredToday}</div>
+    ),
+  }),
+
+  columnHelper.display({
+    id: "actions",
+    header: () => null,
+    cell: ({ row }) => <RiderActions rider={row.original} />,
+  }),
+]);
