@@ -27,7 +27,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DELIVERY_PROVINCE, type DeliveryLocation } from "@/lib/locations";
+import {
+  DELIVERY_PROVINCE,
+  isDeliveryLocation,
+  type DeliveryLocation,
+} from "@/lib/delivery-locations";
 import { addressFields, FieldErrors, labelChoices } from "./checkout-address";
 import { LocationPicker } from "./checkout-location-picker";
 
@@ -50,17 +54,21 @@ export function AddressForm({
 }: AddressFormProps) {
   const saveAddress = useSaveAddress();
   const deleteAddress = useDeleteAddress();
-  const [errors, setErrors] = useState<FieldErrors>(
-    needsName
-      ? { recipientName: ["Add the recipient's name to use this address"] }
-      : {},
-  );
+  const [errors, setErrors] = useState<FieldErrors>(() => ({
+    ...(needsName && {
+      recipientName: ["Add the recipient's name to use this address"],
+    }),
+    ...(editing &&
+      !isDeliveryLocation(editing) && {
+        barangay: ["We only deliver within Bohol for now. Choose a new place."],
+      }),
+  }));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [label, setLabel] = useState<string | null>(editing?.label ?? null);
   const labelItems = labelChoices(editing?.label ?? null);
   // Older addresses outside Bohol start empty so the customer picks again
   const [location, setLocation] = useState<DeliveryLocation>(
-    editing?.province === DELIVERY_PROVINCE
+    editing && isDeliveryLocation(editing)
       ? editing
       : { province: DELIVERY_PROVINCE, city: "", barangay: "" },
   );

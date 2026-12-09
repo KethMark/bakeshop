@@ -21,8 +21,8 @@ import {
   DELIVERY_PROVINCE,
   deliveryLocations,
   type DeliveryLocation,
-} from "@/lib/locations";
-import { cn } from "@/lib/utils";
+} from "@/lib/delivery-locations";
+import { cn, matchEveryWord } from "@/lib/utils";
 
 type Step = keyof DeliveryLocation;
 
@@ -144,7 +144,11 @@ export function LocationPicker({
           </p>
         )}
 
-        <Command key={step + value.city} className="rounded-xl p-0">
+        <Command
+          key={step + value.city}
+          filter={matchEveryWord}
+          className="rounded-xl p-0"
+        >
           <CommandInput
             autoFocus
             placeholder={steps.find(({ name }) => name === step)?.search}
@@ -157,6 +161,7 @@ export function LocationPicker({
                 <CommandItem
                   key={option}
                   value={option}
+                  keywords={[option]}
                   data-checked={step === "province" || value[step] === option}
                   onSelect={() => handleSelect(option)}
                   className="cursor-pointer"

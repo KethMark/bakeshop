@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isDeliveryLocation } from "../services/delivery-locations.js";
+
 const requiredText = z.string().trim().min(1).max(100);
 
 export const addressSchema = z.strictObject({
@@ -21,6 +23,11 @@ export const addressSchema = z.strictObject({
     .trim()
     .regex(/^(09\d{9}|\+639\d{9})$/),
   isDefault: z.boolean().default(false),
-});
+})
+  // Only Bohol for now: the barangay must be in that city or municipality
+  .refine(isDeliveryLocation, {
+    path: ["barangay"],
+    message: "Choose a city and barangay in Bohol",
+  });
 
 export const addressIdSchema = z.coerce.number().int().positive().max(2147483647);

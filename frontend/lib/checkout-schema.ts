@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { DELIVERY_PROVINCE, deliveryLocations } from "@/lib/locations";
+import { isDeliveryLocation } from "@/lib/delivery-locations";
 
 // Fields the address form sends. isDefault comes from the checkbox, not FormData.
 export const addressSchema = z
@@ -21,15 +21,10 @@ export const addressSchema = z
       .regex(/^(09\d{9}|\+639\d{9})$/, "Enter a valid mobile number"),
   })
   // The location picker only offers Bohol places, but older addresses were typed in
-  .refine(
-    ({ province, city, barangay }) =>
-      province === DELIVERY_PROVINCE &&
-      deliveryLocations[city]?.includes(barangay),
-    {
-      path: ["barangay"],
-      message: "Choose your city and barangay in Bohol",
-    },
-  );
+  .refine(isDeliveryLocation, {
+    path: ["barangay"],
+    message: "Choose your city and barangay in Bohol",
+  });
 
 export type AddressFormValues = z.infer<typeof addressSchema>;
 
