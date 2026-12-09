@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -27,7 +27,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DELIVERY_PROVINCE, type DeliveryLocation } from "@/lib/locations";
 import { addressFields, FieldErrors, labelChoices } from "./checkout-address";
+import { LocationPicker } from "./checkout-location-picker";
 
 type AddressFormProps = {
   editing: SavedAddress | null;
@@ -56,6 +58,14 @@ export function AddressForm({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [label, setLabel] = useState<string | null>(editing?.label ?? null);
   const labelItems = labelChoices(editing?.label ?? null);
+  // Older addresses outside Bohol start empty so the customer picks again
+  const [location, setLocation] = useState<DeliveryLocation>(
+    editing?.province === DELIVERY_PROVINCE
+      ? editing
+      : { province: DELIVERY_PROVINCE, city: "", barangay: "" },
+  );
+  const locationError =
+    errors.province?.[0] ?? errors.city?.[0] ?? errors.barangay?.[0];
 
   // The first address is always the default, and the current default can
   // only change by making another address the default
@@ -69,6 +79,9 @@ export function AddressForm({
 
     const result = addressSchema.safeParse({
       ...Object.fromEntries(new FormData(event.currentTarget)),
+      province: location.province,
+      city: location.city,
+      barangay: location.barangay,
       label: label ?? "",
     });
     if (!result.success) {
@@ -145,43 +158,73 @@ export function AddressForm({
           const error = errors[name]?.[0];
 
           return (
-            <div
-              key={name}
-              className={cn(
-                "grid content-start gap-1",
-                "wide" in field && "sm:col-span-2",
+            <Fragment key={name}>
+              {name === "street" && (
+                <div className="grid content-start gap-1 sm:col-span-2">
+                  <label
+                    htmlFor="delivery-location"
+                    className="text-sm font-medium"
+                  >
+                    Province, city or municipality, barangay
+                  </label>
+                  <LocationPicker
+                    id="delivery-location"
+                    value={location}
+                    invalid={!!locationError}
+                    describedBy={
+                      locationError ? "delivery-location-error" : undefined
+                    }
+                    onChange={setLocation}
+                  />
+                  {locationError && (
+                    <p
+                      id="delivery-location-error"
+                      className="text-xs text-destructive"
+                    >
+                      {locationError}
+                    </p>
+                  )}
+                </div>
               )}
-            >
-              <label
-                htmlFor={`delivery-${name}`}
-                className="text-sm font-medium"
+              <div
+                className={cn(
+                  "grid content-start gap-1",
+                  "wide" in field && "sm:col-span-2",
+                )}
               >
-                {label}
-              </label>
-
-              <Input
-                id={`delivery-${name}`}
-                name={name}
-                defaultValue={editing?.[name] ?? ""}
-                placeholder={
-                  "placeholder" in field ? field.placeholder : undefined
-                }
-                required
-                autoFocus={needsName && name === "recipientName"}
-                aria-invalid={!!error}
-                aria-describedby={error ? `delivery-${name}-error` : undefined}
-                className="rounded-md aria-invalid:border-destructive!"
-              />
-
-              {error && (
-                <p
-                  id={`delivery-${name}-error`}
-                  className="text-xs text-destructive"
+                <label
+                  htmlFor={`delivery-${name}`}
+                  className="text-sm font-medium"
                 >
-                  {error}
-                </p>
-              )}
-            </div>
+                  {label}
+                </label>
+
+                <Input
+                  id={`delivery-${name}`}
+                  name={name}
+                  defaultValue={editing?.[name] ?? ""}
+                  placeholder={
+                    "placeholder" in field ? field.placeholder : undefined
+                  }
+                  required
+                  autoFocus={needsName && name === "recipientName"}
+                  aria-invalid={!!error}
+                  aria-describedby={
+                    error ? `delivery-${name}-error` : undefined
+                  }
+                  className="rounded-md aria-invalid:border-destructive!"
+                />
+
+                {error && (
+                  <p
+                    id={`delivery-${name}-error`}
+                    className="text-xs text-destructive"
+                  >
+                    {error}
+                  </p>
+                )}
+              </div>
+            </Fragment>
           );
         })}
 

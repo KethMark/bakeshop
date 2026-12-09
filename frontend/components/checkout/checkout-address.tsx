@@ -40,12 +40,10 @@ export const addressFields = [
   { name: "phone", label: "Mobile number", placeholder: "09171234567" },
   {
     name: "street",
-    label: "House, building, street, or sitio",
+    label: "House no., building, street, or sitio",
+    placeholder: "e.g. 123 Rizal St., Purok 2",
     wide: true,
   },
-  { name: "barangay", label: "Barangay" },
-  { name: "city", label: "City or municipality" },
-  { name: "province", label: "Province" },
 ] as const;
 
 const addressLabels = ["Home", "Work", "Other"];
