@@ -1,4 +1,5 @@
 import { db } from "../prisma/db.js";
+import { riderStatus } from "./rider-status.js";
 import {
   orderTotalCents,
   returnStock,
@@ -167,9 +168,20 @@ export async function assignRider(id: number, riderId: string | null) {
 
     const rider =
       riderId &&
-      (await tx.orm.public.User.where({ id: riderId, role: "RIDER" }).first());
+      (await tx.orm.public.User.where({ id: riderId, role: "RIDER" })
+        .include("riderProfile")
+        .first());
     if (riderId && !rider) {
       throw new AdminOrderError(404, "That rider wasn't found.");
+    }
+    const status = rider && riderStatus(rider.riderProfile);
+    if (rider && status !== "Verified") {
+      throw new AdminOrderError(
+        409,
+        status === "License expired"
+          ? `${rider.name}'s driver's license has expired. Update it on the Riders page first.`
+          : `${rider.name} isn't verified yet. Finish their details on the Riders page first.`,
+      );
     }
 
     await delivery.update({ riderId });

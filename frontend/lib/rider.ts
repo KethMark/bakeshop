@@ -36,6 +36,51 @@ export type RiderOrder = {
 
 export const riderOrdersQueryKey = ["rider", "orders"] as const;
 
+// A rider's delivered orders on one day, from GET /api/v1/rider/orders/done
+// (their own) and GET /api/v1/admin/riders/:id/deliveries
+export type RiderDay = {
+  date: string;
+  delivered: number;
+  items: number;
+  // Cash on delivery, so what the rider should hand over
+  collected: number;
+  // Shop to door; null when no order had a start time
+  averageMinutes: number | null;
+  deliveries: {
+    id: number;
+    orderId: string;
+    recipientName: string | null;
+    street: string;
+    barangay: string;
+    city: string;
+    items: { productId: number; name: string; quantity: number }[];
+    itemCount: number;
+    outForDeliveryAt: string | null;
+    deliveredAt: string;
+    minutes: number | null;
+    total: number;
+  }[];
+};
+
+// Today in the shop's time zone, as the date inputs want it ("2026-12-11")
+export function shopToday() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+}
+
+// The Done tab: what the signed-in rider delivered that day
+export function useMyRiderDay(date: string) {
+  return useQuery({
+    queryKey: [...riderOrdersQueryKey, "done", date],
+    queryFn: async () => {
+      const { data } = await axios.get<RiderDay>(`${riderUrl}/orders/done`, {
+        params: { date },
+        withCredentials: true,
+      });
+      return data;
+    },
+  });
+}
+
 // Orders given to the signed-in rider that aren't delivered yet, the ones on
 // the way first. Refreshes so new orders from the shop show up on their own.
 export function useRiderOrders() {

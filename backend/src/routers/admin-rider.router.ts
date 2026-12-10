@@ -1,18 +1,48 @@
 import { Router, type ErrorRequestHandler } from "express";
+import multer from "multer";
 
 import {
   addRider,
+  getRider,
+  getRiderDay,
   getRiders,
+  readRiderId,
   removeRider,
+  updateRider,
 } from "../controllers/admin-rider.controller.js";
+import { multipartForm } from "../middlewares/multipart-form.js";
 import { requireRole } from "../middlewares/require-role.js";
 
 export const adminRiderRouter: Router = Router();
 
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { files: 3, fields: 25, fileSize: 5 * 1024 * 1024, fieldSize: 1024 },
+});
+
+// The Add rider and Edit details form: text fields plus up to three ID photos
+const riderForm = multipartForm(
+  upload.fields([
+    { name: "licenseFront", maxCount: 1 },
+    { name: "licenseBack", maxCount: 1 },
+    { name: "secondId", maxCount: 1 },
+  ]),
+  "Send the rider's details, with the ID photos as licenseFront, licenseBack and secondId.",
+);
+
 adminRiderRouter.use(requireRole("ADMIN"));
 
 adminRiderRouter.get("/", getRiders);
-adminRiderRouter.post("/", addRider);
+adminRiderRouter.post("/", riderForm, addRider);
+// Reads an ID photo to fill the form; the photo isn't kept
+adminRiderRouter.post(
+  "/read-id",
+  multipartForm(upload.single("image"), "Send one photo with the field name image."),
+  readRiderId,
+);
+adminRiderRouter.get("/:userId", getRider);
+adminRiderRouter.put("/:userId", riderForm, updateRider);
+adminRiderRouter.get("/:userId/deliveries", getRiderDay);
 adminRiderRouter.delete("/:userId", removeRider);
 
 const handleAdminRiderError: ErrorRequestHandler = (
@@ -27,7 +57,11 @@ const handleAdminRiderError: ErrorRequestHandler = (
   }
 
   const message =
-    req.method === "GET" ? "Could not load riders." : "Could not update riders.";
+    req.path === "/read-id"
+      ? "Could not read the ID. Type the details in instead."
+      : req.method === "GET"
+        ? "Could not load riders."
+        : "Could not update riders.";
 
   console.error(message, error);
   res.status(500).json({ message });

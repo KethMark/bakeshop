@@ -4,6 +4,8 @@ import { productSalesThisWeek } from "./sales.service.js";
 
 // Days, months, and "this month" follow the shop's clock, not the server's
 export const SHOP_TIME_ZONE = "Asia/Manila";
+// Manila has no daylight saving, so its offset never changes
+export const SHOP_UTC_OFFSET = "+08:00";
 
 // The chart's longest range ("Last 3 months")
 const CHART_DAYS = 90;

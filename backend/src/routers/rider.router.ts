@@ -1,6 +1,7 @@
 import { Router, type ErrorRequestHandler } from "express";
 
 import {
+  getMyDay,
   getMyDeliveries,
   saveLocation,
   updateDeliveryStatus,
@@ -12,6 +13,7 @@ export const riderRouter: Router = Router();
 riderRouter.use(requireRole("RIDER"));
 
 riderRouter.get("/orders", getMyDeliveries);
+riderRouter.get("/orders/done", getMyDay);
 riderRouter.patch("/orders/:id/status", updateDeliveryStatus);
 riderRouter.put("/location", saveLocation);
 

@@ -97,19 +97,24 @@ export function OrderRiderCell({ order }: { order: Order }) {
 
       <SelectContent align="end">
         <SelectGroup>
-          {riders.map(({ id, name, assigned }) => (
-            <SelectItem key={id} value={id}>
+          {riders.map(({ id, name, assigned, status }) => (
+            // Only verified riders with a valid license can take orders
+            <SelectItem key={id} value={id} disabled={status !== "Verified"}>
               <span className="flex w-full items-center justify-between gap-4">
                 {name}
                 <span
                   className={cn(
                     "text-xs",
-                    assigned ? "text-muted-foreground" : "text-green-700",
+                    status !== "Verified" || assigned
+                      ? "text-muted-foreground"
+                      : "text-green-700",
                   )}
                 >
-                  {assigned
-                    ? `${assigned} order${assigned === 1 ? "" : "s"}`
-                    : "Free"}
+                  {status !== "Verified"
+                    ? status
+                    : assigned
+                      ? `${assigned} order${assigned === 1 ? "" : "s"}`
+                      : "Free"}
                 </span>
               </span>
             </SelectItem>

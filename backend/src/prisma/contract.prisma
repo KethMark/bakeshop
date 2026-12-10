@@ -45,6 +45,7 @@ model User {
   // Orders this rider delivers, and their latest shared position
   deliveries    OrderDelivery[]
   riderLocation RiderLocation?
+  riderProfile  RiderProfile?
 
   @@map("user")
 }
@@ -220,6 +221,45 @@ model RiderLocation {
   updatedAt DateTime @default(now())
 
   rider     User     @relation(fields: [riderId], references: [id], onDelete: Cascade)
+}
+
+// A rider's verified details, filled in by an admin from their valid ID.
+// Dates without a time (birthday, license expiry) are kept at midnight UTC.
+// Photo keys point into the private image bucket.
+model RiderProfile {
+  userId                String    @id
+  fullName              String
+  birthday              DateTime
+  mobile                String
+  street                String
+  barangay              String
+  city                  String
+  province              String
+  plateNumber           String
+  // A driver's license is required, since riders use a motorbike
+  licenseNumber         String
+  licenseExpiresAt      DateTime
+  licenseFrontKey       String
+  licenseBackKey        String
+  // Optional second ID: "PhilSys", "UMID" or "Passport"
+  secondIdType          String?
+  secondIdNumber        String?
+  secondIdKey           String?
+  emergencyName         String
+  emergencyRelationship String
+  emergencyPhone        String
+  // When an admin called the emergency contact to confirm them
+  emergencyConfirmedAt  DateTime?
+  // When the rider agreed to the shop keeping these details
+  consentAt             DateTime
+  // Empty while Pending. New ID photos make the rider Pending again.
+  verifiedAt            DateTime?
+  verifiedById          String?
+  // Set when the rider is removed; the details are deleted a year later
+  removedAt             DateTime?
+  updatedAt             DateTime  @default(now())
+
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model OrderItem {

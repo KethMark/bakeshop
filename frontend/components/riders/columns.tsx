@@ -1,10 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { createColumnHelper } from "@tanstack/react-table";
 import {
+  IconAlertTriangle,
+  IconClock,
   IconDotsVertical,
+  IconEye,
+  IconId,
   IconMotorbike,
+  IconShieldCheck,
   IconUserMinus,
 } from "@tabler/icons-react";
 
@@ -16,12 +22,50 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { riderHref } from "@/lib/admin-riders";
 import { isStale, timeAgo, useNow } from "@/lib/delivery-map";
 import { cn } from "@/lib/utils";
 
 import { type DataTableFeatures } from "../data-table/data-table-features";
 import { RemoveRiderDialog } from "./remove-rider";
-import type { Rider } from "./schema";
+import { RiderFormDialog } from "./rider-form-dialog";
+import type { Rider, RiderStatus } from "./schema";
+
+const statusBadges: Record<
+  RiderStatus,
+  { icon: typeof IconClock; className: string }
+> = {
+  Verified: {
+    icon: IconShieldCheck,
+    className:
+      "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300",
+  },
+  Pending: {
+    icon: IconClock,
+    className:
+      "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  },
+  "Needs details": {
+    icon: IconId,
+    className: "bg-muted text-muted-foreground",
+  },
+  "License expired": {
+    icon: IconAlertTriangle,
+    className: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+  },
+};
+
+// Only Verified riders can be given orders
+export function RiderStatusBadge({ status }: { status: RiderStatus }) {
+  const { icon: Icon, className } = statusBadges[status];
+
+  return (
+    <Badge className={className}>
+      <Icon aria-hidden="true" />
+      {status}
+    </Badge>
+  );
+}
 
 const columnHelper = createColumnHelper<DataTableFeatures, Rider>();
 
@@ -77,6 +121,7 @@ function RiderNow({ rider }: { rider: Rider }) {
 
 function RiderActions({ rider }: { rider: Rider }) {
   const [removing, setRemoving] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   return (
     <>
@@ -95,6 +140,16 @@ function RiderActions({ rider }: { rider: Rider }) {
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem render={<Link href={riderHref(rider.id)} />}>
+            <IconEye />
+            View rider
+          </DropdownMenuItem>
+          {rider.status === "Needs details" && (
+            <DropdownMenuItem onClick={() => setAdding(true)}>
+              <IconId />
+              Add details
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             variant="destructive"
             // Blocked on the server too, while an order is on its way
@@ -108,6 +163,14 @@ function RiderActions({ rider }: { rider: Rider }) {
       </DropdownMenu>
 
       <RemoveRiderDialog rider={rider} open={removing} setOpen={setRemoving} />
+      {adding && (
+        <RiderFormDialog
+          editing={null}
+          email={rider.email}
+          open={adding}
+          setOpen={setAdding}
+        />
+      )}
     </>
   );
 }
@@ -117,13 +180,23 @@ export const riderColumns = columnHelper.columns([
     header: "Rider",
     cell: ({ row }) => (
       <div className="min-w-0">
-        <p className="font-medium">{row.original.name}</p>
+        <Link
+          href={riderHref(row.original.id)}
+          className="font-medium hover:underline"
+        >
+          {row.original.name}
+        </Link>
         <p className="truncate text-xs text-muted-foreground">
           {row.original.email}
         </p>
       </div>
     ),
     enableHiding: false,
+  }),
+
+  columnHelper.accessor("status", {
+    header: "Status",
+    cell: ({ row }) => <RiderStatusBadge status={row.original.status} />,
   }),
 
   columnHelper.display({

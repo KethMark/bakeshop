@@ -4,12 +4,25 @@ import { AdminOrderError } from "../services/admin-order.service.js";
 import * as riderService from "../services/rider.service.js";
 import { orderIdParamSchema } from "../validators/admin-order.validator.js";
 import {
+  riderDayQuerySchema,
   riderLocationSchema,
   riderStatusSchema,
 } from "../validators/rider.validator.js";
 
 export async function getMyDeliveries(_req: Request, res: Response) {
   res.json(await riderService.listMyDeliveries(res.locals["userId"]));
+}
+
+// The Done tab: what the rider delivered on one day
+export async function getMyDay(req: Request, res: Response) {
+  const query = riderDayQuerySchema.safeParse(req.query);
+
+  if (!query.success) {
+    res.status(422).json({ message: "Use ?date=YYYY-MM-DD." });
+    return;
+  }
+
+  res.json(await riderService.listRiderDay(res.locals["userId"], query.data.date));
 }
 
 export async function updateDeliveryStatus(req: Request, res: Response) {
