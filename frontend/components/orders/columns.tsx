@@ -8,6 +8,7 @@ import { peso } from "@/lib/products";
 import { DataTableColumnHeader } from "../data-table/data-table-header";
 import { type DataTableFeatures } from "../data-table/data-table-features";
 import { multiSelectFilter } from "../data-table/data-table-filters";
+import { OrderRiderCell } from "./order-rider-cell";
 import { OrderStatusCell } from "./order-status-cell";
 import type { Order } from "./schema";
 
@@ -120,6 +121,12 @@ export function createOrderColumns(
       ),
       cell: ({ row }) => <OrderStatusCell order={row.original} />,
       filterFn: multiSelectFilter,
+    }),
+
+    columnHelper.accessor((order) => order.rider?.name ?? "", {
+      id: "rider",
+      header: "Rider",
+      cell: ({ row }) => <OrderRiderCell order={row.original} />,
     }),
   ]);
 }

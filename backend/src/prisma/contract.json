@@ -36,6 +36,10 @@
       "model": "ProductReview",
       "namespace": "public"
     },
+    "RiderLocation": {
+      "model": "RiderLocation",
+      "namespace": "public"
+    },
     "account": {
       "model": "Account",
       "namespace": "public"
@@ -67,6 +71,10 @@
               {
                 "name": "ADMIN",
                 "value": "ADMIN"
+              },
+              {
+                "name": "RIDER",
+                "value": "RIDER"
               }
             ]
           },
@@ -822,6 +830,16 @@
                   "kind": "scalar"
                 }
               },
+              "deliveredAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "latitude": {
                 "nullable": true,
                 "type": {
@@ -843,6 +861,16 @@
                   "kind": "scalar"
                 }
               },
+              "outForDeliveryAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "phone": {
                 "nullable": false,
                 "type": {
@@ -858,6 +886,13 @@
                 }
               },
               "recipientName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "riderId": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -888,6 +923,22 @@
                   "model": "CustomerOrder",
                   "namespace": "public"
                 }
+              },
+              "rider": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "riderId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -898,6 +949,9 @@
                 "city": {
                   "column": "city"
                 },
+                "deliveredAt": {
+                  "column": "deliveredAt"
+                },
                 "latitude": {
                   "column": "latitude"
                 },
@@ -907,6 +961,9 @@
                 "orderId": {
                   "column": "orderId"
                 },
+                "outForDeliveryAt": {
+                  "column": "outForDeliveryAt"
+                },
                 "phone": {
                   "column": "phone"
                 },
@@ -915,6 +972,9 @@
                 },
                 "recipientName": {
                   "column": "recipientName"
+                },
+                "riderId": {
+                  "column": "riderId"
                 },
                 "street": {
                   "column": "street"
@@ -1289,6 +1349,77 @@
               "table": "ProductReview"
             }
           },
+          "RiderLocation": {
+            "fields": {
+              "latitude": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "longitude": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "riderId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "rider": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "riderId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "latitude": {
+                  "column": "latitude"
+                },
+                "longitude": {
+                  "column": "longitude"
+                },
+                "riderId": {
+                  "column": "riderId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "RiderLocation"
+            }
+          },
           "Session": {
             "fields": {
               "createdAt": {
@@ -1506,6 +1637,37 @@
                 },
                 "to": {
                   "model": "Customer",
+                  "namespace": "public"
+                }
+              },
+              "deliveries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "riderId"
+                  ]
+                },
+                "to": {
+                  "model": "OrderDelivery",
+                  "namespace": "public"
+                }
+              },
+              "riderLocation": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "riderId"
+                  ]
+                },
+                "to": {
+                  "model": "RiderLocation",
                   "namespace": "public"
                 }
               },
@@ -2051,6 +2213,14 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "deliveredAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "latitude": {
                   "codecId": "pg/float8@1",
                   "dataType": "pg/float8",
@@ -2066,6 +2236,14 @@
                   "dataType": "pg/int4",
                   "nullable": false
                 },
+                "outForDeliveryAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "phone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2077,6 +2255,11 @@
                   "nullable": false
                 },
                 "recipientName": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "riderId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -2106,9 +2289,38 @@
                     "namespaceId": "public",
                     "tableName": "CustomerOrder"
                   }
+                },
+                {
+                  "index": {
+                    "name": "OrderDelivery_riderId_idx_966752c5"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "riderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "OrderDelivery"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "user"
+                  }
                 }
               ],
-              "indexes": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "riderId"
+                  ],
+                  "name": "OrderDelivery_riderId_idx_966752c5",
+                  "prefix": "OrderDelivery_riderId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "orderId"
@@ -2428,6 +2640,66 @@
                 }
               ]
             },
+            "RiderLocation": {
+              "columns": {
+                "latitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": false
+                },
+                "longitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": false
+                },
+                "riderId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "primaryKey": true
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "riderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "RiderLocation"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "riderId"
+                ]
+              },
+              "uniques": []
+            },
             "account": {
               "columns": {
                 "accessToken": {
@@ -2638,8 +2910,8 @@
             "user": {
               "checks": [
                 {
-                  "expression": "\"role\" IN ('USER', 'ADMIN')",
-                  "name": "user_role_check_1954e8c0",
+                  "expression": "\"role\" IN ('USER', 'ADMIN', 'RIDER')",
+                  "name": "user_role_check_3a8596c0",
                   "prefix": "user_role_check"
                 }
               ],
@@ -2800,7 +3072,8 @@
               "kind": "valueSet",
               "values": [
                 "USER",
-                "ADMIN"
+                "ADMIN",
+                "RIDER"
               ]
             },
             "Category": {
@@ -2836,7 +3109,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "70c2b7c895c9d421a391e789b9949d6454a44edf968d8c1eb93ae8f57c38044d"
+    "storageHash": "989874e3a5b162d66cdbacbe6a51bb2a603f3cb0010f569d20801315b560fb3f"
   },
   "capabilities": {
     "postgres": {

@@ -13,7 +13,7 @@ import {
   updateParStock,
   updateProduct,
 } from "../controllers/product.controller.js";
-import { requireAdmin } from "../middlewares/require-admin.js";
+import { requireRole } from "../middlewares/require-role.js";
 
 export const productRouter: Router = Router();
 
@@ -61,25 +61,25 @@ function productForm(fieldsMessage: string): RequestHandler {
 
 productRouter.post(
   "/",
-  requireAdmin,
+  requireRole("ADMIN"),
   productForm("Send seven text fields and one file with the field name image."),
   createProduct,
 );
 
 productRouter.patch(
   "/:id",
-  requireAdmin,
+  requireRole("ADMIN"),
   productForm(
     "Send name, category, price and description, and optionally one file with the field name image.",
   ),
   updateProduct,
 );
 
-productRouter.delete("/:id", requireAdmin, deleteProduct);
+productRouter.delete("/:id", requireRole("ADMIN"), deleteProduct);
 
-productRouter.post("/:id/restock", requireAdmin, restockProduct);
+productRouter.post("/:id/restock", requireRole("ADMIN"), restockProduct);
 
-productRouter.patch("/:id/par-stock", requireAdmin, updateParStock);
+productRouter.patch("/:id/par-stock", requireRole("ADMIN"), updateParStock);
 
 const handleProductError: ErrorRequestHandler = (error, req, res, next) => {
   if (res.headersSent) {

@@ -12,3 +12,8 @@ export const orderIdParamSchema = z.coerce
 export const orderStatusSchema = z.strictObject({
   status: z.enum(ORDER_STATUSES),
 });
+
+// Who delivers the order. null takes the rider off it.
+export const orderRiderSchema = z.strictObject({
+  riderId: z.string().trim().min(1).max(100).nullable(),
+});

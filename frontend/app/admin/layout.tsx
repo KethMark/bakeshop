@@ -3,7 +3,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { SiteHeader } from "@/components/sidebar/site-header";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { AdminQueryProvider } from "./query-provider";
-import { requireAdminPage } from "@/lib/require-admin-page";
+import { requireRolePage } from "@/lib/require-role-page";
 
 export const instant = false; 
 
@@ -12,7 +12,7 @@ export default async function Admin({
 }: {
   children: React.ReactNode;
 }) {
-  await requireAdminPage();
+  await requireRolePage("ADMIN");
 
   return (
     <div>

@@ -1,5 +1,6 @@
 import { db } from "../prisma/db.js";
 import { ORDER_DONE } from "./order-status.js";
+import { orderTotalCents, type PricedOrder } from "./order.service.js";
 
 export class AdminCustomerError extends Error {
   readonly status: 404;
@@ -10,26 +11,8 @@ export class AdminCustomerError extends Error {
   }
 }
 
-type PricedOrder = {
-  status: string;
-  shippingFee: unknown;
-  items: { quantity: number; unitPrice: unknown }[];
-};
-
-function toCents(amount: unknown) {
-  return Math.round(Number(amount) * 100);
-}
-
-// Items plus shipping, in cents so sums don't pick up rounding errors
-function orderTotalCents(order: PricedOrder) {
-  return order.items.reduce(
-    (sum, item) => sum + toCents(item.unitPrice) * item.quantity,
-    toCents(order.shippingFee),
-  );
-}
-
 // Cash on delivery: only delivered ("Done") orders have been paid
-function spentCents(orders: PricedOrder[]) {
+function spentCents(orders: (PricedOrder & { status: string })[]) {
   return orders
     .filter((order) => order.status === ORDER_DONE)
     .reduce((sum, order) => sum + orderTotalCents(order), 0);

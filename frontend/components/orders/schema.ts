@@ -1,3 +1,4 @@
+import type { RiderPosition } from "@/lib/delivery-map";
 import type { OrderStatus } from "@/lib/order-status";
 
 export type { OrderStatus };
@@ -24,6 +25,8 @@ export type Order = {
   // null when the address had no map pin
   latitude: number | null;
   longitude: number | null;
+  // Who delivers it. Their position is only sent while it's on the way.
+  rider: { id: string; name: string; location: RiderPosition | null } | null;
   items: OrderItem[];
   total: number;
 };

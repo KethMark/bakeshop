@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 
@@ -15,6 +16,42 @@ export const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
 
 // Shown as "Call the shop" on the order tracking dialog when set
 export const SHOP_PHONE = process.env.NEXT_PUBLIC_SHOP_PHONE;
+
+// Where a rider was when their phone last sent its position
+export type RiderPosition = MapPoint & { updatedAt: string };
+
+// A position older than this is shown grey, as "last seen"
+const STALE_AFTER_MS = 2 * 60_000;
+
+export function isStale(position: RiderPosition, now: number) {
+  return now - new Date(position.updatedAt).getTime() > STALE_AFTER_MS;
+}
+
+// "12 s ago", "3 min ago"
+export function timeAgo(date: string, now: number) {
+  const seconds = Math.max(0, Math.round((now - new Date(date).getTime()) / 1000));
+  return seconds < 60 ? `${seconds} s ago` : `${Math.floor(seconds / 60)} min ago`;
+}
+
+// The time now, updated every few seconds, for "updated 12 s ago" labels
+export function useNow(everyMs = 5_000) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(timer);
+  }, [everyMs]);
+
+  return now;
+}
+
+// "8 min", "1 h 5 min"
+export function formatDuration(seconds: number) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return minutes >= 60
+    ? `${Math.floor(minutes / 60)} h ${minutes % 60} min`
+    : `${minutes} min`;
+}
 
 export type Route = {
   geometry: { type: "LineString"; coordinates: [number, number][] };
@@ -71,12 +108,19 @@ export function useBarangayCenter(location: DeliveryLocation | null) {
   });
 }
 
-// The driving route from the bakeshop to a delivery address
-export function useRouteFromShop(to: MapPoint | null) {
+// The driving route between two points, such as the shop or a rider and a
+// delivery address. Pass null to skip it.
+export function useRoute(from: MapPoint | null, to: MapPoint | null) {
   return useQuery({
-    queryKey: ["route-from-shop", to?.latitude, to?.longitude],
+    queryKey: [
+      "route",
+      from?.latitude,
+      from?.longitude,
+      to?.latitude,
+      to?.longitude,
+    ],
     queryFn: async () => {
-      const points = [SHOP_LOCATION, to!]
+      const points = [from!, to!]
         .map(({ latitude, longitude }) => `${longitude},${latitude}`)
         .join(";");
       const { data } = await axios.get<{ routes: Route[] }>(
@@ -91,8 +135,10 @@ export function useRouteFromShop(to: MapPoint | null) {
       );
       return data.routes[0] ?? null;
     },
-    enabled: !!to,
+    enabled: !!from && !!to,
     staleTime: Infinity,
+    // Keeps the last line on the map while a rider's new route loads
+    placeholderData: (previous) => previous,
   });
 }
 

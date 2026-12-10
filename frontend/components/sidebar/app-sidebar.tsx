@@ -16,6 +16,7 @@ import {
   IconPackage,
   IconUsers,
   IconBox,
+  IconMotorbike,
 } from "@tabler/icons-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { useSession } from "@/lib/auth";
@@ -44,6 +45,11 @@ const data = {
       title: "Customers",
       url: "/admin/customers",
       icon: IconUsers,
+    },
+    {
+      title: "Riders",
+      url: "/admin/riders",
+      icon: IconMotorbike,
     },
     {
       title: "Inventory",

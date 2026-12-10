@@ -2,7 +2,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { API_ORIGIN } from "./api-urls";
 
-export async function requireAdminPage() {
+// Sends anyone without this role back to the shop
+export async function requireRolePage(role: "ADMIN" | "RIDER") {
   const cookie = (await headers()).get("cookie") ?? "";
 
   const response = await fetch(`${API_ORIGIN}/api/auth/get-session`, {
@@ -17,5 +18,5 @@ export async function requireAdminPage() {
   const session: { user: { role?: string } } | null = await response.json();
 
   if (!session) redirect("/");
-  if (session.user.role !== "ADMIN") redirect("/");
+  if (session.user.role !== role) redirect("/");
 }

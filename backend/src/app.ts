@@ -12,6 +12,8 @@ import { reviewRouter } from "./routers/review.router.js";
 import { adminOrderRouter } from "./routers/admin-order.router.js"; 
 import { adminCustomerRouter } from "./routers/admin-customer.router.js"; 
 import { adminOverviewRouter } from "./routers/admin-overview.router.js";
+import { adminRiderRouter } from "./routers/admin-rider.router.js";
+import { riderRouter } from "./routers/rider.router.js";
 import { sugarRouter } from "./routers/sugar.router.js";
 
 const app: Express = express();
@@ -37,6 +39,8 @@ app.use("/api/v1/orders", orderRouter);
 app.use("/api/v1/admin/orders", adminOrderRouter); 
 app.use("/api/v1/admin/customers", adminCustomerRouter); 
 app.use("/api/v1/admin/overview", adminOverviewRouter);
+app.use("/api/v1/admin/riders", adminRiderRouter);
+app.use("/api/v1/rider", riderRouter);
 app.use("/post-login", postLoginRouter);
 
 app.listen(port, "127.0.0.1", () => {

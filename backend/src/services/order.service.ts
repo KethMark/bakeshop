@@ -8,6 +8,7 @@ import {
   canCustomerCancel,
   ORDER_CANCELLED,
   ORDER_IN_PROCESS,
+  ORDER_OUT_FOR_DELIVERY,
 } from "./order-status.js";
 import { productImageUrl } from "./product-image.service.js";
 
@@ -156,7 +157,7 @@ export async function placeOrder(
   });
 }
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // Puts a cancelled order's items back on the shelf: the stock goes back up
 // and they no longer count as sold. Call it in the same transaction that
@@ -227,6 +228,32 @@ function toCents(amount: unknown) {
   return Math.round(Number(amount) * 100);
 }
 
+// A rider's saved position as the apps read it
+export function riderPosition(
+  location: { latitude: number; longitude: number; updatedAt: Date } | null,
+) {
+  return (
+    location && {
+      latitude: location.latitude,
+      longitude: location.longitude,
+      updatedAt: location.updatedAt,
+    }
+  );
+}
+
+export type PricedOrder = {
+  shippingFee: unknown;
+  items: { quantity: number; unitPrice: unknown }[];
+};
+
+// Items plus shipping, in cents so sums don't pick up rounding errors
+export function orderTotalCents(order: PricedOrder) {
+  return order.items.reduce(
+    (sum, item) => sum + toCents(item.unitPrice) * item.quantity,
+    toCents(order.shippingFee),
+  );
+}
+
 // The signed-in customer's orders, newest first, for the "My Orders" page.
 // Each item carries the customer's review of that product, if any, so the
 // page knows whether to show "Rate" or "Edit review".
@@ -236,7 +263,9 @@ export async function listMyOrders(userId: string) {
 
   const [orders, reviews] = await Promise.all([
     db.orm.public.CustomerOrder.where({ customerId: customer.id })
-      .include("delivery")
+      .include("delivery", (delivery) =>
+        delivery.include("rider", (rider) => rider.include("riderLocation")),
+      )
       .include("items", (items) => items.include("product"))
       .orderBy((order) => order.id.desc())
       .all(),
@@ -264,19 +293,13 @@ export async function listMyOrders(userId: string) {
         })),
       );
 
-      // Added in cents so the total doesn't pick up rounding errors
-      const subtotalCents = order.items.reduce(
-        (sum, item) => sum + toCents(item.unitPrice) * item.quantity,
-        0,
-      );
-
       return {
         id: order.id,
         orderId: order.orderId,
         status: order.status,
         paymentMethod: order.paymentMethod,
         createdAt: order.createdAt,
-        total: (subtotalCents + toCents(order.shippingFee)) / 100,
+        total: orderTotalCents(order) / 100,
         delivery: order.delivery && {
           recipientName: order.delivery.recipientName,
           street: order.delivery.street,
@@ -285,6 +308,16 @@ export async function listMyOrders(userId: string) {
           province: order.delivery.province,
           latitude: order.delivery.latitude,
           longitude: order.delivery.longitude,
+          outForDeliveryAt: order.delivery.outForDeliveryAt,
+          rider: order.delivery.rider && {
+            // Customers only see the rider's first name
+            firstName: order.delivery.rider.name.split(" ")[0],
+            // and where they are only while this order is on its way
+            location:
+              order.status === ORDER_OUT_FOR_DELIVERY
+                ? riderPosition(order.delivery.rider.riderLocation)
+                : null,
+          },
         },
         items,
       };

@@ -1,9 +1,16 @@
 import { db } from "../prisma/db.js";
-import { returnStock } from "./order.service.js";
+import {
+  orderTotalCents,
+  returnStock,
+  riderPosition,
+  type Transaction,
+} from "./order.service.js";
 import {
   canAdminMove,
   isFinal,
   ORDER_CANCELLED,
+  ORDER_DONE,
+  ORDER_OUT_FOR_DELIVERY,
   type OrderStatus,
 } from "./order-status.js";
 
@@ -16,17 +23,15 @@ export class AdminOrderError extends Error {
   }
 }
 
-function toCents(amount: unknown) {
-  return Math.round(Number(amount) * 100);
-}
-
 // Newest first. The admin table filters, sorts, and pages in the browser.
 export async function listOrders() {
   const orders = await db.orm.public.CustomerOrder.include(
     "customer",
     (customer) => customer.include("user"),
   )
-    .include("delivery")
+    .include("delivery", (delivery) =>
+      delivery.include("rider", (rider) => rider.include("riderLocation")),
+    )
     .include("items", (items) => items.include("product"))
     .orderBy((order) => order.id.desc())
     .all();
@@ -38,12 +43,6 @@ export async function listOrders() {
       quantity: item.quantity,
       unitPrice: Number(item.unitPrice),
     }));
-
-    // Totals are added in cents so they don't pick up rounding errors
-    const subtotalCents = order.items.reduce(
-      (sum, item) => sum + toCents(item.unitPrice) * item.quantity,
-      0,
-    );
 
     return {
       id: order.id,
@@ -60,8 +59,19 @@ export async function listOrders() {
       // Empty for orders whose address had no map pin
       latitude: order.delivery?.latitude ?? null,
       longitude: order.delivery?.longitude ?? null,
+      rider: order.delivery?.rider
+        ? {
+            id: order.delivery.rider.id,
+            name: order.delivery.rider.name,
+            // Where they are, only while this order is on its way
+            location:
+              order.status === ORDER_OUT_FOR_DELIVERY
+                ? riderPosition(order.delivery.rider.riderLocation)
+                : null,
+          }
+        : null,
       items,
-      total: (subtotalCents + toCents(order.shippingFee)) / 100,
+      total: orderTotalCents(order) / 100,
     };
   });
 }
@@ -107,6 +117,67 @@ export async function updateOrderStatus(id: number, to: OrderStatus) {
 
     if (to === ORDER_CANCELLED) await returnStock(tx, id);
 
+    // When it left the shop and when it arrived. A cancelled order no longer
+    // needs its rider.
+    const delivery = tx.orm.public.OrderDelivery.where({ orderId: id });
+    const { riderId } = (await delivery.first()) ?? {};
+    if (to === ORDER_OUT_FOR_DELIVERY) {
+      await delivery.update({ outForDeliveryAt: new Date() });
+    }
+    if (to === ORDER_DONE) await delivery.update({ deliveredAt: new Date() });
+    if (to === ORDER_CANCELLED) await delivery.update({ riderId: null });
+    if (riderId && isFinal(to)) await releaseRider(tx, riderId);
+
     return { id: updated.id, orderId: updated.orderId, status: updated.status };
+  });
+}
+
+// Whether the rider has an order out for delivery right now
+export async function isDelivering(tx: Transaction, riderId: string) {
+  const open = await tx.orm.public.OrderDelivery.where({ riderId })
+    .where((delivery) => delivery.deliveredAt.isNull())
+    .include("order")
+    .all();
+
+  return open.some(({ order }) => order?.status === ORDER_OUT_FOR_DELIVERY);
+}
+
+// Forgets a rider's position once they have nothing out for delivery, so
+// nobody can see where they are after their last drop-off
+export async function releaseRider(tx: Transaction, riderId: string) {
+  if (await isDelivering(tx, riderId)) return;
+  await tx.orm.public.RiderLocation.where({ riderId }).deleteAll();
+}
+
+// Picks who delivers an order, or takes the rider off it (riderId null).
+// Done and Cancelled orders keep the rider they had.
+export async function assignRider(id: number, riderId: string | null) {
+  return db.transaction(async (tx) => {
+    const order = await tx.orm.public.CustomerOrder.where({ id }).first();
+    const delivery = tx.orm.public.OrderDelivery.where({ orderId: id });
+    const current = await delivery.first();
+
+    if (!order || !current) throw new AdminOrderError(404, "Order not found.");
+    if (isFinal(order.status)) {
+      throw new AdminOrderError(
+        409,
+        `This order is ${order.status}, so its rider can't change.`,
+      );
+    }
+
+    const rider =
+      riderId &&
+      (await tx.orm.public.User.where({ id: riderId, role: "RIDER" }).first());
+    if (riderId && !rider) {
+      throw new AdminOrderError(404, "That rider wasn't found.");
+    }
+
+    await delivery.update({ riderId });
+    // The old rider may have been on the way with it
+    if (current.riderId && current.riderId !== riderId) {
+      await releaseRider(tx, current.riderId);
+    }
+
+    return { id, riderId, riderName: rider ? rider.name : null };
   });
 }

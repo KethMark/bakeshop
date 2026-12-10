@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { IconChevronRight, IconMapPin, IconPhone } from "@tabler/icons-react";
 
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,16 +17,21 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SHOP_LOCATION } from "@/lib/delivery-locations";
 import {
   deliveryPreviewUrl,
+  formatDuration,
+  isStale,
   savedPin,
   SHOP_PHONE,
+  timeAgo,
   useBarangayCenter,
-  useRouteFromShop,
+  useNow,
+  useRoute,
 } from "@/lib/delivery-map";
-import type { MyOrder } from "@/lib/my-orders";
+import { useMyOrders, type MyOrder } from "@/lib/my-orders";
 import { orderStatusInfo, orderSteps } from "@/lib/order-status";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 
 // Mapbox only loads when the customer opens the tracking dialog
 const OrderRouteMap = dynamic(
@@ -39,6 +45,11 @@ const OrderRouteMap = dynamic(
 const placedAt = new Intl.DateTimeFormat("en-PH", {
   month: "short",
   day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const leftAt = new Intl.DateTimeFormat("en-PH", {
   hour: "numeric",
   minute: "2-digit",
 });
@@ -57,14 +68,18 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
     pin ? null : delivery,
   );
   const home = pin ?? barangayCenter;
-  const { data: route = null } = useRouteFromShop(open ? home : null);
+  // Follows the rider every 15 seconds while the dialog is open
+  useMyOrders(open, 15_000);
+  const now = useNow();
+  const { rider } = delivery;
+  const riderAt = rider?.location ?? null;
+  const stale = !!riderAt && isStale(riderAt, now);
+  // From the rider once their phone sends where they are, else from the shop
+  const { data: route = null } = useRoute(
+    open ? (riderAt ?? SHOP_LOCATION) : null,
+    home,
+  );
   const currentStep = orderSteps.indexOf(order.status);
-
-  const minutes = Math.round((route?.duration ?? 0) / 60);
-  const driveTime =
-    minutes >= 60
-      ? `${Math.floor(minutes / 60)} h ${minutes % 60} min`
-      : `${minutes} min`;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -84,9 +99,17 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
           )}
         </span>
         <span className="flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium group-hover:bg-muted/50">
-          <span className="flex items-center gap-1.5">
-            <IconMapPin className="size-3.5" aria-hidden="true" />
-            Track order
+          <span className="flex min-w-0 items-center gap-1.5">
+            <IconMapPin className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              Track order
+              {rider && (
+                <span className="font-normal text-muted-foreground">
+                  {" "}
+                  · {rider.firstName} is bringing it
+                </span>
+              )}
+            </span>
           </span>
           <IconChevronRight
             className="size-4 text-muted-foreground"
@@ -105,9 +128,19 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
         </DialogHeader>
 
         <div className="min-h-0 overflow-y-auto overscroll-contain lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:overflow-hidden">
-          <div className="h-64 bg-muted sm:h-72 lg:h-[30rem]">
+          <div className="h-64 bg-muted sm:h-72 lg:h-auto lg:min-h-[30rem]">
             {home ? (
-              <OrderRouteMap home={home} route={route} />
+              <OrderRouteMap
+                home={home}
+                route={route}
+                rider={
+                  riderAt && {
+                    point: riderAt,
+                    label: `${rider?.firstName}, your rider`,
+                    stale,
+                  }
+                }
+              />
             ) : (
               <p className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
                 We couldn&apos;t place this address on the map.
@@ -119,14 +152,56 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
             {route && (
               <div>
                 <p className="text-xs text-muted-foreground">
-                  Drive from our shop in Guindulman
+                  {riderAt
+                    ? "Arriving in about"
+                    : "Drive from our shop in Guindulman"}
                 </p>
                 <p className="text-2xl font-semibold tabular-nums">
-                  About {driveTime}
+                  {riderAt ? "" : "About "}
+                  {formatDuration(route.duration)}
                 </p>
                 <p className="text-xs text-muted-foreground tabular-nums">
-                  {(route.distance / 1000).toFixed(1)} km by road
+                  {(route.distance / 1000).toFixed(1)} km{" "}
+                  {riderAt ? "to go " : ""}by road
                 </p>
+              </div>
+            )}
+
+            {rider && (
+              <div className="flex items-center gap-3 rounded-xl border p-3">
+                <Avatar>
+                  <AvatarFallback>{getInitials(rider.firstName)}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">
+                    {rider.firstName} is on the way
+                  </p>
+                  <p
+                    className={cn(
+                      "flex items-center gap-1.5 text-xs",
+                      !riderAt
+                        ? "text-muted-foreground"
+                        : stale
+                          ? "text-amber-700 dark:text-amber-400"
+                          : "text-green-700 dark:text-green-400",
+                    )}
+                  >
+                    {riderAt && (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-2 rounded-full",
+                          stale ? "bg-amber-500" : "bg-green-500",
+                        )}
+                      />
+                    )}
+                    {!riderAt
+                      ? "Their location shows up once they start sharing it"
+                      : stale
+                        ? `Last seen ${timeAgo(riderAt.updatedAt, now)}`
+                        : `Live · updated ${timeAgo(riderAt.updatedAt, now)}`}
+                  </p>
+                </div>
               </div>
             )}
 
@@ -177,6 +252,13 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
                           {placedAt.format(new Date(order.createdAt))}
                         </p>
                       )}
+                      {step === "Out for delivery" &&
+                        delivery.outForDeliveryAt && (
+                          <p className="text-xs text-muted-foreground">
+                            Left the shop at{" "}
+                            {leftAt.format(new Date(delivery.outForDeliveryAt))}
+                          </p>
+                        )}
                     </div>
                   </li>
                 );

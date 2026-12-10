@@ -6,6 +6,7 @@ import {
   boundsOf,
   DeliveryMap,
   MapPin,
+  RiderPin,
   RouteLine,
   ShopPin,
 } from "@/components/delivery-map/delivery-map";
@@ -15,14 +16,18 @@ import type { Route } from "@/lib/delivery-map";
 type OrderRouteMapProps = {
   home: MapPoint;
   route: Route | null;
+  // The rider on the way, if their phone has sent where they are
+  rider: { point: MapPoint; label: string; stale: boolean } | null;
 };
 
-// The trip from the shop to the customer, both ends in view
-export function OrderRouteMap({ home, route }: OrderRouteMapProps) {
+// The trip to the customer: the shop, the rider, and the address in view
+export function OrderRouteMap({ home, route, rider }: OrderRouteMapProps) {
   return (
     <DeliveryMap
       initialViewState={{
-        bounds: boundsOf([SHOP_LOCATION, home]),
+        bounds: boundsOf(
+          [SHOP_LOCATION, home, rider?.point].filter((point) => !!point),
+        ),
         fitBoundsOptions: { padding: 56, maxZoom: 15 },
       }}
     >
@@ -35,6 +40,7 @@ export function OrderRouteMap({ home, route }: OrderRouteMapProps) {
       >
         <IconHome aria-hidden="true" />
       </MapPin>
+      {rider && <RiderPin {...rider} />}
     </DeliveryMap>
   );
 }

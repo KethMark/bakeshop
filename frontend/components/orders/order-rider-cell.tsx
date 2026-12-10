@@ -1,0 +1,132 @@
+"use client";
+
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { toast } from "@/components/ui/toast";
+import { adminOrderErrorMessage, useAssignRider } from "@/lib/admin-orders";
+import { useAdminRiders } from "@/lib/admin-riders";
+import { isStale, useNow } from "@/lib/delivery-map";
+import { isFinal } from "@/lib/order-status";
+import { cn } from "@/lib/utils";
+
+import type { Order } from "./schema";
+
+// Picks who delivers the order. Done and Cancelled orders keep their rider.
+export function OrderRiderCell({ order }: { order: Order }) {
+  const { data: riders = [] } = useAdminRiders();
+  const assignRider = useAssignRider();
+  const now = useNow();
+  const { rider } = order;
+
+  if (isFinal(order.status)) {
+    return (
+      <span className="text-sm text-muted-foreground">
+        {rider?.name ?? "No rider"}
+      </span>
+    );
+  }
+
+  async function assign(riderId: string | null) {
+    const name = riders.find(({ id }) => id === riderId)?.name;
+
+    try {
+      await toast.promise(assignRider.mutateAsync({ id: order.id, riderId }), {
+        loading: { title: `Updating the rider of ${order.orderId}...` },
+        success: {
+          title: name
+            ? `${name} will deliver ${order.orderId}.`
+            : `${order.orderId} has no rider now.`,
+        },
+        error: (error: unknown) => ({
+          title: adminOrderErrorMessage(
+            error,
+            "Could not change the rider. Please try again.",
+          ),
+        }),
+      });
+    } catch {
+      // The toast already shows what went wrong
+    }
+  }
+
+  return (
+    <Select
+      // Stays on the current rider until the change goes through
+      value={rider?.id ?? null}
+      disabled={assignRider.isPending}
+      onValueChange={(value) => {
+        if (value !== (rider?.id ?? null)) void assign(value);
+      }}
+    >
+      <SelectTrigger
+        aria-label={`Rider of ${order.orderId}`}
+        className={cn(
+          "w-44 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate",
+          !rider && "border-primary/60",
+        )}
+        size="sm"
+      >
+        <SelectValue>
+          {rider ? (
+            <span className="flex items-center gap-2">
+              {rider.location && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    isStale(rider.location, now)
+                      ? "bg-amber-500"
+                      : "bg-green-500",
+                  )}
+                />
+              )}
+              {rider.name}
+            </span>
+          ) : (
+            "Choose rider"
+          )}
+        </SelectValue>
+      </SelectTrigger>
+
+      <SelectContent align="end">
+        <SelectGroup>
+          {riders.map(({ id, name, assigned }) => (
+            <SelectItem key={id} value={id}>
+              <span className="flex w-full items-center justify-between gap-4">
+                {name}
+                <span
+                  className={cn(
+                    "text-xs",
+                    assigned ? "text-muted-foreground" : "text-green-700",
+                  )}
+                >
+                  {assigned
+                    ? `${assigned} order${assigned === 1 ? "" : "s"}`
+                    : "Free"}
+                </span>
+              </span>
+            </SelectItem>
+          ))}
+          {riders.length === 0 && (
+            <p className="px-2 py-1.5 text-xs text-muted-foreground">
+              Add riders on the Riders page first.
+            </p>
+          )}
+        </SelectGroup>
+        {rider && (
+          <>
+            <SelectSeparator />
+            <SelectItem value={null}>No rider</SelectItem>
+          </>
+        )}
+      </SelectContent>
+    </Select>
+  );
+}

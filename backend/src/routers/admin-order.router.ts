@@ -1,17 +1,19 @@
 import { Router, type ErrorRequestHandler } from "express";
 
 import {
+  assignRider,
   getOrders,
   updateOrderStatus,
 } from "../controllers/admin-order.controller.js";
-import { requireAdmin } from "../middlewares/require-admin.js";
+import { requireRole } from "../middlewares/require-role.js";
 
 export const adminOrderRouter: Router = Router();
 
-adminOrderRouter.use(requireAdmin);
+adminOrderRouter.use(requireRole("ADMIN"));
 
 adminOrderRouter.get("/", getOrders);
 adminOrderRouter.patch("/:id/status", updateOrderStatus);
+adminOrderRouter.patch("/:id/rider", assignRider);
 
 const handleAdminOrderError: ErrorRequestHandler = (
   error,
