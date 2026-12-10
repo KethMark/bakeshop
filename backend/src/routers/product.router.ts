@@ -1,8 +1,4 @@
-import {
-  Router,
-  type ErrorRequestHandler,
-  type RequestHandler,
-} from "express";
+import { Router, type ErrorRequestHandler } from "express";
 import multer from "multer";
 
 import {
@@ -13,6 +9,7 @@ import {
   updateParStock,
   updateProduct,
 } from "../controllers/product.controller.js";
+import { multipartForm } from "../middlewares/multipart-form.js";
 import { requireRole } from "../middlewares/require-role.js";
 
 export const productRouter: Router = Router();
@@ -29,47 +26,23 @@ const readProductForm = multer({
 
 productRouter.get("/", listProducts);
 
-// Reads a multipart product form. The image file is required when creating
-// and optional when editing; the controllers check that.
-function productForm(fieldsMessage: string): RequestHandler {
-  return (req, res, next) => {
-    if (!req.is("multipart/form-data")) {
-      res.status(415).json({ message: "Use multipart/form-data." });
-      return;
-    }
-
-    readProductForm(req, res, (error: unknown) => {
-      if (!error) {
-        next();
-        return;
-      }
-
-      if (
-        error instanceof multer.MulterError &&
-        error.code === "LIMIT_FILE_SIZE"
-      ) {
-        res
-          .status(413)
-          .json({ message: "Choose an image smaller than 5 MiB." });
-        return;
-      }
-
-      res.status(400).json({ message: fieldsMessage });
-    });
-  };
-}
-
+// The image file is required when creating and optional when editing; the
+// controllers check that.
 productRouter.post(
   "/",
   requireRole("ADMIN"),
-  productForm("Send seven text fields and one file with the field name image."),
+  multipartForm(
+    readProductForm,
+    "Send seven text fields and one file with the field name image.",
+  ),
   createProduct,
 );
 
 productRouter.patch(
   "/:id",
   requireRole("ADMIN"),
-  productForm(
+  multipartForm(
+    readProductForm,
     "Send name, category, price and description, and optionally one file with the field name image.",
   ),
   updateProduct,

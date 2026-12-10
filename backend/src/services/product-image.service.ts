@@ -7,12 +7,13 @@ import {
   productStorage,
 } from "../config/product-storage.js";
 
-// Product images are private; this gives the browser a link valid for 1 hour
-export function productImageUrl(key: string) {
+// Images in the bucket are private; this gives the browser a link valid for
+// expiresIn seconds (1 hour by default)
+export function productImageUrl(key: string, expiresIn = 3600) {
   return getSignedUrl(
     productStorage,
     new GetObjectCommand({ Bucket: productImageBucket, Key: key }),
-    { expiresIn: 3600 },
+    { expiresIn },
   );
 }
 

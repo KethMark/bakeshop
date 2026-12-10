@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'989874e3a5b162d66cdbacbe6a51bb2a603f3cb0010f569d20801315b560fb3f'>;
+  StorageHashBase<'283d832a6266ffa14c87168bb0258c0a7c93e50522b7b52fef0494dd46cfee63'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -487,6 +487,35 @@ export namespace Models {
     rider: public_User;
     readonly [RelationKeys]?: 'rider';
   };
+  export type public_RiderProfile = {
+    barangay: FieldOutputTypes['public']['RiderProfile']['barangay'];
+    birthday: FieldOutputTypes['public']['RiderProfile']['birthday'];
+    city: FieldOutputTypes['public']['RiderProfile']['city'];
+    consentAt: FieldOutputTypes['public']['RiderProfile']['consentAt'];
+    emergencyConfirmedAt: FieldOutputTypes['public']['RiderProfile']['emergencyConfirmedAt'];
+    emergencyName: FieldOutputTypes['public']['RiderProfile']['emergencyName'];
+    emergencyPhone: FieldOutputTypes['public']['RiderProfile']['emergencyPhone'];
+    emergencyRelationship: FieldOutputTypes['public']['RiderProfile']['emergencyRelationship'];
+    fullName: FieldOutputTypes['public']['RiderProfile']['fullName'];
+    licenseBackKey: FieldOutputTypes['public']['RiderProfile']['licenseBackKey'];
+    licenseExpiresAt: FieldOutputTypes['public']['RiderProfile']['licenseExpiresAt'];
+    licenseFrontKey: FieldOutputTypes['public']['RiderProfile']['licenseFrontKey'];
+    licenseNumber: FieldOutputTypes['public']['RiderProfile']['licenseNumber'];
+    mobile: FieldOutputTypes['public']['RiderProfile']['mobile'];
+    plateNumber: FieldOutputTypes['public']['RiderProfile']['plateNumber'];
+    province: FieldOutputTypes['public']['RiderProfile']['province'];
+    removedAt: FieldOutputTypes['public']['RiderProfile']['removedAt'];
+    secondIdKey: FieldOutputTypes['public']['RiderProfile']['secondIdKey'];
+    secondIdNumber: FieldOutputTypes['public']['RiderProfile']['secondIdNumber'];
+    secondIdType: FieldOutputTypes['public']['RiderProfile']['secondIdType'];
+    street: FieldOutputTypes['public']['RiderProfile']['street'];
+    updatedAt: FieldOutputTypes['public']['RiderProfile']['updatedAt'];
+    userId: FieldOutputTypes['public']['RiderProfile']['userId'];
+    verifiedAt: FieldOutputTypes['public']['RiderProfile']['verifiedAt'];
+    verifiedById: FieldOutputTypes['public']['RiderProfile']['verifiedById'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_Session = {
     createdAt: FieldOutputTypes['public']['Session']['createdAt'];
     expiresAt: FieldOutputTypes['public']['Session']['expiresAt'];
@@ -512,8 +541,10 @@ export namespace Models {
     customer: public_Customer | null;
     deliveries: public_OrderDelivery[];
     riderLocation: public_RiderLocation | null;
+    riderProfile: public_RiderProfile | null;
     sessions: public_Session[];
-    readonly [RelationKeys]?: 'accounts' | 'customer' | 'deliveries' | 'riderLocation' | 'sessions';
+    readonly [RelationKeys]?:
+      'accounts' | 'customer' | 'deliveries' | 'riderLocation' | 'riderProfile' | 'sessions';
   };
   export type public_Verification = {
     createdAt: FieldOutputTypes['public']['Verification']['createdAt'];
@@ -538,6 +569,7 @@ export declare const models: {
     Product: Models.public_Product;
     ProductReview: Models.public_ProductReview;
     RiderLocation: Models.public_RiderLocation;
+    RiderProfile: Models.public_RiderProfile;
     Session: Models.public_Session;
     User: Models.public_User;
     Verification: Models.public_Verification;
@@ -1379,6 +1411,185 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly RiderProfile: {
+              columns: {
+                readonly barangay: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly birthday: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly city: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly consentAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly emergencyConfirmedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly emergencyName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly emergencyPhone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly emergencyRelationship: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly fullName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly licenseBackKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly licenseExpiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly licenseFrontKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly licenseNumber: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly mobile: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly plateNumber: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly province: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly removedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly secondIdKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly secondIdNumber: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly secondIdType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly street: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly verifiedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly verifiedById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'RiderProfile';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly session: {
               columns: {
                 readonly createdAt: {
@@ -1635,6 +1846,10 @@ type ContractBase = Omit<
     readonly RiderLocation: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'RiderLocation';
+    };
+    readonly RiderProfile: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RiderProfile';
     };
     readonly account: { readonly namespace: 'public' & NamespaceId; readonly model: 'Account' };
     readonly session: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
@@ -2443,6 +2658,180 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly RiderProfile: {
+            readonly fields: {
+              readonly barangay: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly birthday: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly city: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly consentAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly emergencyConfirmedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly emergencyName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly emergencyPhone: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly emergencyRelationship: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly fullName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly licenseBackKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly licenseExpiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly licenseFrontKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly licenseNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly mobile: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly plateNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly province: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly removedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly secondIdKey: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly secondIdNumber: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly secondIdType: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly street: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly verifiedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly verifiedById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'RiderProfile';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly barangay: { readonly column: 'barangay' };
+                readonly birthday: { readonly column: 'birthday' };
+                readonly city: { readonly column: 'city' };
+                readonly consentAt: { readonly column: 'consentAt' };
+                readonly emergencyConfirmedAt: { readonly column: 'emergencyConfirmedAt' };
+                readonly emergencyName: { readonly column: 'emergencyName' };
+                readonly emergencyPhone: { readonly column: 'emergencyPhone' };
+                readonly emergencyRelationship: { readonly column: 'emergencyRelationship' };
+                readonly fullName: { readonly column: 'fullName' };
+                readonly licenseBackKey: { readonly column: 'licenseBackKey' };
+                readonly licenseExpiresAt: { readonly column: 'licenseExpiresAt' };
+                readonly licenseFrontKey: { readonly column: 'licenseFrontKey' };
+                readonly licenseNumber: { readonly column: 'licenseNumber' };
+                readonly mobile: { readonly column: 'mobile' };
+                readonly plateNumber: { readonly column: 'plateNumber' };
+                readonly province: { readonly column: 'province' };
+                readonly removedAt: { readonly column: 'removedAt' };
+                readonly secondIdKey: { readonly column: 'secondIdKey' };
+                readonly secondIdNumber: { readonly column: 'secondIdNumber' };
+                readonly secondIdType: { readonly column: 'secondIdType' };
+                readonly street: { readonly column: 'street' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly userId: { readonly column: 'userId' };
+                readonly verifiedAt: { readonly column: 'verifiedAt' };
+                readonly verifiedById: { readonly column: 'verifiedById' };
+              };
+            };
+          };
           readonly Session: {
             readonly fields: {
               readonly createdAt: {
@@ -2604,6 +2993,18 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['riderId'];
+                };
+              };
+              readonly riderProfile: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RiderProfile';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
                 };
               };
               readonly sessions: {

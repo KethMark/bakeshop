@@ -2,6 +2,7 @@ import type { ServerResponse } from "node:http";
 import { groq } from "@ai-sdk/groq";
 import {
   isStepCount,
+  type LanguageModel,
   pipeAgentUIStreamToResponse,
   ToolLoopAgent,
   tool,
@@ -33,8 +34,9 @@ if (!toolApprovalSecret)
   throw new Error("Set TOOL_APPROVAL_SECRET in backend/.env");
 
 const textModel = groq("openai/gpt-oss-120b");
-// Can see photos, but is a preview model and less steady with tools
-const visionModel = groq("qwen/qwen3.8-27b");
+// Can see photos, but is a preview model and less steady with tools. Also
+// reads rider IDs on the Riders page.
+export const visionModel: LanguageModel = groq("qwen/qwen3.8-27b");
 
 // The text model can't read images, so any chat with a photo uses the vision model
 function modelFor(messages: ModelMessage[]) {

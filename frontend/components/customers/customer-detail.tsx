@@ -31,7 +31,7 @@ const placedAt = new Intl.DateTimeFormat("en-PH", {
   minute: "2-digit",
 });
 
-function initials(name: string) {
+export function initials(name: string) {
   return name
     .split(/\s+/)
     .filter(Boolean)
@@ -267,7 +267,7 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
   );
 }
 
-function Stat({
+export function Stat({
   label,
   value,
   hint,
@@ -293,7 +293,7 @@ function Stat({
 }
 
 // One card per section: a header with the title and count, then the rows
-function Section({
+export function Section({
   title,
   count,
   children,
@@ -315,7 +315,7 @@ function Section({
   );
 }
 
-function Empty({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+export function Empty({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <p className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground [&_svg]:size-4">
       <span aria-hidden="true">{icon}</span>
