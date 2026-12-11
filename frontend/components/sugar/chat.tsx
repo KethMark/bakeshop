@@ -223,6 +223,24 @@ const sugarChat = new Chat<ChatMessage>({
 
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
 
+// What to show when a message didn't go through. The API sends
+// { message } with a 429 when the chat's rate limit is reached.
+function sugarErrorMessage(error: Error) {
+  try {
+    const body: unknown = JSON.parse(error.message);
+    if (
+      body &&
+      typeof body === "object" &&
+      "message" in body &&
+      typeof body.message === "string"
+    )
+      return body.message;
+  } catch {
+    // Not JSON, e.g. the network is down
+  }
+  return "Sugar couldn't answer right now. Please try again.";
+}
+
 export function resetSugarChat() {
   void sugarChat.stop();
   sugarChat.messages = [];
@@ -631,7 +649,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
 });
 
 export function SugarChat() {
-  const { messages, sendMessage, status, addToolApprovalResponse } =
+  const { messages, sendMessage, status, error, addToolApprovalResponse } =
     useChat<ChatMessage>({ chat: sugarChat });
 
   const respondToApproval = React.useCallback(
@@ -844,6 +862,14 @@ export function SugarChat() {
         )}
 
         <div className="mx-auto w-full max-w-175 px-4 pt-2">
+          {error && (
+            <p
+              role="alert"
+              className="mb-2 rounded-2xl bg-muted px-4 py-2.5 text-sm text-muted-foreground"
+            >
+              {sugarErrorMessage(error)}
+            </p>
+          )}
           <form ref={formRef} onSubmit={onSubmit} className="w-full">
             <Input
               ref={fileInputRef}
