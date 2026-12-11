@@ -20,8 +20,9 @@ export const SHOP_PHONE = process.env.NEXT_PUBLIC_SHOP_PHONE;
 // Where a rider was when their phone last sent its position
 export type RiderPosition = MapPoint & { updatedAt: string };
 
-// A position older than this is shown grey, as "last seen"
-const STALE_AFTER_MS = 2 * 60_000;
+// A position older than this means the phone lost signal: grey on maps,
+// "last seen" for the customer and a red "Signal lost" for the shop
+const STALE_AFTER_MS = 3 * 60_000;
 
 export function isStale(position: RiderPosition, now: number) {
   return now - new Date(position.updatedAt).getTime() > STALE_AFTER_MS;
@@ -51,6 +52,13 @@ export function formatDuration(seconds: number) {
   return minutes >= 60
     ? `${Math.floor(minutes / 60)} h ${minutes % 60} min`
     : `${minutes} min`;
+}
+
+// "40 m", "1.6 km"
+export function formatDistance(meters: number) {
+  return meters < 1000
+    ? `${Math.round(meters)} m`
+    : `${(meters / 1000).toFixed(1)} km`;
 }
 
 export type Route = {
@@ -151,6 +159,57 @@ export function deliveryPreviewUrl(home: MapPoint) {
   ].join(",");
 
   return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/${pins}/auto/640x240@2x?padding=48&access_token=${MAPBOX_TOKEN}`;
+}
+
+// Mapbox finds the best order for up to 12 points, the start included
+export const MAX_TRIP_STOPS = 11;
+
+// The best driving order through a trip's stops, from where the rider is
+// (Mapbox Optimization API), with the whole route. Worked out again only when
+// the stops change, so the order doesn't jump around while riding.
+export function useTripRoute(
+  start: MapPoint | null,
+  stops: (MapPoint & { id: number })[],
+) {
+  return useQuery({
+    queryKey: ["trip", ...stops.map(({ id }) => id)],
+    queryFn: async () => {
+      const points = [start!, ...stops]
+        .map(({ latitude, longitude }) => `${longitude},${latitude}`)
+        .join(";");
+      const { data } = await axios.get<{
+        trips: Route[];
+        // In the order sent; waypoint_index is the place in the trip
+        waypoints: { waypoint_index: number }[];
+      }>(`https://api.mapbox.com/optimized-trips/v1/mapbox/driving/${points}`, {
+        params: {
+          source: "first",
+          destination: "any",
+          roundtrip: false,
+          geometries: "geojson",
+          overview: "full",
+          access_token: MAPBOX_TOKEN,
+        },
+      });
+      const trip = data.trips[0];
+      if (!trip) return null;
+
+      return {
+        ...trip,
+        // Stop ids in driving order
+        order: stops
+          .map(({ id }, index) => ({
+            id,
+            at: data.waypoints[index + 1]?.waypoint_index ?? 0,
+          }))
+          .toSorted((a, b) => a.at - b.at)
+          .map(({ id }) => id),
+      };
+    },
+    enabled: !!start && stops.length > 0 && stops.length <= MAX_TRIP_STOPS,
+    staleTime: Infinity,
+    placeholderData: (previous) => previous,
+  });
 }
 
 // Opens Google Maps with driving directions to a pin

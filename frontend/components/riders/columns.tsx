@@ -96,7 +96,7 @@ function RiderNow({ rider }: { rider: Rider }) {
           !location
             ? "text-muted-foreground"
             : stale
-              ? "text-amber-700 dark:text-amber-400"
+              ? "font-medium text-destructive"
               : "text-green-700 dark:text-green-400",
         )}
       >
@@ -105,14 +105,14 @@ function RiderNow({ rider }: { rider: Rider }) {
             aria-hidden="true"
             className={cn(
               "size-2 rounded-full",
-              stale ? "bg-amber-500" : "bg-green-500",
+              stale ? "bg-destructive" : "bg-green-500",
             )}
           />
         )}
         {!location
           ? "Location not shared yet"
           : stale
-            ? `Last seen ${timeAgo(location.updatedAt, now)}`
+            ? `Signal lost · last seen ${timeAgo(location.updatedAt, now)}`
             : `Live, updated ${timeAgo(location.updatedAt, now)}`}
       </p>
     </div>

@@ -116,7 +116,7 @@ export function OrdersMap({ orders }: { orders: Order[] }) {
               {selected && (
                 <div className="flex flex-wrap items-center gap-2 px-4 pb-3 pl-13">
                   <OrderStatusCell order={order} />
-                  <OrderRiderCell order={order} />
+                  <OrderRiderCell orders={[order]} />
                   {pin && (
                     <a
                       href={directionsUrl(pin)}
@@ -161,7 +161,7 @@ function RiderLine({ rider, now }: { rider: Order["rider"]; now: number }) {
         !location
           ? "text-muted-foreground"
           : stale
-            ? "text-amber-700 dark:text-amber-400"
+            ? "font-medium text-destructive"
             : "text-blue-700 dark:text-blue-400",
       )}
     >
@@ -169,7 +169,7 @@ function RiderLine({ rider, now }: { rider: Order["rider"]; now: number }) {
       {!location
         ? `${rider.name} will deliver`
         : stale
-          ? `${firstName} · last seen ${timeAgo(location.updatedAt, now)}`
+          ? `${firstName} · signal lost ${timeAgo(location.updatedAt, now)}`
           : `${firstName} · live`}
     </span>
   );

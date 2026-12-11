@@ -95,10 +95,15 @@ export function DataTable<TData extends { id: UniqueIdentifier }>({
   data: initialData,
   columns,
   filter,
+  canSelect,
+  selectionBar,
 }: {
   data: TData[];
   columns: ColumnDef<DataTableFeatures, TData>[];
   filter?: DataTableFilter;
+  // Which rows can be ticked, and what to show while some are
+  canSelect?: (row: TData) => boolean;
+  selectionBar?: (rows: TData[], clear: () => void) => React.ReactNode;
 }) {
   const [data, setData] = React.useState(() => initialData);
   const [rowSelection, setRowSelection] = React.useState({});
@@ -151,7 +156,7 @@ export function DataTable<TData extends { id: UniqueIdentifier }>({
         ),
     },
     getRowId: (row) => row.id.toString(),
-    enableRowSelection: true,
+    enableRowSelection: canSelect ? (row) => canSelect(row.original) : true,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -170,6 +175,11 @@ export function DataTable<TData extends { id: UniqueIdentifier }>({
   }
 
   const filterColumn = filter ? table.getColumn(filter.columnId) : undefined;
+  // A ticked row can stop being selectable, say once its order is done
+  const selected = table
+    .getSelectedRowModel()
+    .rows.filter((row) => row.getCanSelect())
+    .map((row) => row.original);
 
     return (
     <div className="overflow-hidden space-y-4">
@@ -183,6 +193,9 @@ export function DataTable<TData extends { id: UniqueIdentifier }>({
           className="max-w-sm focus-visible:ring-0"
         />
       )}
+      {selectionBar &&
+        selected.length > 0 &&
+        selectionBar(selected, () => table.resetRowSelection(true))}
       <div className="overflow-hidden rounded-lg border">
         <DndContext
           collisionDetection={closestCenter}

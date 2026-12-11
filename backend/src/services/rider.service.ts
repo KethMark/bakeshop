@@ -20,6 +20,7 @@ import {
   ORDER_DONE,
   ORDER_OUT_FOR_DELIVERY,
 } from "./order-status.js";
+import { distanceMeters } from "./delivery-locations.js";
 import { orderTotalCents, riderPosition } from "./order.service.js";
 import {
   deleteProductImage,
@@ -58,6 +59,17 @@ const LICENSE_WARNING_DAYS = 30;
 const KEEP_REMOVED_DAYS = 365;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A rider's trail of positions is deleted after this many days
+const KEEP_TRAIL_DAYS = 30;
+
+const DEFAULT_DROP_OFF_RANGE = 150;
+
+// When a shop day ("2026-12-11") starts and ends
+function shopDayRange(date: string) {
+  const start = new Date(`${date}T00:00:00${SHOP_UTC_OFFSET}`);
+  return { start, end: new Date(start.getTime() + DAY_MS) };
+}
 
 
 // Every rider, by name, with what they are doing right now, for the admin
@@ -398,16 +410,35 @@ export async function removeRider(userId: string) {
   await deleteOldRiderProfiles();
 }
 
-// The rider's orders that aren't delivered yet, the ones on the way first
-export async function listMyDeliveries(riderId: string) {
-  const deliveries = await db.orm.public.OrderDelivery.where({ riderId })
-    .where((delivery) => delivery.deliveredAt.isNull())
-    .include("order", (order) =>
-      order.include("items", (items) => items.include("product")),
-    )
-    .all();
+// How close, in meters, a rider must be to the pin to mark an order delivered
+export async function getDropOffRange() {
+  const settings = await db.orm.public.DeliverySettings.where({ id: 1 }).first();
+  return settings?.dropOffRange ?? DEFAULT_DROP_OFF_RANGE;
+}
 
-  return deliveries
+export async function setDropOffRange(dropOffRange: number) {
+  await db.orm.public.DeliverySettings.upsert({
+    create: { id: 1, dropOffRange },
+    update: { dropOffRange },
+    conflictOn: { id: 1 },
+  });
+  return { dropOffRange };
+}
+
+// The rider's orders that aren't delivered yet, the ones on the way first,
+// and the drop-off range so the page can say how close they need to be
+export async function listMyDeliveries(riderId: string) {
+  const [deliveries, dropOffRange] = await Promise.all([
+    db.orm.public.OrderDelivery.where({ riderId })
+      .where((delivery) => delivery.deliveredAt.isNull())
+      .include("order", (order) =>
+        order.include("items", (items) => items.include("product")),
+      )
+      .all(),
+    getDropOffRange(),
+  ]);
+
+  const orders = deliveries
     .flatMap(({ order, ...delivery }) =>
       order && !isFinal(order.status)
         ? [
@@ -442,14 +473,40 @@ export async function listMyDeliveries(riderId: string) {
         Number(b.status === ORDER_OUT_FOR_DELIVERY) -
           Number(a.status === ORDER_OUT_FOR_DELIVERY) || a.id - b.id,
     );
+
+  return { dropOffRange, orders };
 }
 
-// The rider starts a delivery or marks it delivered. Only their own orders,
-// and only once it's on the way can it be marked delivered.
-export async function updateDeliveryStatus(
+// The rider starts a trip with one or more of their orders. Orders already
+// on the way are left as they are.
+export async function startDeliveries(riderId: string, ids: number[]) {
+  const deliveries = await db.orm.public.OrderDelivery.where({ riderId })
+    .where((delivery) => delivery.orderId.in(ids))
+    .include("order")
+    .all();
+
+  if (deliveries.length !== new Set(ids).size) {
+    throw new RiderError(404, "One of these orders isn't yours anymore. Refresh and try again.");
+  }
+
+  for (const { order } of deliveries) {
+    if (order && order.status !== ORDER_OUT_FOR_DELIVERY) {
+      await updateOrderStatus(order.id, ORDER_OUT_FOR_DELIVERY);
+    }
+  }
+  return { started: ids };
+}
+
+// GPS fixes less accurate than this can't confirm a drop-off
+const MAX_GPS_ACCURACY = 100;
+
+// Marks one of the rider's orders delivered. Only on the way, only for an
+// address with a pin, and only within the drop-off range of that pin. at is
+// when the rider tapped, for taps saved on the phone while it had no signal.
+export async function markDelivered(
   riderId: string,
   id: number,
-  to: typeof ORDER_OUT_FOR_DELIVERY | typeof ORDER_DONE,
+  { at, accuracy, ...point }: MapPoint & { accuracy: number; at?: Date | undefined },
 ) {
   const delivery = await db.orm.public.OrderDelivery.where({
     orderId: id,
@@ -459,11 +516,44 @@ export async function updateDeliveryStatus(
     .first();
 
   if (!delivery?.order) throw new RiderError(404, "Order not found.");
-  if (to === ORDER_DONE && delivery.order.status !== ORDER_OUT_FOR_DELIVERY) {
+  if (delivery.order.status !== ORDER_OUT_FOR_DELIVERY) {
     throw new RiderError(409, "Start the delivery first.");
   }
+  if (delivery.latitude === null || delivery.longitude === null) {
+    throw new RiderError(
+      409,
+      "This address has no map pin, so the shop has to confirm the delivery. Call the shop.",
+    );
+  }
+  if (accuracy > MAX_GPS_ACCURACY) {
+    throw new RiderError(422, "Waiting for a better GPS signal. Try again in a moment.");
+  }
 
-  return updateOrderStatus(id, to);
+  const range = await getDropOffRange();
+  const distance = distanceMeters(point, {
+    latitude: delivery.latitude,
+    longitude: delivery.longitude,
+  });
+  if (distance > range) {
+    throw new RiderError(
+      422,
+      `You're ${distance < 1000 ? `${Math.round(distance)} m` : `${(distance / 1000).toFixed(1)} km`} from the drop-off. Get within ${range} m.`,
+    );
+  }
+
+  // A time from the phone, kept between leaving the shop and now
+  const now = new Date();
+  const startedAt = delivery.outForDeliveryAt ?? now;
+  const deliveredAt =
+    at && at > startedAt ? (at < now ? at : now) : now;
+
+  return updateOrderStatus(id, ORDER_DONE, {
+    deliveredById: riderId,
+    deliveredAt,
+    deliveredLatitude: point.latitude,
+    deliveredLongitude: point.longitude,
+    deliveredDistance: Math.round(distance),
+  });
 }
 
 // Saves where the rider is. Only while they have an order on the way, so
@@ -474,21 +564,43 @@ export async function saveLocation(riderId: string, point: MapPoint) {
       throw new RiderError(409, "You have no order out for delivery.");
     }
 
-    const location = { ...point, updatedAt: new Date() };
+    const now = new Date();
+    const location = { ...point, updatedAt: now };
     await tx.orm.public.RiderLocation.upsert({
       create: { riderId, ...location },
       update: location,
       conflictOn: { riderId },
     });
+    // The trail for incidents, kept 30 days
+    await tx.orm.public.RiderTrailPoint.create({ riderId, ...point, recordedAt: now });
+    await tx.orm.public.RiderTrailPoint.where({ riderId })
+      .where((trail) => trail.recordedAt.lt(new Date(now.getTime() - KEEP_TRAIL_DAYS * DAY_MS)))
+      .deleteAll();
   });
+}
+
+// Where the rider's phone was on one shop day, oldest first, for the map on
+// View rider
+export async function listRiderTrail(riderId: string, date = shopDay(new Date())) {
+  const { start, end } = shopDayRange(date);
+  const points = await db.orm.public.RiderTrailPoint.where({ riderId })
+    .where((trail) => trail.recordedAt.gte(start))
+    .where((trail) => trail.recordedAt.lt(end))
+    .orderBy((trail) => trail.recordedAt.asc())
+    .all();
+
+  return points.map(({ latitude, longitude, recordedAt }) => ({
+    latitude,
+    longitude,
+    recordedAt,
+  }));
 }
 
 // A rider's delivered orders on one shop day ("2026-12-11"), oldest first,
 // with the day's totals. For the admin's View rider page and the rider's
 // Done tab.
 export async function listRiderDay(riderId: string, date = shopDay(new Date())) {
-  const start = new Date(`${date}T00:00:00${SHOP_UTC_OFFSET}`);
-  const end = new Date(start.getTime() + DAY_MS);
+  const { start, end } = shopDayRange(date);
 
   const deliveries = await db.orm.public.OrderDelivery.where({ riderId })
     .where((delivery) => delivery.deliveredAt.gte(start))
@@ -509,6 +621,9 @@ export async function listRiderDay(riderId: string, date = shopDay(new Date())) 
             street: delivery.street,
             barangay: delivery.barangay,
             city: delivery.city,
+            // The address pin, for the day's map on View rider
+            latitude: delivery.latitude,
+            longitude: delivery.longitude,
             items: order.items.map((item) => ({
               productId: item.productId,
               name: item.product.name,
@@ -526,6 +641,11 @@ export async function listRiderDay(riderId: string, date = shopDay(new Date())) 
                 )
               : null,
             totalCents: orderTotalCents(order),
+            // How far from the pin the rider marked it delivered; empty when
+            // the shop marked it
+            distance: delivery.deliveredDistance,
+            markedByShop:
+              !!delivery.deliveredById && delivery.deliveredById !== riderId,
           },
         ]
       : [],

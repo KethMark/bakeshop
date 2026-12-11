@@ -299,16 +299,18 @@ export function Section({
   children,
 }: {
   title: string;
-  count: number;
+  count?: number;
   children: ReactNode;
 }) {
   return (
     <section className="overflow-hidden rounded-xl border bg-background">
       <h2 className="flex items-center gap-2 border-b px-4 py-3 text-sm font-semibold">
         {title}
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-          {count}
-        </span>
+        {count !== undefined && (
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+            {count}
+          </span>
+        )}
       </h2>
       {children}
     </section>

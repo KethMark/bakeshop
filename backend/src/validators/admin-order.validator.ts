@@ -13,7 +13,8 @@ export const orderStatusSchema = z.strictObject({
   status: z.enum(ORDER_STATUSES),
 });
 
-// Who delivers the order. null takes the rider off it.
+// Who delivers these orders. null takes the rider off them.
 export const orderRiderSchema = z.strictObject({
+  ids: z.array(orderIdParamSchema).min(1).max(50),
   riderId: z.string().trim().min(1).max(100).nullable(),
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -16,12 +17,20 @@ import {
   Section,
   Stat,
 } from "@/components/customers/customer-detail";
-import { clockTime, DeliveredCard } from "@/components/rider/delivered-card";
+import {
+  clockTime,
+  DeliveredCard,
+  dropOff,
+} from "@/components/rider/delivered-card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAdminRider, useAdminRiderDay } from "@/lib/admin-riders";
+import {
+  useAdminRider,
+  useAdminRiderDay,
+  useAdminRiderTrail,
+} from "@/lib/admin-riders";
 import { formatDate } from "@/lib/admin-customers";
 import { peso } from "@/lib/products";
 import { shopToday } from "@/lib/rider";
@@ -30,6 +39,15 @@ import { cn } from "@/lib/utils";
 import { RiderStatusBadge } from "./columns";
 import { RiderFormDialog } from "./rider-form-dialog";
 import type { RiderDetails } from "./schema";
+
+// The map loads only on this page
+const RiderTrailMap = dynamic(
+  () => import("./rider-trail-map").then(({ RiderTrailMap }) => RiderTrailMap),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="size-full rounded-none" />,
+  },
+);
 
 // Date-only values are kept at midnight UTC
 const day = new Intl.DateTimeFormat("en-PH", {
@@ -215,6 +233,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 function RiderDeliveries({ riderId }: { riderId: string }) {
   const [date, setDate] = useState(shopToday);
   const { data, isPending, isError } = useAdminRiderDay(riderId, date);
+  const { data: trail = [] } = useAdminRiderTrail(riderId, date);
 
   return (
     <div className="grid min-w-0 gap-4">
@@ -260,6 +279,18 @@ function RiderDeliveries({ riderId }: { riderId: string }) {
               }
             />
           </dl>
+
+          {(trail.length > 0 || data.delivered > 0) && (
+            <Section title="Trail">
+              <div className="h-72 bg-muted lg:h-96">
+                <RiderTrailMap trail={trail} deliveries={data.deliveries} />
+              </div>
+              <p className="px-4 py-2 text-xs text-muted-foreground">
+                Blue is where their phone was while delivering. Kept for 30
+                days.
+              </p>
+            </Section>
+          )}
 
           <Section title="Delivered orders" count={data.delivered}>
             {data.deliveries.length === 0 ? (
@@ -318,13 +349,19 @@ function RiderDeliveries({ riderId }: { riderId: string }) {
                               : "—"}
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap tabular-nums">
-                            {clockTime.format(new Date(order.deliveredAt))}
+                            <p>
+                              {clockTime.format(new Date(order.deliveredAt))}
+                            </p>
+                            <p className="text-xs whitespace-normal text-muted-foreground">
+                              {dropOff(order)}
+                            </p>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap tabular-nums">
                             {order.minutes === null
                               ? "—"
                               : `${order.minutes} min`}
                           </td>
+
                           <td className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
                             {peso.format(order.total)}
                           </td>

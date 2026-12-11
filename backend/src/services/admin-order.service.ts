@@ -77,9 +77,22 @@ export async function listOrders() {
   });
 }
 
+// Who marked an order delivered, and for riders where and when
+export type DeliveredDetails = {
+  deliveredById?: string | null;
+  deliveredAt?: Date;
+  deliveredLatitude?: number;
+  deliveredLongitude?: number;
+  deliveredDistance?: number;
+};
+
 // Moves an order to a later step, or cancels it. Cancelling puts the items
-// back in stock.
-export async function updateOrderStatus(id: number, to: OrderStatus) {
+// back in stock. delivered is saved when it moves to Done.
+export async function updateOrderStatus(
+  id: number,
+  to: OrderStatus,
+  delivered: DeliveredDetails = {},
+) {
   return db.transaction(async (tx) => {
     const order = await tx.orm.public.CustomerOrder.where({ id }).first();
 
@@ -125,7 +138,9 @@ export async function updateOrderStatus(id: number, to: OrderStatus) {
     if (to === ORDER_OUT_FOR_DELIVERY) {
       await delivery.update({ outForDeliveryAt: new Date() });
     }
-    if (to === ORDER_DONE) await delivery.update({ deliveredAt: new Date() });
+    if (to === ORDER_DONE) {
+      await delivery.update({ deliveredAt: new Date(), ...delivered });
+    }
     if (to === ORDER_CANCELLED) await delivery.update({ riderId: null });
     if (riderId && isFinal(to)) await releaseRider(tx, riderId);
 
@@ -150,22 +165,11 @@ export async function releaseRider(tx: Transaction, riderId: string) {
   await tx.orm.public.RiderLocation.where({ riderId }).deleteAll();
 }
 
-// Picks who delivers an order, or takes the rider off it (riderId null).
-// Done and Cancelled orders keep the rider they had.
-export async function assignRider(id: number, riderId: string | null) {
+// Picks who delivers one or more orders, or takes the rider off them
+// (riderId null). Done and Cancelled orders keep the rider they had. All or
+// nothing: one order that can't change stops the rest.
+export async function assignRider(ids: number[], riderId: string | null) {
   return db.transaction(async (tx) => {
-    const order = await tx.orm.public.CustomerOrder.where({ id }).first();
-    const delivery = tx.orm.public.OrderDelivery.where({ orderId: id });
-    const current = await delivery.first();
-
-    if (!order || !current) throw new AdminOrderError(404, "Order not found.");
-    if (isFinal(order.status)) {
-      throw new AdminOrderError(
-        409,
-        `This order is ${order.status}, so its rider can't change.`,
-      );
-    }
-
     const rider =
       riderId &&
       (await tx.orm.public.User.where({ id: riderId, role: "RIDER" })
@@ -184,12 +188,31 @@ export async function assignRider(id: number, riderId: string | null) {
       );
     }
 
-    await delivery.update({ riderId });
-    // The old rider may have been on the way with it
-    if (current.riderId && current.riderId !== riderId) {
-      await releaseRider(tx, current.riderId);
+    const previousRiders = new Set<string>();
+    for (const id of ids) {
+      const order = await tx.orm.public.CustomerOrder.where({ id }).first();
+      const delivery = tx.orm.public.OrderDelivery.where({ orderId: id });
+      const current = await delivery.first();
+
+      if (!order || !current) {
+        throw new AdminOrderError(404, "Order not found.");
+      }
+      if (isFinal(order.status)) {
+        throw new AdminOrderError(
+          409,
+          `${order.orderId} is ${order.status}, so its rider can't change.`,
+        );
+      }
+
+      await delivery.update({ riderId });
+      if (current.riderId && current.riderId !== riderId) {
+        previousRiders.add(current.riderId);
+      }
     }
 
-    return { id, riderId, riderName: rider ? rider.name : null };
+    // The old riders may have been on the way with these orders
+    for (const previous of previousRiders) await releaseRider(tx, previous);
+
+    return { ids, riderId, riderName: rider ? rider.name : null };
   });
 }

@@ -12,12 +12,16 @@ import {
   DataTableSkeleton,
   type SkeletonColumn,
 } from "@/components/data-table/data-table-skeleton";
+import { OrderRiderCell } from "@/components/orders/order-rider-cell";
 import { OrdersMap } from "@/components/orders/orders-map";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { useAdminOrders } from "@/lib/admin-orders";
+import { isFinal } from "@/lib/order-status";
 
 // Matches the real columns, so nothing jumps when the orders load
 const loadingColumns: SkeletonColumn[] = [
+  { header: "", width: "size-4" },
   { header: "Order ID", width: "w-38", secondLine: "w-24" },
   { header: "Name", width: "w-28", secondLine: "w-36" },
   { header: "Products", width: "w-32", secondLine: "w-24" },
@@ -84,7 +88,23 @@ export default function Page() {
       ) : (
         <>
           <TabsContent value="table">
-            <DataTable data={orders} columns={columns} />
+            <DataTable
+              data={orders}
+              columns={columns}
+              canSelect={(order) => !isFinal(order.status)}
+              selectionBar={(selected, clear) => (
+                <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/50 px-4 py-2 text-sm">
+                  <span className="font-medium">
+                    {selected.length} order{selected.length === 1 ? "" : "s"}{" "}
+                    selected
+                  </span>
+                  <OrderRiderCell orders={selected} onAssigned={clear} />
+                  <Button variant="ghost" size="sm" onClick={clear}>
+                    Clear
+                  </Button>
+                </div>
+              )}
+            />
           </TabsContent>
           <TabsContent value="map">
             <OrdersMap orders={orders} />

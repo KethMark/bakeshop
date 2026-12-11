@@ -20,6 +20,10 @@
       "model": "CustomerOrder",
       "namespace": "public"
     },
+    "DeliverySettings": {
+      "model": "DeliverySettings",
+      "namespace": "public"
+    },
     "OrderDelivery": {
       "model": "OrderDelivery",
       "namespace": "public"
@@ -42,6 +46,10 @@
     },
     "RiderProfile": {
       "model": "RiderProfile",
+      "namespace": "public"
+    },
+    "RiderTrailPoint": {
+      "model": "RiderTrailPoint",
       "namespace": "public"
     },
     "account": {
@@ -818,6 +826,37 @@
               "table": "CustomerOrder"
             }
           },
+          "DeliverySettings": {
+            "fields": {
+              "dropOffRange": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "dropOffRange": {
+                  "column": "dropOffRange"
+                },
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "DeliverySettings"
+            }
+          },
           "OrderDelivery": {
             "fields": {
               "barangay": {
@@ -842,6 +881,34 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "deliveredById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "deliveredDistance": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "deliveredLatitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "deliveredLongitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
                 }
               },
               "latitude": {
@@ -955,6 +1022,18 @@
                 },
                 "deliveredAt": {
                   "column": "deliveredAt"
+                },
+                "deliveredById": {
+                  "column": "deliveredById"
+                },
+                "deliveredDistance": {
+                  "column": "deliveredDistance"
+                },
+                "deliveredLatitude": {
+                  "column": "deliveredLatitude"
+                },
+                "deliveredLongitude": {
+                  "column": "deliveredLongitude"
                 },
                 "latitude": {
                   "column": "latitude"
@@ -1723,6 +1802,87 @@
               "table": "RiderProfile"
             }
           },
+          "RiderTrailPoint": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "latitude": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "longitude": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "recordedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "riderId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "rider": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "riderId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "latitude": {
+                  "column": "latitude"
+                },
+                "longitude": {
+                  "column": "longitude"
+                },
+                "recordedAt": {
+                  "column": "recordedAt"
+                },
+                "riderId": {
+                  "column": "riderId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "RiderTrailPoint"
+            }
+          },
           "Session": {
             "fields": {
               "createdAt": {
@@ -1987,6 +2147,21 @@
                 },
                 "to": {
                   "model": "RiderProfile",
+                  "namespace": "public"
+                }
+              },
+              "riderTrail": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "riderId"
+                  ]
+                },
+                "to": {
+                  "model": "RiderTrailPoint",
                   "namespace": "public"
                 }
               },
@@ -2520,6 +2695,36 @@
                 }
               ]
             },
+            "DeliverySettings": {
+              "columns": {
+                "dropOffRange": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 150
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "OrderDelivery": {
               "columns": {
                 "barangay": {
@@ -2539,6 +2744,26 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "deliveredById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "deliveredDistance": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
+                "deliveredLatitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
+                "deliveredLongitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
                 },
                 "latitude": {
                   "codecId": "pg/float8@1",
@@ -3202,6 +3427,93 @@
               },
               "uniques": []
             },
+            "RiderTrailPoint": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "latitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": false
+                },
+                "longitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": false
+                },
+                "recordedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "riderId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "RiderTrailPoint_riderId_idx_966752c5"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "riderId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "RiderTrailPoint"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "riderId"
+                  ],
+                  "name": "RiderTrailPoint_riderId_idx_966752c5",
+                  "prefix": "RiderTrailPoint_riderId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "riderId",
+                    "recordedAt"
+                  ],
+                  "name": "RiderTrailPoint_riderId_recordedAt_idx_e4a552aa",
+                  "prefix": "RiderTrailPoint_riderId_recordedAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "account": {
               "columns": {
                 "accessToken": {
@@ -3611,7 +3923,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "283d832a6266ffa14c87168bb0258c0a7c93e50522b7b52fef0494dd46cfee63"
+    "storageHash": "3cf242057ba6c0510eb89c7bf5557df25e44f9190e5b050ea0d7c42566c18937"
   },
   "capabilities": {
     "postgres": {

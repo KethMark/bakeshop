@@ -1,5 +1,6 @@
 import { IconCircleCheck } from "@tabler/icons-react";
 
+import { formatDistance } from "@/lib/delivery-map";
 import { peso } from "@/lib/products";
 import type { RiderDay } from "@/lib/rider";
 
@@ -9,6 +10,19 @@ export const clockTime = new Intl.DateTimeFormat("en-PH", {
   minute: "2-digit",
   timeZone: "Asia/Manila",
 });
+
+// Where it was marked delivered: "40 m from pin", or by the shop. null
+// for orders delivered before this was kept.
+export function dropOff({
+  distance,
+  markedByShop,
+}: RiderDay["deliveries"][number]) {
+  return markedByShop
+    ? "Marked by shop"
+    : distance === null
+      ? null
+      : `${formatDistance(distance)} from pin`;
+}
 
 // A delivered order, read-only: no buttons, so nothing can be tapped by
 // mistake. Used on the rider's Done tab and, on phones, on View rider.
@@ -44,6 +58,7 @@ export function DeliveredCard({
           {order.outForDeliveryAt &&
             ` · Left the shop ${clockTime.format(new Date(order.outForDeliveryAt))}`}
           {order.minutes !== null && ` · ${order.minutes} min`}
+          {dropOff(order) && ` · ${dropOff(order)}`}
         </p>
         <p className="text-sm font-semibold text-foreground/80 tabular-nums">
           {peso.format(order.total)}

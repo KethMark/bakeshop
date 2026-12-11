@@ -3,8 +3,9 @@ import { Router, type ErrorRequestHandler } from "express";
 import {
   getMyDay,
   getMyDeliveries,
+  markDelivered,
   saveLocation,
-  updateDeliveryStatus,
+  startDeliveries,
 } from "../controllers/rider.controller.js";
 import { requireRole } from "../middlewares/require-role.js";
 
@@ -14,7 +15,9 @@ riderRouter.use(requireRole("RIDER"));
 
 riderRouter.get("/orders", getMyDeliveries);
 riderRouter.get("/orders/done", getMyDay);
-riderRouter.patch("/orders/:id/status", updateDeliveryStatus);
+// Start a trip with one or more orders
+riderRouter.post("/orders/start", startDeliveries);
+riderRouter.post("/orders/:id/delivered", markDelivered);
 riderRouter.put("/location", saveLocation);
 
 const handleRiderError: ErrorRequestHandler = (error, req, res, next) => {
