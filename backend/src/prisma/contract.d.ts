@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'31a5d6ccbd7ac024afce0d566b9b86d4afc88cd8c71aab434ef96a734571f8a7'>;
+  StorageHashBase<'7f3abcfb94e6c64ec8f4af16d1c5b3cdac1faae216c992f852a2a11a37f179bd'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -377,6 +377,12 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_BakePlanNote = {
+    createdAt: FieldOutputTypes['public']['BakePlanNote']['createdAt'];
+    day: FieldOutputTypes['public']['BakePlanNote']['day'];
+    notes: FieldOutputTypes['public']['BakePlanNote']['notes'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_CartItem = {
     customerId: FieldOutputTypes['public']['CartItem']['customerId'];
     productId: FieldOutputTypes['public']['CartItem']['productId'];
@@ -592,6 +598,7 @@ export namespace Models {
 export declare const models: {
   public: {
     Account: Models.public_Account;
+    BakePlanNote: Models.public_BakePlanNote;
     CartItem: Models.public_CartItem;
     Customer: Models.public_Customer;
     CustomerAddress: Models.public_CustomerAddress;
@@ -733,6 +740,34 @@ type ContractBase = Omit<
                   readonly name: 'account_userId_fkey';
                 },
               ];
+            };
+            readonly BakePlanNote: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly day: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['day'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
             };
             readonly CartItem: {
               columns: {
@@ -2019,6 +2054,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly BakePlanNote: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'BakePlanNote';
+    };
     readonly CartItem: { readonly namespace: 'public' & NamespaceId; readonly model: 'CartItem' };
     readonly Customer: { readonly namespace: 'public' & NamespaceId; readonly model: 'Customer' };
     readonly CustomerAddress: {
@@ -2170,6 +2209,36 @@ type ContractBase = Omit<
                 readonly scope: { readonly column: 'scope' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly BakePlanNote: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly day: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly notes: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'BakePlanNote';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly day: { readonly column: 'day' };
+                readonly notes: { readonly column: 'notes' };
               };
             };
           };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -30,9 +30,25 @@ const SugarChat = dynamic(
   },
 );
 
+// Opens the launcher on this page, while one is mounted
+let openLauncher: (() => void) | null = null;
+
+// Opens Sugar and sends a question for the user, e.g. "Ask Sugar why"
+export function askSugar(text: string) {
+  openLauncher?.();
+  void import("./chat").then(({ sendToSugar }) => sendToSugar(text));
+}
+
 export function SugarLauncher() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    openLauncher = () => setOpen(true);
+    return () => {
+      openLauncher = null;
+    };
+  }, []);
 
   if (pathname === "/checkout") return null;
 
@@ -70,7 +86,9 @@ export function SugarLauncher() {
         className="h-[min(36rem,var(--available-height))] w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 sm:w-100"
       >
         <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
-          <PopoverTitle className="text-[15px] font-semibold">Sugar</PopoverTitle>
+          <PopoverTitle className="text-[15px] font-semibold">
+            Sugar
+          </PopoverTitle>
           <Badge variant="secondary" className="rounded-full">
             Demo
           </Badge>

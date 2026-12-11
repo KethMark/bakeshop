@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/sidebar/site-header";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { AdminQueryProvider } from "./query-provider";
 import { requireRolePage } from "@/lib/require-role-page";
+import { SugarLauncher } from "@/components/sugar/sugar-launcher";
 
 export const instant = false; 
 
@@ -29,6 +30,7 @@ export default async function Admin({
           <SiteHeader />
           <AdminQueryProvider>
             <TooltipProvider>{children}</TooltipProvider>
+            <SugarLauncher />
           </AdminQueryProvider>
         </SidebarInset>
       </SidebarProvider>
