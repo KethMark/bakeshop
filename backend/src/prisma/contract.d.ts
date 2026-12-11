@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'3cf242057ba6c0510eb89c7bf5557df25e44f9190e5b050ea0d7c42566c18937'>;
+  StorageHashBase<'7752ab7d01152c9db48566678ac634d9bca1a13ae9b0167af1317f1a03220941'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -441,6 +441,7 @@ export namespace Models {
     deliveredLongitude: FieldOutputTypes['public']['OrderDelivery']['deliveredLongitude'];
     latitude: FieldOutputTypes['public']['OrderDelivery']['latitude'];
     longitude: FieldOutputTypes['public']['OrderDelivery']['longitude'];
+    nearNotifiedAt: FieldOutputTypes['public']['OrderDelivery']['nearNotifiedAt'];
     orderId: FieldOutputTypes['public']['OrderDelivery']['orderId'];
     outForDeliveryAt: FieldOutputTypes['public']['OrderDelivery']['outForDeliveryAt'];
     phone: FieldOutputTypes['public']['OrderDelivery']['phone'];
@@ -1116,6 +1117,13 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/float8';
                   readonly codecId: 'pg/float8@1';
                   readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly nearNotifiedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly orderId: {
@@ -2499,6 +2507,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
               };
+              readonly nearNotifiedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly orderId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -2568,6 +2584,7 @@ type ContractBase = Omit<
                 readonly deliveredLongitude: { readonly column: 'deliveredLongitude' };
                 readonly latitude: { readonly column: 'latitude' };
                 readonly longitude: { readonly column: 'longitude' };
+                readonly nearNotifiedAt: { readonly column: 'nearNotifiedAt' };
                 readonly orderId: { readonly column: 'orderId' };
                 readonly outForDeliveryAt: { readonly column: 'outForDeliveryAt' };
                 readonly phone: { readonly column: 'phone' };

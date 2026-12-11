@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   IconCheck,
   IconChevronLeft,
+  IconMap,
   IconNavigation,
   IconPhone,
 } from "@tabler/icons-react";
@@ -56,6 +57,13 @@ const OrderRouteMap = dynamic(
   },
 );
 
+// Turn-by-turn directions, loaded when the rider opens them
+const RiderNavigation = dynamic(
+  () =>
+    import("./rider-navigation").then(({ RiderNavigation }) => RiderNavigation),
+  { ssr: false },
+);
+
 // A GPS fix less accurate than this (meters) can't prove where the rider is
 const MIN_ACCURACY = 100;
 
@@ -70,6 +78,7 @@ export function RiderTrip() {
   // trip moves on to the next stop
   const [confirming, setConfirming] = useState<RiderOrder | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [navigating, setNavigating] = useState(false);
   const now = useNow();
 
   const onTheWay =
@@ -161,6 +170,12 @@ export function RiderTrip() {
         type: "error",
       });
     }
+  }
+
+  function confirmDelivered() {
+    setNavigating(false);
+    setConfirming(current);
+    setConfirmOpen(true);
   }
 
   const barangays = [...new Set(onTheWay.map(({ barangay }) => barangay))];
@@ -281,6 +296,15 @@ export function RiderTrip() {
             </div>
 
             <div className="grid grid-cols-2 gap-2">
+              {home && (
+                <Button
+                  className="col-span-2"
+                  onClick={() => setNavigating(true)}
+                >
+                  <IconNavigation aria-hidden="true" />
+                  Navigate
+                </Button>
+              )}
               <a
                 href={`tel:${current.phone}`}
                 className={buttonVariants({ variant: "outline" })}
@@ -295,8 +319,8 @@ export function RiderTrip() {
                   rel="noreferrer"
                   className={buttonVariants({ variant: "outline" })}
                 >
-                  <IconNavigation aria-hidden="true" />
-                  Directions
+                  <IconMap aria-hidden="true" />
+                  Google Maps
                 </a>
               )}
             </div>
@@ -344,10 +368,7 @@ export function RiderTrip() {
               size="lg"
               className="w-full"
               disabled={!!blocked || delivered.isPending}
-              onClick={() => {
-                setConfirming(current);
-                setConfirmOpen(true);
-              }}
+              onClick={confirmDelivered}
             >
               <IconCheck aria-hidden="true" />
               Mark as delivered
@@ -360,6 +381,19 @@ export function RiderTrip() {
           </div>
         </div>
       </div>
+
+      {navigating && home && (
+        // A new stop starts a new route
+        <RiderNavigation
+          key={current.id}
+          order={current}
+          gps={sharing.gps}
+          offline={offline}
+          canDeliver={!blocked && !delivered.isPending}
+          onDeliver={confirmDelivered}
+          onExit={() => setNavigating(false)}
+        />
+      )}
 
       <Dialog
         open={confirmOpen}

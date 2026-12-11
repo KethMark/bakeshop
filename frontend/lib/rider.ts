@@ -236,13 +236,14 @@ export function useMarkDelivered() {
 // then every 15 seconds, and keeps the screen awake so the phone doesn't stop
 // sharing. Browsers only share while the page is open. position is the last
 // one sent, which is what the shop and the customer see too; gps is the
-// phone's latest fix and its accuracy in meters. offline is true while sends
-// get no answer; the latest position goes out once the signal is back.
+// phone's latest fix, its accuracy in meters and heading in degrees (null
+// while standing still). offline is true while sends get no answer; the
+// latest position goes out once the signal is back.
 export function useShareLocation(on: boolean) {
   const [position, setPosition] = useState<MapPoint | null>(null);
-  const [gps, setGps] = useState<(MapPoint & { accuracy: number }) | null>(
-    null,
-  );
+  const [gps, setGps] = useState<
+    (MapPoint & { accuracy: number; heading: number | null }) | null
+  >(null);
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
@@ -280,7 +281,12 @@ export function useShareLocation(on: boolean) {
     const watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
         latest = { latitude: coords.latitude, longitude: coords.longitude };
-        setGps({ ...latest, accuracy: coords.accuracy });
+        setGps({
+          ...latest,
+          accuracy: coords.accuracy,
+          // Phones report NaN while standing still
+          heading: Number.isNaN(coords.heading) ? null : coords.heading,
+        });
         if (!sentOnce) {
           sentOnce = true;
           void send();
@@ -292,7 +298,8 @@ export function useShareLocation(on: boolean) {
             ? "Allow location for this site so the shop and the customer can follow the delivery."
             : "Can't find where you are. Check that location is on.",
         ),
-      { enableHighAccuracy: true, maximumAge: 10_000 },
+      // About every second, for the navigation view
+      { enableHighAccuracy: true, maximumAge: 1_000 },
     );
     // Also while standing still, when the phone reports no new position
     const timer = setInterval(() => void send(), SHARE_EVERY_MS);

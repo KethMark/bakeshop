@@ -121,9 +121,11 @@ export function ShopPin() {
 export function RouteLine({
   route,
   color = "#c2410c",
+  width = 4,
 }: {
   route: Pick<Route, "geometry">;
   color?: string;
+  width?: number;
 }) {
   return (
     <Source type="geojson" data={route.geometry}>
@@ -132,7 +134,7 @@ export function RouteLine({
         layout={{ "line-cap": "round", "line-join": "round" }}
         paint={{
           "line-color": color,
-          "line-width": 4,
+          "line-width": width,
           "line-opacity": 0.85,
         }}
       />

@@ -925,6 +925,16 @@
                   "kind": "scalar"
                 }
               },
+              "nearNotifiedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "orderId": {
                 "nullable": false,
                 "type": {
@@ -1040,6 +1050,9 @@
                 },
                 "longitude": {
                   "column": "longitude"
+                },
+                "nearNotifiedAt": {
+                  "column": "nearNotifiedAt"
                 },
                 "orderId": {
                   "column": "orderId"
@@ -2775,6 +2788,14 @@
                   "dataType": "pg/float8",
                   "nullable": true
                 },
+                "nearNotifiedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "orderId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -3923,7 +3944,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "3cf242057ba6c0510eb89c7bf5557df25e44f9190e5b050ea0d7c42566c18937"
+    "storageHash": "7752ab7d01152c9db48566678ac634d9bca1a13ae9b0167af1317f1a03220941"
   },
   "capabilities": {
     "postgres": {
