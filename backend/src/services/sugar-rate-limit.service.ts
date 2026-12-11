@@ -1,0 +1,101 @@
+import { db } from "../prisma/db.js";
+
+// Limits how many messages can be sent to Sugar, because every message costs
+// Claude credits. The counts live in Postgres (SugarUsage), so the limit holds
+// across every server instance, not just the one that took the request.
+
+export type SugarCaller = "guest" | "customer" | "admin";
+
+type Window = { name: string; seconds: number };
+
+const MINUTE: Window = { name: "minute", seconds: 60 };
+const DAY: Window = { name: "day", seconds: 24 * 60 * 60 };
+
+// Messages allowed per window. Guests are counted by IP address, and many
+// phones on mobile data share one, so their daily limit isn't tiny.
+export const SUGAR_LIMITS: Record<SugarCaller, [Window, number][]> = {
+  guest: [
+    [MINUTE, 5],
+    [DAY, 40],
+  ],
+  customer: [
+    [MINUTE, 10],
+    [DAY, 150],
+  ],
+  admin: [
+    [MINUTE, 20],
+    [DAY, 400],
+  ],
+};
+
+export type SugarLimitResult =
+  | { allowed: true }
+  | { allowed: false; window: string; retryAfter: number };
+
+// Counts one message in a window and returns the new count and how many
+// seconds are left in the window. A window that has ended starts again at 1.
+async function countMessage(key: string, seconds: number) {
+  const plan = db.raw.sql`
+    INSERT INTO "public"."SugarUsage" ("key", "windowStart", "count")
+    VALUES (${key}, now(), 1)
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE
+        WHEN "SugarUsage"."windowStart" <= now() - make_interval(secs => ${seconds})
+        THEN 1
+        ELSE "SugarUsage"."count" + 1
+      END,
+      "windowStart" = CASE
+        WHEN "SugarUsage"."windowStart" <= now() - make_interval(secs => ${seconds})
+        THEN now()
+        ELSE "SugarUsage"."windowStart"
+      END
+    RETURNING
+      "count",
+      GREATEST(1, CEIL(EXTRACT(EPOCH FROM
+        "windowStart" + make_interval(secs => ${seconds}) - now()
+      )))::int4 AS "retryAfter"
+  `
+    .returnsRow({
+      count: { codecId: "pg/int4@1", nullable: false },
+      retryAfter: { codecId: "pg/int4@1", nullable: false },
+    })
+    .build();
+
+  const [row] = await db.query(plan);
+  return row!;
+}
+
+// Rows for windows that ended over a day ago. Run now and then, not on every
+// message.
+export async function clearOldSugarUsage() {
+  const plan = db.raw.sql`
+    DELETE FROM "public"."SugarUsage"
+    WHERE "windowStart" < now() - make_interval(secs => ${DAY.seconds * 2})
+  `
+    .affectedCount()
+    .build();
+  await db.query(plan);
+}
+
+// Counts this message for the caller and says whether it may go through.
+// who is "user:<id>" for a signed-in account or "ip:<address>" for a guest.
+export async function checkSugarLimit(
+  who: string,
+  caller: SugarCaller,
+): Promise<SugarLimitResult> {
+  let blocked: SugarLimitResult = { allowed: true };
+
+  // Every window is counted, so a burst still uses up the daily allowance
+  for (const [window, max] of SUGAR_LIMITS[caller]) {
+    const { count, retryAfter } = await countMessage(
+      `${who}:${window.name}`,
+      window.seconds,
+    );
+    if (count > max && (blocked.allowed || retryAfter > blocked.retryAfter)) {
+      blocked = { allowed: false, window: window.name, retryAfter };
+    }
+  }
+
+  if (Math.random() < 0.01) void clearOldSugarUsage().catch(() => {});
+  return blocked;
+}

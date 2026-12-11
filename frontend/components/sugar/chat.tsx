@@ -46,6 +46,16 @@ import {
 } from "ai";
 import { Input } from "../ui/input";
 import { StepRow } from "./step-row";
+import { ApprovalCard, isApprovalPart } from "./approval-card";
+import { CheckoutPreviewCard } from "./checkout-preview";
+import {
+  OrdersCard,
+  ResultLink,
+  myOrderHref,
+  type SugarOrder,
+} from "./orders-card";
+import { myOrdersQueryKey } from "@/lib/my-orders";
+import { productsQueryKey } from "@/hooks/use-products";
 import Link from "next/link";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { peso, type Category } from "@/lib/products";
@@ -74,6 +84,31 @@ function ratingLabel(product: SuggestedProduct) {
 }
 
 type SignedOut = { signedIn: false };
+type ToolError = { error: string };
+export type OrderStatusResult =
+  | { orderCode: string; status: OrderStatus }
+  | { orderCode: string; error: string };
+export type CheckoutPreview = {
+  items: {
+    productId: number;
+    name: string;
+    price: number;
+    quantity: number;
+    subtotal: number;
+  }[];
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  paymentMethod: string;
+  address: {
+    id: number;
+    label: string | null;
+    recipientName: string | null;
+    street: string;
+    barangay: string;
+    city: string;
+  };
+};
 type CartChange =
   | SignedOut
   | { signedIn: true; error: string }
@@ -111,8 +146,58 @@ export type ChatMessage = UIMessage<
     };
     getInventory: { input: Record<string, never>; output: unknown };
     updateOrderStatus: {
-      input: { orderCode: string; status: OrderStatus };
-      output: { orderCode: string; status: OrderStatus } | { error: string };
+      input: { orderCodes: string[]; status: OrderStatus };
+      output: { results: OrderStatusResult[] };
+    };
+    restockProduct: {
+      input: { productId: number; productName: string; quantity: number };
+      output: { name: string; added: number; stock: number } | ToolError;
+    };
+    setParStock: {
+      input: { productId: number; productName: string; parStock: number };
+      output: { name: string; parStock: number } | ToolError;
+    };
+    findRiders: { input: Record<string, never>; output: unknown };
+    assignRider: {
+      input: {
+        orderCodes: string[];
+        riderId: string | null;
+        riderName: string | null;
+      };
+      output: { orderCodes: string[]; riderName: string | null } | ToolError;
+    };
+    getMyOrders: {
+      input: { show?: "active" | "all" };
+      output:
+        | SignedOut
+        | { signedIn: true; totalOrders: number; orders: SugarOrder[] };
+    };
+    getMyAddresses: { input: Record<string, never>; output: unknown };
+    cancelMyOrder: {
+      input: { orderCodes: string[] };
+      output: SignedOut | { signedIn: true; results: OrderStatusResult[] };
+    };
+    previewCheckout: {
+      input: {
+        items?: { productId: number; quantity: number }[];
+        addressId?: number;
+      };
+      output: SignedOut | ({ signedIn: true } & (ToolError | CheckoutPreview));
+    };
+    placeOrder: {
+      input: {
+        items: { productId: number; name: string; quantity: number }[];
+        addressId: number;
+        recipientName: string;
+        city: string;
+        total: number;
+      };
+      output:
+        | SignedOut
+        | ({ signedIn: true } & (
+            | ToolError
+            | { orderCode: string; total: number }
+          ));
     };
     getProductReviews: { input: { productId: number }; output: unknown };
     viewCart: { input: Record<string, never>; output: CartView };
@@ -137,6 +222,24 @@ const sugarChat = new Chat<ChatMessage>({
 });
 
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
+
+// What to show when a message didn't go through. The API sends
+// { message } with a 429 when the chat's rate limit is reached.
+function sugarErrorMessage(error: Error) {
+  try {
+    const body: unknown = JSON.parse(error.message);
+    if (
+      body &&
+      typeof body === "object" &&
+      "message" in body &&
+      typeof body.message === "string"
+    )
+      return body.message;
+  } catch {
+    // Not JSON, e.g. the network is down
+  }
+  return "Sugar couldn't answer right now. Please try again.";
+}
 
 export function resetSugarChat() {
   void sugarChat.stop();
@@ -219,15 +322,76 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
 
   const steps = message.parts.filter(
     (part) =>
-      part.type === "reasoning" ||
+      // Claude's thinking is summarized or left out, so skip empty rows
+      (part.type === "reasoning" && part.text.trim().length > 0) ||
       (part.type.startsWith("tool-") && part.type !== "tool-showProducts"),
   );
-  const pendingApprovals = message.parts.filter(
-    (part) =>
-      part.type === "tool-updateOrderStatus" &&
-      part.state === "approval-requested" &&
-      !part.approval.isAutomatic,
-  );
+  const pendingApprovals = message.parts
+    .filter(isApprovalPart)
+    .filter(
+      (part) =>
+        part.state === "approval-requested" && !part.approval.isAutomatic,
+    );
+  const myOrders = message.parts
+    .flatMap((part) =>
+      part.type === "tool-getMyOrders" &&
+      part.state === "output-available" &&
+      part.output.signedIn
+        ? [part.output]
+        : [],
+    )
+    .at(-1);
+  // Links to where a finished change shows in the app
+  const resultLinks = message.parts.filter(isApprovalPart).flatMap((part) => {
+    if (part.state !== "output-available") return [];
+    const key = part.toolCallId;
+    switch (part.type) {
+      case "tool-placeOrder":
+        return part.output.signedIn && "orderCode" in part.output
+          ? [
+              {
+                key,
+                href: myOrderHref(part.output.orderCode),
+                label: `View ${part.output.orderCode} on My Orders`,
+              },
+            ]
+          : [];
+      case "tool-cancelMyOrder":
+        return part.output.signedIn &&
+          part.output.results.some((result) => "status" in result)
+          ? [{ key, href: "/orders", label: "Open My Orders" }]
+          : [];
+      case "tool-updateOrderStatus":
+        return part.output.results.some((result) => "status" in result)
+          ? [{ key, href: "/admin/orders", label: "Open the Orders page" }]
+          : [];
+      case "tool-assignRider":
+        return "error" in part.output
+          ? []
+          : [{ key, href: "/admin/orders", label: "Open the Orders page" }];
+      case "tool-restockProduct":
+      case "tool-setParStock":
+        return "error" in part.output
+          ? []
+          : [
+              {
+                key,
+                href: "/admin/inventory",
+                label: "Open the Inventory page",
+              },
+            ];
+    }
+  });
+  const checkoutPreview = message.parts
+    .flatMap((part) =>
+      part.type === "tool-previewCheckout" &&
+      part.state === "output-available" &&
+      part.output.signedIn &&
+      !("error" in part.output)
+        ? [part.output]
+        : [],
+    )
+    .at(-1);
   const suggested = message.parts.flatMap((part) =>
     part.type === "tool-showProducts" && part.state === "output-available"
       ? part.output
@@ -246,7 +410,11 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
       (part.type === "tool-viewCart" ||
         part.type === "tool-addToCart" ||
         part.type === "tool-updateCartQuantity" ||
-        part.type === "tool-removeFromCart") &&
+        part.type === "tool-removeFromCart" ||
+        part.type === "tool-cancelMyOrder" ||
+        part.type === "tool-getMyOrders" ||
+        part.type === "tool-previewCheckout" ||
+        part.type === "tool-placeOrder") &&
       part.state === "output-available" &&
       !part.output.signedIn,
   );
@@ -280,57 +448,25 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             </Trace>
           )}
           {reply && <Markdown>{reply}</Markdown>}
-          {pendingApprovals.map(
-            (part) =>
-              part.type === "tool-updateOrderStatus" &&
-              part.state === "approval-requested" && (
-                <div
-                  key={part.toolCallId}
-                  className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-3"
-                >
-                  <p className="text-sm">
-                    {part.input.status === "Cancelled" ? (
-                      <>
-                        Cancel order{" "}
-                        <span className="font-medium">
-                          {part.input.orderCode}
-                        </span>
-                        ? Its items go back in stock.
-                      </>
-                    ) : (
-                      <>
-                        Move order{" "}
-                        <span className="font-medium">
-                          {part.input.orderCode}
-                        </span>{" "}
-                        to{" "}
-                        <span className="font-medium">
-                          {part.input.status}
-                        </span>
-                        ?
-                      </>
-                    )}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => respondToApproval(part.approval.id, true)}
-                    >
-                      Confirm
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => respondToApproval(part.approval.id, false)}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              ),
+          {myOrders && (
+            <OrdersCard
+              orders={myOrders.orders}
+              totalOrders={myOrders.totalOrders}
+            />
           )}
+          {checkoutPreview && <CheckoutPreviewCard preview={checkoutPreview} />}
+          {pendingApprovals.map((part) => (
+            <ApprovalCard
+              key={part.toolCallId}
+              part={part}
+              respond={respondToApproval}
+            />
+          ))}
+          {resultLinks.map((link) => (
+            <ResultLink key={link.key} href={link.href}>
+              {link.label}
+            </ResultLink>
+          ))}
           {suggested.length === 1 &&
             suggested.map((product) => (
               <div
@@ -433,7 +569,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
           )}
           {needsSignIn && (
             <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
-              <p className="text-sm">Sign in to use your cart.</p>
+              <p className="text-sm">Sign in to use your cart and orders.</p>
               <Link href="/login" className={buttonVariants({ size: "sm" })}>
                 Sign in
                 <IconArrowUpRight className="size-4" stroke={1.5} />
@@ -513,7 +649,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
 });
 
 export function SugarChat() {
-  const { messages, sendMessage, status, addToolApprovalResponse } =
+  const { messages, sendMessage, status, error, addToolApprovalResponse } =
     useChat<ChatMessage>({ chat: sugarChat });
 
   const respondToApproval = React.useCallback(
@@ -524,14 +660,29 @@ export function SugarChat() {
   );
 
   const queryClient = useQueryClient();
-  const orderStatusChanged = messages
-    .at(-1)
-    ?.parts.some(
-      (part) =>
-        part.type === "tool-updateOrderStatus" &&
-        part.state === "output-available" &&
-        !("error" in part.output),
-    );
+  const lastParts = messages.at(-1)?.parts ?? [];
+  // Counts, so each new change refreshes the pages again
+  const ordersChanged = lastParts.filter(
+    (part) =>
+      (part.type === "tool-updateOrderStatus" ||
+        part.type === "tool-assignRider") &&
+      part.state === "output-available" &&
+      !("error" in part.output),
+  ).length;
+  const stockChanged = lastParts.filter(
+    (part) =>
+      (part.type === "tool-restockProduct" ||
+        part.type === "tool-setParStock") &&
+      part.state === "output-available" &&
+      !("error" in part.output),
+  ).length;
+  const myOrdersChanged = lastParts.filter(
+    (part) =>
+      (part.type === "tool-placeOrder" || part.type === "tool-cancelMyOrder") &&
+      part.state === "output-available" &&
+      part.output.signedIn &&
+      !("error" in part.output),
+  ).length;
 
   const cartChanges =
     messages
@@ -551,8 +702,20 @@ export function SugarChat() {
   }, [cartChanges, queryClient]);
 
   React.useEffect(() => {
-    if (orderStatusChanged) void refreshAfterOrderChange(queryClient);
-  }, [orderStatusChanged, queryClient]);
+    if (ordersChanged > 0) void refreshAfterOrderChange(queryClient);
+  }, [ordersChanged, queryClient]);
+
+  React.useEffect(() => {
+    if (stockChanged > 0)
+      void queryClient.invalidateQueries({ queryKey: productsQueryKey });
+  }, [stockChanged, queryClient]);
+
+  React.useEffect(() => {
+    if (myOrdersChanged === 0) return;
+    void queryClient.invalidateQueries({ queryKey: myOrdersQueryKey });
+    void queryClient.invalidateQueries({ queryKey: cartQueryKey });
+    void queryClient.invalidateQueries({ queryKey: productsQueryKey });
+  }, [myOrdersChanged, queryClient]);
 
   const [selectedImages, setSelectedImages] = React.useState<SelectedImage[]>(
     [],
@@ -699,6 +862,14 @@ export function SugarChat() {
         )}
 
         <div className="mx-auto w-full max-w-175 px-4 pt-2">
+          {error && (
+            <p
+              role="alert"
+              className="mb-2 rounded-2xl bg-muted px-4 py-2.5 text-sm text-muted-foreground"
+            >
+              {sugarErrorMessage(error)}
+            </p>
+          )}
           <form ref={formRef} onSubmit={onSubmit} className="w-full">
             <Input
               ref={fileInputRef}

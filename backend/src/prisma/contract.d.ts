@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7752ab7d01152c9db48566678ac634d9bca1a13ae9b0167af1317f1a03220941'>;
+  StorageHashBase<'31a5d6ccbd7ac024afce0d566b9b86d4afc88cd8c71aab434ef96a734571f8a7'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -547,6 +547,12 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_SugarUsage = {
+    count: FieldOutputTypes['public']['SugarUsage']['count'];
+    key: FieldOutputTypes['public']['SugarUsage']['key'];
+    windowStart: FieldOutputTypes['public']['SugarUsage']['windowStart'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
@@ -599,6 +605,7 @@ export declare const models: {
     RiderProfile: Models.public_RiderProfile;
     RiderTrailPoint: Models.public_RiderTrailPoint;
     Session: Models.public_Session;
+    SugarUsage: Models.public_SugarUsage;
     User: Models.public_User;
     Verification: Models.public_Verification;
   };
@@ -1823,6 +1830,38 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly SugarUsage: {
+              columns: {
+                readonly count: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly key: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly windowStart: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['key'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly user: {
               columns: {
                 readonly createdAt: {
@@ -2015,6 +2054,10 @@ type ContractBase = Omit<
     readonly RiderTrailPoint: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'RiderTrailPoint';
+    };
+    readonly SugarUsage: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'SugarUsage';
     };
     readonly account: { readonly namespace: 'public' & NamespaceId; readonly model: 'Account' };
     readonly session: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
@@ -3167,6 +3210,36 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userAgent: { readonly column: 'userAgent' };
                 readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly SugarUsage: {
+            readonly fields: {
+              readonly count: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly key: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly windowStart: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'SugarUsage';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly count: { readonly column: 'count' };
+                readonly key: { readonly column: 'key' };
+                readonly windowStart: { readonly column: 'windowStart' };
               };
             };
           };

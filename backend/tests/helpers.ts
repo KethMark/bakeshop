@@ -68,7 +68,7 @@ export function startApi() {
   });
 
   beforeEach(() =>
-    sql.query(`TRUNCATE "user", "Product" RESTART IDENTITY CASCADE`),
+    sql.query(`TRUNCATE "user", "Product", "SugarUsage" RESTART IDENTITY CASCADE`),
   );
 
   after(async () => {

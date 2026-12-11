@@ -15,6 +15,7 @@ import { adminOverviewRouter } from "./routers/admin-overview.router.js";
 import { adminRiderRouter } from "./routers/admin-rider.router.js";
 import { riderRouter } from "./routers/rider.router.js";
 import { sugarRouter } from "./routers/sugar.router.js";
+import { limitSugar } from "./middlewares/sugar-rate-limit.js";
 
 const app: Express = express();
 const port = Number(process.env["PORT"] ?? 4000);
@@ -28,7 +29,13 @@ app.use(
 );
 
 app.all("/api/auth/*splat", toNodeHandler(auth));
-app.use("/api/v1/sugar", express.json({ limit: "10mb" }), sugarRouter);
+// The rate limit runs before the (large) body is read
+app.use(
+  "/api/v1/sugar",
+  limitSugar,
+  express.json({ limit: "10mb" }),
+  sugarRouter,
+);
 app.use(express.json());
 
 app.use("/api/v1/products/:productId/reviews", reviewRouter);
