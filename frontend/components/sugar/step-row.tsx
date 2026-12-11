@@ -202,7 +202,7 @@ function changeTitles(part: ApprovalPart) {
           };
     }
     case "tool-cancelMyOrder": {
-      const code = part.input?.orderCode ?? "your order";
+      const code = ordersLabel(part.input?.orderCodes);
       return {
         running: `Cancelling ${code}`,
         done: `Cancelled ${code}`,

@@ -423,15 +423,22 @@ export function customerTools(userId: string | null): ToolSet {
 
     getMyOrders: tool({
       description:
-        "The customer's 10 newest orders: order code, status, date, items, total with delivery, where it's going, the rider's first name, whether the rider is near (about 500 m away), and whether the customer can still cancel it.",
-      inputSchema: z.object({}),
-      execute: async () => {
+        "The customer's orders, newest first (up to 10): order code, status, date, items, total with delivery, where it's going, the rider's first name, whether the rider is near (about 500 m away), and whether the customer can still cancel it. The app shows them as order cards with a live map for orders on the way, so don't list them again. Use show \"active\" for orders not yet delivered or cancelled.",
+      inputSchema: z.object({ show: z.enum(["active", "all"]).nullish() }),
+      execute: async ({ show }) => {
         if (!userId) return signedOut;
 
         const orders = await orderService.listMyOrders(userId);
+        const shown =
+          show === "active"
+            ? orders.filter(
+                (order) => order.status !== "Done" && order.status !== "Cancelled",
+              )
+            : orders;
         return {
           signedIn: true as const,
-          orders: orders.slice(0, 10).map((order) => ({
+          totalOrders: orders.length,
+          orders: shown.slice(0, 10).map((order) => ({
             orderCode: order.orderId,
             status: order.status,
             createdAt: order.createdAt,
@@ -454,27 +461,35 @@ export function customerTools(userId: string | null): ToolSet {
 
     cancelMyOrder: tool({
       description:
-        'Cancel one of the customer\'s orders. Only orders still "In process" can be cancelled. The customer confirms before it runs. Use the order code from getMyOrders.',
-      inputSchema: z.object({ orderCode }),
-      execute: async ({ orderCode }) => {
+        'Cancel one or more of the customer\'s orders. Only orders still "In process" can be cancelled. Each order is cancelled on its own, so some may fail. The customer confirms before it runs. Use order codes from getMyOrders.',
+      inputSchema: z.object({
+        orderCodes: z.array(orderCode).min(1).max(10),
+      }),
+      execute: async ({ orderCodes }) => {
         if (!userId) return signedOut;
 
-        const order = await findMyOrder(orderCode);
-        if (!order)
-          return { signedIn: true as const, error: "Order not found." };
-
-        try {
-          const cancelled = await orderService.cancelMyOrder(userId, order.id);
-          return {
-            signedIn: true as const,
-            orderCode: cancelled.orderId,
-            status: cancelled.status,
-          };
-        } catch (error) {
-          if (error instanceof orderService.OrderError)
-            return { signedIn: true as const, error: error.message };
-          throw error;
+        const results: (
+          | { orderCode: string; status: string }
+          | { orderCode: string; error: string }
+        )[] = [];
+        for (const code of orderCodes) {
+          const order = await findMyOrder(code);
+          if (!order) {
+            results.push({ orderCode: code, error: "Order not found." });
+            continue;
+          }
+          try {
+            const cancelled = await orderService.cancelMyOrder(userId, order.id);
+            results.push({
+              orderCode: cancelled.orderId,
+              status: cancelled.status,
+            });
+          } catch (error) {
+            if (!(error instanceof orderService.OrderError)) throw error;
+            results.push({ orderCode: code, error: error.message });
+          }
         }
+        return { signedIn: true as const, results };
       },
     }),
 

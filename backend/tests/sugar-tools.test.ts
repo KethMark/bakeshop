@@ -144,13 +144,12 @@ describe("customer: orders", () => {
     const code = await placeOrder(cookie, cake.id, 2);
 
     const result = await run(customerTools(userId), "cancelMyOrder", {
-      orderCode: code,
+      orderCodes: [code],
     });
 
     assert.deepEqual(result, {
       signedIn: true,
-      orderCode: code,
-      status: "Cancelled",
+      results: [{ orderCode: code, status: "Cancelled" }],
     });
     assert.equal((await findProduct(cake.id))!.stock, 5);
   });
@@ -162,10 +161,52 @@ describe("customer: orders", () => {
     const code = await placeOrder(owner.cookie, cake.id);
 
     const result = await run(customerTools(other.userId), "cancelMyOrder", {
-      orderCode: code,
+      orderCodes: [code],
     });
 
-    assert.equal(result.error, "Order not found.");
+    assert.deepEqual(result.results, [
+      { orderCode: code, error: "Order not found." },
+    ]);
+  });
+
+  test("cancels several orders and reports the ones it couldn't", async () => {
+    const { cookie, userId } = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const first = await placeOrder(cookie, cake.id);
+    const second = await placeOrder(cookie, cake.id);
+    const baking = await placeOrder(cookie, cake.id);
+    await run(adminTools, "updateOrderStatus", {
+      orderCodes: [baking],
+      status: "Baking",
+    });
+
+    const { results } = await run(customerTools(userId), "cancelMyOrder", {
+      orderCodes: [first, second, baking],
+    });
+
+    assert.deepEqual(results.slice(0, 2), [
+      { orderCode: first, status: "Cancelled" },
+      { orderCode: second, status: "Cancelled" },
+    ]);
+    assert.match(results[2].error, /can't be cancelled/);
+    assert.equal((await findProduct(cake.id))!.stock, 4);
+  });
+
+  test("shows only active orders when asked", async () => {
+    const { cookie, userId } = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const kept = await placeOrder(cookie, cake.id);
+    const cancelled = await placeOrder(cookie, cake.id);
+    const tools = customerTools(userId);
+    await run(tools, "cancelMyOrder", { orderCodes: [cancelled] });
+
+    const result = await run(tools, "getMyOrders", { show: "active" });
+
+    assert.equal(result.totalOrders, 2);
+    assert.deepEqual(
+      result.orders.map((order: { orderCode: string }) => order.orderCode),
+      [kept],
+    );
   });
 });
 

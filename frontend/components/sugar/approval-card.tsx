@@ -1,4 +1,7 @@
 import React from "react";
+import { IconMapPin } from "@tabler/icons-react";
+
+import { useAdminOrders } from "@/lib/admin-orders";
 
 import { Button } from "@/components/ui/button";
 import { peso } from "@/lib/products";
@@ -81,9 +84,14 @@ function Question({ part }: { part: ApprovalPart }) {
         <>Take the rider off {ordersLabel(part.input.orderCodes)}?</>
       );
     case "tool-cancelMyOrder":
-      return (
+      return part.input.orderCodes.length === 1 ? (
         <>
-          Cancel order <Strong>{part.input.orderCode}</Strong>?
+          Cancel order <Strong>{part.input.orderCodes[0]}</Strong>?
+        </>
+      ) : (
+        <>
+          Cancel {ordersLabel(part.input.orderCodes)}? Orders already being
+          baked can&apos;t be cancelled and stay as they are.
         </>
       );
     case "tool-placeOrder":
@@ -104,17 +112,58 @@ function Question({ part }: { part: ApprovalPart }) {
   }
 }
 
-// With three or more orders the question only gives a count, so list them
+// Each order on an admin card with where it's going, from the same data
+// as the Orders page, so the admin can see what they're confirming
+function AdminOrderList({ codes }: { codes: string[] }) {
+  const { data: orders } = useAdminOrders();
+  return (
+    <ul className="divide-y rounded-lg border bg-background text-xs">
+      {codes.map((code) => {
+        const order = orders?.find((candidate) => candidate.orderId === code);
+        return (
+          <li key={code} className="flex items-start gap-2 px-2.5 py-2">
+            <IconMapPin
+              className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+              stroke={1.5}
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{code}</span>
+              {order ? (
+                <span className="block text-muted-foreground">
+                  {order.recipientName ?? order.customerName} ·{" "}
+                  {[order.barangay, order.city].filter(Boolean).join(", ")} ·{" "}
+                  {order.items
+                    .map((item) => `${item.name} ×${item.quantity}`)
+                    .join(", ")}
+                </span>
+              ) : (
+                <span className="block text-muted-foreground">
+                  Loading the address…
+                </span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// Orders listed under the question, when it only names them
 function OrderList({ part }: { part: ApprovalPart }) {
   if (part.state !== "approval-requested") return null;
   if (
-    part.type !== "tool-updateOrderStatus" &&
-    part.type !== "tool-assignRider"
+    part.type === "tool-updateOrderStatus" ||
+    part.type === "tool-assignRider"
   )
-    return null;
-  const codes = part.input.orderCodes;
-  if (codes.length < 3) return null;
-  return <p className="text-muted-foreground">{codes.join(", ")}</p>;
+    return <AdminOrderList codes={part.input.orderCodes} />;
+  if (part.type === "tool-cancelMyOrder" && part.input.orderCodes.length > 2)
+    return (
+      <p className="text-muted-foreground">
+        {part.input.orderCodes.join(", ")}
+      </p>
+    );
+  return null;
 }
 
 const confirmLabels: Partial<Record<ApprovalPart["type"], string>> = {
@@ -134,7 +183,7 @@ export function ApprovalCard({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-3">
-      <div className="flex flex-col gap-1 text-sm">
+      <div className="flex flex-col gap-2 text-sm">
         <p>
           <Question part={part} />
         </p>
@@ -142,7 +191,10 @@ export function ApprovalCard({
       </div>
       <div className="flex gap-2">
         <Button type="button" size="sm" onClick={() => respond(id, true)}>
-          {confirmLabels[part.type] ?? "Confirm"}
+          {part.type === "tool-cancelMyOrder" &&
+          part.input.orderCodes.length > 1
+            ? "Cancel orders"
+            : (confirmLabels[part.type] ?? "Confirm")}
         </Button>
         <Button
           type="button"
@@ -150,7 +202,11 @@ export function ApprovalCard({
           variant="outline"
           onClick={() => respond(id, false)}
         >
-          {part.type === "tool-cancelMyOrder" ? "Keep order" : "Cancel"}
+          {part.type === "tool-cancelMyOrder"
+            ? part.input.orderCodes.length > 1
+              ? "Keep them"
+              : "Keep order"
+            : "Cancel"}
         </Button>
       </div>
     </div>

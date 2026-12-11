@@ -45,9 +45,15 @@ const placedAt = new Intl.DateTimeFormat("en-PH", {
 type OrderCardProps = {
   order: MyOrder;
   onRate: (item: MyOrderItem) => void;
+  // Opened from a link to this order, e.g. from Sugar
+  highlighted?: boolean;
 };
 
-export function OrderCard({ order, onRate }: OrderCardProps) {
+export function OrderCard({
+  order,
+  onRate,
+  highlighted = false,
+}: OrderCardProps) {
   const [expanded, setExpanded] = useState(false);
   const delivered = isDelivered(order);
   const cancelled = isCancelled(order);
@@ -59,8 +65,13 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
 
   return (
     <article
+      id={order.orderId}
       aria-labelledby={`order-${order.id}`}
-      className="rounded-xl border bg-background p-4 sm:p-5"
+      aria-current={highlighted || undefined}
+      className={cn(
+        "scroll-mt-32 rounded-xl border bg-background p-4 transition-shadow duration-700 sm:p-5",
+        highlighted && "border-primary ring-2 ring-primary/30",
+      )}
     >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">

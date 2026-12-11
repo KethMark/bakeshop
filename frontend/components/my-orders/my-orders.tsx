@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { IconLock, IconReceipt } from "@tabler/icons-react";
 
@@ -38,6 +38,31 @@ export function MyOrders() {
   const [filter, setFilter] = useState<Filter>("all");
   // The item whose review dialog is open
   const [reviewing, setReviewing] = useState<MyOrderItem | null>(null);
+  // An order opened from a link like /orders#ORD-…, e.g. from Sugar
+  const [highlighted, setHighlighted] = useState<string | null>(null);
+  const loaded = !!orders.data;
+
+  useEffect(() => {
+    // The linked order shows whatever the filter was
+    const readHash = () => {
+      const code = decodeURIComponent(window.location.hash.slice(1)) || null;
+      setHighlighted(code);
+      if (code) setFilter("all");
+    };
+    readHash();
+    window.addEventListener("hashchange", readHash);
+    return () => window.removeEventListener("hashchange", readHash);
+  }, []);
+
+  // Once the orders are on the page, scroll to the linked one
+  useEffect(() => {
+    if (!highlighted || !loaded) return;
+    requestAnimationFrame(() =>
+      document
+        .getElementById(highlighted)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  }, [highlighted, loaded]);
 
   const all = orders.data ?? [];
   const active = all.filter(isActive);
@@ -60,7 +85,12 @@ export function MyOrders() {
     },
     // Only once there is something to show
     ...(cancelled.length > 0 || filter === "cancelled"
-      ? [{ value: "cancelled" as const, label: `Cancelled (${cancelled.length})` }]
+      ? [
+          {
+            value: "cancelled" as const,
+            label: `Cancelled (${cancelled.length})`,
+          },
+        ]
       : []),
   ];
 
@@ -94,7 +124,10 @@ export function MyOrders() {
           action={{ href: "/login", label: "Sign in" }}
         />
       ) : orders.isError ? (
-        <p role="alert" className="rounded-xl border p-5 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-xl border p-5 text-sm text-destructive"
+        >
           Could not load your orders. Refresh the page to try again.
         </p>
       ) : all.length === 0 ? (
@@ -140,7 +173,12 @@ export function MyOrders() {
           ) : (
             <div className="space-y-4">
               {shown.map((order) => (
-                <OrderCard key={order.id} order={order} onRate={setReviewing} />
+                <OrderCard
+                  key={order.id}
+                  order={order}
+                  onRate={setReviewing}
+                  highlighted={order.orderId === highlighted}
+                />
               ))}
             </div>
           )}

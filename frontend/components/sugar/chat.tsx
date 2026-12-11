@@ -48,6 +48,12 @@ import { Input } from "../ui/input";
 import { StepRow } from "./step-row";
 import { ApprovalCard, isApprovalPart } from "./approval-card";
 import { CheckoutPreviewCard } from "./checkout-preview";
+import {
+  OrdersCard,
+  ResultLink,
+  myOrderHref,
+  type SugarOrder,
+} from "./orders-card";
 import { myOrdersQueryKey } from "@/lib/my-orders";
 import { productsQueryKey } from "@/hooks/use-products";
 import Link from "next/link";
@@ -160,16 +166,16 @@ export type ChatMessage = UIMessage<
       };
       output: { orderCodes: string[]; riderName: string | null } | ToolError;
     };
-    getMyOrders: { input: Record<string, never>; output: unknown };
-    getMyAddresses: { input: Record<string, never>; output: unknown };
-    cancelMyOrder: {
-      input: { orderCode: string };
+    getMyOrders: {
+      input: { show?: "active" | "all" };
       output:
         | SignedOut
-        | ({ signedIn: true } & (
-            | ToolError
-            | { orderCode: string; status: string }
-          ));
+        | { signedIn: true; totalOrders: number; orders: SugarOrder[] };
+    };
+    getMyAddresses: { input: Record<string, never>; output: unknown };
+    cancelMyOrder: {
+      input: { orderCodes: string[] };
+      output: SignedOut | { signedIn: true; results: OrderStatusResult[] };
     };
     previewCheckout: {
       input: {
@@ -308,6 +314,56 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
       (part) =>
         part.state === "approval-requested" && !part.approval.isAutomatic,
     );
+  const myOrders = message.parts
+    .flatMap((part) =>
+      part.type === "tool-getMyOrders" &&
+      part.state === "output-available" &&
+      part.output.signedIn
+        ? [part.output]
+        : [],
+    )
+    .at(-1);
+  // Links to where a finished change shows in the app
+  const resultLinks = message.parts.filter(isApprovalPart).flatMap((part) => {
+    if (part.state !== "output-available") return [];
+    const key = part.toolCallId;
+    switch (part.type) {
+      case "tool-placeOrder":
+        return part.output.signedIn && "orderCode" in part.output
+          ? [
+              {
+                key,
+                href: myOrderHref(part.output.orderCode),
+                label: `View ${part.output.orderCode} on My Orders`,
+              },
+            ]
+          : [];
+      case "tool-cancelMyOrder":
+        return part.output.signedIn &&
+          part.output.results.some((result) => "status" in result)
+          ? [{ key, href: "/orders", label: "Open My Orders" }]
+          : [];
+      case "tool-updateOrderStatus":
+        return part.output.results.some((result) => "status" in result)
+          ? [{ key, href: "/admin/orders", label: "Open the Orders page" }]
+          : [];
+      case "tool-assignRider":
+        return "error" in part.output
+          ? []
+          : [{ key, href: "/admin/orders", label: "Open the Orders page" }];
+      case "tool-restockProduct":
+      case "tool-setParStock":
+        return "error" in part.output
+          ? []
+          : [
+              {
+                key,
+                href: "/admin/inventory",
+                label: "Open the Inventory page",
+              },
+            ];
+    }
+  });
   const checkoutPreview = message.parts
     .flatMap((part) =>
       part.type === "tool-previewCheckout" &&
@@ -338,6 +394,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         part.type === "tool-updateCartQuantity" ||
         part.type === "tool-removeFromCart" ||
         part.type === "tool-cancelMyOrder" ||
+        part.type === "tool-getMyOrders" ||
         part.type === "tool-previewCheckout" ||
         part.type === "tool-placeOrder") &&
       part.state === "output-available" &&
@@ -373,6 +430,12 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             </Trace>
           )}
           {reply && <Markdown>{reply}</Markdown>}
+          {myOrders && (
+            <OrdersCard
+              orders={myOrders.orders}
+              totalOrders={myOrders.totalOrders}
+            />
+          )}
           {checkoutPreview && <CheckoutPreviewCard preview={checkoutPreview} />}
           {pendingApprovals.map((part) => (
             <ApprovalCard
@@ -380,6 +443,11 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
               part={part}
               respond={respondToApproval}
             />
+          ))}
+          {resultLinks.map((link) => (
+            <ResultLink key={link.key} href={link.href}>
+              {link.label}
+            </ResultLink>
           ))}
           {suggested.length === 1 &&
             suggested.map((product) => (
