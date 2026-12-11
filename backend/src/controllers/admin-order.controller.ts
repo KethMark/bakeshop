@@ -29,7 +29,12 @@ export async function updateOrderStatus(req: Request, res: Response) {
   }
 
   try {
-    res.json(await adminOrderService.updateOrderStatus(id.data, body.data.status));
+    res.json(
+      await adminOrderService.updateOrderStatus(id.data, body.data.status, {
+        // Marked delivered by the shop, not by the rider at the door
+        deliveredById: res.locals["userId"],
+      }),
+    );
   } catch (error) {
     if (error instanceof adminOrderService.AdminOrderError) {
       res.status(error.status).json({ message: error.message });
@@ -40,24 +45,20 @@ export async function updateOrderStatus(req: Request, res: Response) {
 }
 
 export async function assignRider(req: Request, res: Response) {
-  const id = orderIdParamSchema.safeParse(req.params["id"]);
-
-  if (!id.success) {
-    res.status(404).json({ message: "Order not found." });
-    return;
-  }
-
   const body = orderRiderSchema.safeParse(req.body);
 
   if (!body.success) {
     res.status(422).json({
-      message: 'Send { "riderId": "..." }, or null to take the rider off.',
+      message:
+        'Send { "ids": [1, 2], "riderId": "..." }, or riderId null to take the rider off.',
     });
     return;
   }
 
   try {
-    res.json(await adminOrderService.assignRider(id.data, body.data.riderId));
+    res.json(
+      await adminOrderService.assignRider(body.data.ids, body.data.riderId),
+    );
   } catch (error) {
     if (error instanceof adminOrderService.AdminOrderError) {
       res.status(error.status).json({ message: error.message });

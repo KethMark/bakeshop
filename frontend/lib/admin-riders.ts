@@ -4,6 +4,7 @@ import axios from "axios";
 import type { Rider, RiderDetails } from "@/components/riders/schema";
 import { adminOrdersQueryKey } from "@/lib/admin-orders";
 import { API_ORIGIN } from "@/lib/api-urls";
+import type { MapPoint } from "@/lib/delivery-locations";
 import type { RiderDay } from "@/lib/rider";
 import type { RiderFormValues } from "@/lib/rider-schema";
 
@@ -57,6 +58,53 @@ export function useAdminRiderDay(id: string, date: string) {
       );
       return data;
     },
+  });
+}
+
+// Where the rider's phone was during one day ("2026-12-11"), oldest first.
+// Kept for 30 days.
+export function useAdminRiderTrail(id: string, date: string) {
+  return useQuery({
+    queryKey: [...adminRidersQueryKey, id, "trail", date],
+    queryFn: async () => {
+      const { data } = await axios.get<(MapPoint & { recordedAt: string })[]>(
+        `${adminRidersUrl}/${encodeURIComponent(id)}/trail`,
+        { params: { date }, withCredentials: true },
+      );
+      return data;
+    },
+  });
+}
+
+const deliverySettingsQueryKey = [...adminRidersQueryKey, "settings"];
+
+// How close (meters) a rider has to be to the pin to mark an order delivered
+export function useDropOffRange() {
+  return useQuery({
+    queryKey: deliverySettingsQueryKey,
+    queryFn: async () => {
+      const { data } = await axios.get<{ dropOffRange: number }>(
+        `${adminRidersUrl}/settings`,
+        { withCredentials: true },
+      );
+      return data.dropOffRange;
+    },
+  });
+}
+
+export function useSaveDropOffRange() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (dropOffRange: number) => {
+      await axios.put(
+        `${adminRidersUrl}/settings`,
+        { dropOffRange },
+        { withCredentials: true },
+      );
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: deliverySettingsQueryKey }),
   });
 }
 

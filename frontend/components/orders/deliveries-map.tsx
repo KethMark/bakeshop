@@ -86,7 +86,7 @@ export function DeliveriesMap({
             label={`${name}, rider`}
             caption={
               stale
-                ? `${firstName} · ${timeAgo(location.updatedAt, now)}`
+                ? `${firstName} · signal lost ${timeAgo(location.updatedAt, now)}`
                 : firstName
             }
             stale={stale}

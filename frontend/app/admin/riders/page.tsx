@@ -9,6 +9,7 @@ import {
   type SkeletonColumn,
 } from "@/components/data-table/data-table-skeleton";
 import { riderColumns } from "@/components/riders/columns";
+import { DropOffRange } from "@/components/riders/drop-off-range";
 import { RiderFormDialog } from "@/components/riders/rider-form-dialog";
 import { Button } from "@/components/ui/button";
 import { useAdminRiders } from "@/lib/admin-riders";
@@ -44,6 +45,8 @@ export default function Page() {
           Add rider
         </Button>
       </div>
+
+      <DropOffRange />
 
       {/* Remounted on each open so the form starts empty */}
       {adding && (

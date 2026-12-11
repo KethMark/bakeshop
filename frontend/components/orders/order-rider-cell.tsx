@@ -18,14 +18,26 @@ import { cn } from "@/lib/utils";
 
 import type { Order } from "./schema";
 
-// Picks who delivers the order. Done and Cancelled orders keep their rider.
-export function OrderRiderCell({ order }: { order: Order }) {
+// Picks who delivers an order, or several ticked in the table at once.
+// Done and Cancelled orders keep their rider.
+export function OrderRiderCell({
+  orders,
+  onAssigned,
+}: {
+  orders: Order[];
+  onAssigned?: () => void;
+}) {
   const { data: riders = [] } = useAdminRiders();
   const assignRider = useAssignRider();
   const now = useNow();
-  const { rider } = order;
+  // The rider they all share, if they do
+  const rider = orders.every(({ rider }) => rider?.id === orders[0]?.rider?.id)
+    ? orders[0]?.rider
+    : null;
+  const what =
+    orders.length === 1 ? orders[0].orderId : `${orders.length} orders`;
 
-  if (isFinal(order.status)) {
+  if (orders.length === 1 && isFinal(orders[0].status)) {
     return (
       <span className="text-sm text-muted-foreground">
         {rider?.name ?? "No rider"}
@@ -37,20 +49,24 @@ export function OrderRiderCell({ order }: { order: Order }) {
     const name = riders.find(({ id }) => id === riderId)?.name;
 
     try {
-      await toast.promise(assignRider.mutateAsync({ id: order.id, riderId }), {
-        loading: { title: `Updating the rider of ${order.orderId}...` },
-        success: {
-          title: name
-            ? `${name} will deliver ${order.orderId}.`
-            : `${order.orderId} has no rider now.`,
+      await toast.promise(
+        assignRider.mutateAsync({ ids: orders.map(({ id }) => id), riderId }),
+        {
+          loading: { title: `Updating the rider of ${what}...` },
+          success: {
+            title: name
+              ? `${name} will deliver ${what}.`
+              : `${what} ${orders.length === 1 ? "has" : "have"} no rider now.`,
+          },
+          error: (error: unknown) => ({
+            title: adminOrderErrorMessage(
+              error,
+              "Could not change the rider. Please try again.",
+            ),
+          }),
         },
-        error: (error: unknown) => ({
-          title: adminOrderErrorMessage(
-            error,
-            "Could not change the rider. Please try again.",
-          ),
-        }),
-      });
+      );
+      onAssigned?.();
     } catch {
       // The toast already shows what went wrong
     }
@@ -66,7 +82,7 @@ export function OrderRiderCell({ order }: { order: Order }) {
       }}
     >
       <SelectTrigger
-        aria-label={`Rider of ${order.orderId}`}
+        aria-label={`Rider of ${what}`}
         className={cn(
           "w-44 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate",
           !rider && "border-primary/60",
@@ -82,7 +98,7 @@ export function OrderRiderCell({ order }: { order: Order }) {
                   className={cn(
                     "size-2 shrink-0 rounded-full",
                     isStale(rider.location, now)
-                      ? "bg-amber-500"
+                      ? "bg-destructive"
                       : "bg-green-500",
                   )}
                 />

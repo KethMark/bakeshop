@@ -2,6 +2,7 @@
 
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { orderStatusOptions } from "@/lib/order-status";
 import { peso } from "@/lib/products";
 
@@ -47,6 +48,33 @@ export function createOrderColumns(
   products: { label: string; value: string }[],
 ) {
   return columnHelper.columns([
+    // Tick orders to give them all to one rider
+    columnHelper.display({
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          aria-label="Select all open orders on this page"
+          checked={table.getIsAllPageRowsSelected()}
+          indeterminate={
+            table.getIsSomePageRowsSelected() &&
+            !table.getIsAllPageRowsSelected()
+          }
+          onCheckedChange={(checked) =>
+            table.toggleAllPageRowsSelected(checked === true)
+          }
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          aria-label={`Select ${row.original.orderId}`}
+          checked={row.getIsSelected()}
+          disabled={!row.getCanSelect()}
+          onCheckedChange={(checked) => row.toggleSelected(checked === true)}
+        />
+      ),
+      enableHiding: false,
+    }),
+
     columnHelper.accessor("orderId", {
       header: "Order ID",
       cell: ({ row }) => (
@@ -126,7 +154,7 @@ export function createOrderColumns(
     columnHelper.accessor((order) => order.rider?.name ?? "", {
       id: "rider",
       header: "Rider",
-      cell: ({ row }) => <OrderRiderCell order={row.original} />,
+      cell: ({ row }) => <OrderRiderCell orders={[row.original]} />,
     }),
   ]);
 }

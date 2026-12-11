@@ -46,6 +46,7 @@ model User {
   deliveries    OrderDelivery[]
   riderLocation RiderLocation?
   riderProfile  RiderProfile?
+  riderTrail    RiderTrailPoint[]
 
   @@map("user")
 }
@@ -207,6 +208,13 @@ model OrderDelivery {
   riderId          String?
   outForDeliveryAt DateTime?
   deliveredAt      DateTime?
+  // Who marked it delivered (the rider, or an admin for the shop)
+  deliveredById    String?
+  // Where the rider's phone was when they marked it delivered, and how far
+  // that was from the address pin in meters. Empty when an admin marked it.
+  deliveredLatitude  Float?
+  deliveredLongitude Float?
+  deliveredDistance  Float?
 
   order         CustomerOrder @relation(fields: [orderId], references: [id])
   rider         User?         @relation(fields: [riderId], references: [id], onDelete: SetNull)
@@ -221,6 +229,28 @@ model RiderLocation {
   updatedAt DateTime @default(now())
 
   rider     User     @relation(fields: [riderId], references: [id], onDelete: Cascade)
+}
+
+// Every position a rider's phone sent while delivering, kept 30 days so an
+// incident can be checked afterwards
+model RiderTrailPoint {
+  id         Int      @id @default(autoincrement())
+  riderId    String
+  latitude   Float
+  longitude  Float
+  recordedAt DateTime @default(now())
+
+  rider      User     @relation(fields: [riderId], references: [id], onDelete: Cascade)
+
+  @@index([riderId, recordedAt])
+}
+
+// Shop-wide delivery settings, one row (id 1)
+model DeliverySettings {
+  id           Int @id @default(1)
+  // How close, in meters, a rider must be to the address pin to mark an
+  // order delivered
+  dropOffRange Int @default(150)
 }
 
 // A rider's verified details, filled in by an admin from their valid ID.

@@ -6,9 +6,12 @@ import {
   getRider,
   getRiderDay,
   getRiders,
+  getRiderTrail,
+  getSettings,
   readRiderId,
   removeRider,
   updateRider,
+  updateSettings,
 } from "../controllers/admin-rider.controller.js";
 import { multipartForm } from "../middlewares/multipart-form.js";
 import { requireRole } from "../middlewares/require-role.js";
@@ -40,9 +43,13 @@ adminRiderRouter.post(
   multipartForm(upload.single("image"), "Send one photo with the field name image."),
   readRiderId,
 );
+// The drop-off range. Before "/:userId" so "settings" isn't taken for an id.
+adminRiderRouter.get("/settings", getSettings);
+adminRiderRouter.put("/settings", updateSettings);
 adminRiderRouter.get("/:userId", getRider);
 adminRiderRouter.put("/:userId", riderForm, updateRider);
 adminRiderRouter.get("/:userId/deliveries", getRiderDay);
+adminRiderRouter.get("/:userId/trail", getRiderTrail);
 adminRiderRouter.delete("/:userId", removeRider);
 
 const handleAdminRiderError: ErrorRequestHandler = (

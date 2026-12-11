@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 
 import * as riderService from "../services/rider.service.js";
 import {
+  dropOffRangeSchema,
   riderDayQuerySchema,
   riderEmailSchema,
   riderIdSchema,
@@ -145,6 +146,40 @@ export async function getRiderDay(req: Request, res: Response) {
   }
 
   res.json(await riderService.listRiderDay(id.data, query.data.date));
+}
+
+export async function getRiderTrail(req: Request, res: Response) {
+  const id = riderIdSchema.safeParse(req.params["userId"]);
+  const query = riderDayQuerySchema.safeParse(req.query);
+
+  if (!id.success) {
+    res.status(404).json({ message: "Rider not found." });
+    return;
+  }
+  if (!query.success) {
+    res.status(422).json({ message: "Use ?date=YYYY-MM-DD." });
+    return;
+  }
+
+  res.json(await riderService.listRiderTrail(id.data, query.data.date));
+}
+
+export async function getSettings(_req: Request, res: Response) {
+  res.json({ dropOffRange: await riderService.getDropOffRange() });
+}
+
+export async function updateSettings(req: Request, res: Response) {
+  const body = dropOffRangeSchema.safeParse(req.body);
+
+  if (!body.success) {
+    res.status(422).json({
+      field: "dropOffRange",
+      message: "Enter a range from 25 to 1000 meters.",
+    });
+    return;
+  }
+
+  res.json(await riderService.setDropOffRange(body.data.dropOffRange));
 }
 
 export async function removeRider(req: Request, res: Response) {

@@ -13,7 +13,8 @@ adminOrderRouter.use(requireRole("ADMIN"));
 
 adminOrderRouter.get("/", getOrders);
 adminOrderRouter.patch("/:id/status", updateOrderStatus);
-adminOrderRouter.patch("/:id/rider", assignRider);
+// One or more orders at once
+adminOrderRouter.patch("/rider", assignRider);
 
 const handleAdminOrderError: ErrorRequestHandler = (
   error,

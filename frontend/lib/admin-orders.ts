@@ -49,21 +49,22 @@ export function useUpdateOrderStatus() {
   });
 }
 
-// Picks who delivers an order, or takes the rider off it (riderId null)
+// Picks who delivers one or more orders, or takes the rider off them
+// (riderId null). All of them change, or none do.
 export function useAssignRider() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({
-      id,
+      ids,
       riderId,
     }: {
-      id: number;
+      ids: number[];
       riderId: string | null;
     }) => {
       await axios.patch(
-        `${adminOrdersUrl}/${id}/rider`,
-        { riderId },
+        `${adminOrdersUrl}/rider`,
+        { ids, riderId },
         { withCredentials: true },
       );
     },

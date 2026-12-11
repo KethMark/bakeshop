@@ -5,8 +5,9 @@ import * as riderService from "../services/rider.service.js";
 import { orderIdParamSchema } from "../validators/admin-order.validator.js";
 import {
   riderDayQuerySchema,
+  riderDeliveredSchema,
   riderLocationSchema,
-  riderStatusSchema,
+  riderStartSchema,
 } from "../validators/rider.validator.js";
 
 export async function getMyDeliveries(_req: Request, res: Response) {
@@ -25,7 +26,30 @@ export async function getMyDay(req: Request, res: Response) {
   res.json(await riderService.listRiderDay(res.locals["userId"], query.data.date));
 }
 
-export async function updateDeliveryStatus(req: Request, res: Response) {
+export async function startDeliveries(req: Request, res: Response) {
+  const body = riderStartSchema.safeParse(req.body);
+
+  if (!body.success) {
+    res.status(422).json({ message: "Send { ids: [...] } with 1 to 12 orders." });
+    return;
+  }
+
+  try {
+    res.json(await riderService.startDeliveries(res.locals["userId"], body.data.ids));
+  } catch (error) {
+    // An order may have been changed by an admin in the meantime
+    if (
+      error instanceof riderService.RiderError ||
+      error instanceof AdminOrderError
+    ) {
+      res.status(error.status).json({ message: error.message });
+      return;
+    }
+    throw error;
+  }
+}
+
+export async function markDelivered(req: Request, res: Response) {
   const id = orderIdParamSchema.safeParse(req.params["id"]);
 
   if (!id.success) {
@@ -33,25 +57,20 @@ export async function updateDeliveryStatus(req: Request, res: Response) {
     return;
   }
 
-  const body = riderStatusSchema.safeParse(req.body);
+  const body = riderDeliveredSchema.safeParse(req.body);
 
   if (!body.success) {
     res.status(422).json({
-      message: 'Send { "status": "Out for delivery" } or { "status": "Done" }.',
+      message: "Send { latitude, longitude, accuracy } from the phone's GPS.",
     });
     return;
   }
 
   try {
     res.json(
-      await riderService.updateDeliveryStatus(
-        res.locals["userId"],
-        id.data,
-        body.data.status,
-      ),
+      await riderService.markDelivered(res.locals["userId"], id.data, body.data),
     );
   } catch (error) {
-    // The order may have been changed by an admin in the meantime
     if (
       error instanceof riderService.RiderError ||
       error instanceof AdminOrderError

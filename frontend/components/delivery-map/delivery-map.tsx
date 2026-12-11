@@ -117,14 +117,21 @@ export function ShopPin() {
   );
 }
 
-export function RouteLine({ route }: { route: Route }) {
+// A driving route, or (in blue) the trail a rider's phone left
+export function RouteLine({
+  route,
+  color = "#c2410c",
+}: {
+  route: Pick<Route, "geometry">;
+  color?: string;
+}) {
   return (
     <Source type="geojson" data={route.geometry}>
       <Layer
         type="line"
         layout={{ "line-cap": "round", "line-join": "round" }}
         paint={{
-          "line-color": "#c2410c",
+          "line-color": color,
           "line-width": 4,
           "line-opacity": 0.85,
         }}

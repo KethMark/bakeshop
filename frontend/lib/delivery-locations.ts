@@ -40,6 +40,20 @@ export const BOHOL_BOUNDS = {
   north: 10.45,
 };
 
+// Straight-line meters between two spots (haversine). Riders must be within
+// the shop's drop-off range of the address pin to mark an order delivered.
+export function distanceMeters(a: MapPoint, b: MapPoint) {
+  const rad = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * rad;
+  const dLng = (b.longitude - a.longitude) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.latitude * rad) *
+      Math.cos(b.latitude * rad) *
+      Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
 export function isInBohol({ latitude, longitude }: MapPoint) {
   return (
     latitude >= BOHOL_BOUNDS.south &&

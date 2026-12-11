@@ -131,7 +131,7 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
           <div className="h-64 bg-muted sm:h-72 lg:h-auto lg:min-h-[30rem]">
             {home ? (
               <OrderRouteMap
-                home={home}
+                homes={[{ point: home, label: "Delivery address" }]}
                 route={route}
                 rider={
                   riderAt && {
