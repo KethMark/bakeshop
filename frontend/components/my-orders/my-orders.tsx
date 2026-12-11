@@ -39,14 +39,14 @@ export function MyOrders() {
   // The item whose review dialog is open
   const [reviewing, setReviewing] = useState<MyOrderItem | null>(null);
   // An order opened from a link like /orders#ORD-…, e.g. from Sugar
-  const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [linked, setLinked] = useState<string | null>(null);
   const loaded = !!orders.data;
 
   useEffect(() => {
     // The linked order shows whatever the filter was
     const readHash = () => {
       const code = decodeURIComponent(window.location.hash.slice(1)) || null;
-      setHighlighted(code);
+      setLinked(code);
       if (code) setFilter("all");
     };
     readHash();
@@ -56,13 +56,13 @@ export function MyOrders() {
 
   // Once the orders are on the page, scroll to the linked one
   useEffect(() => {
-    if (!highlighted || !loaded) return;
+    if (!linked || !loaded) return;
     requestAnimationFrame(() =>
       document
-        .getElementById(highlighted)
+        .getElementById(linked)
         ?.scrollIntoView({ behavior: "smooth", block: "start" }),
     );
-  }, [highlighted, loaded]);
+  }, [linked, loaded]);
 
   const all = orders.data ?? [];
   const active = all.filter(isActive);
@@ -173,12 +173,7 @@ export function MyOrders() {
           ) : (
             <div className="space-y-4">
               {shown.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onRate={setReviewing}
-                  highlighted={order.orderId === highlighted}
-                />
+                <OrderCard key={order.id} order={order} onRate={setReviewing} />
               ))}
             </div>
           )}
