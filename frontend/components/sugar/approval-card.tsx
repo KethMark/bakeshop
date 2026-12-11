@@ -104,6 +104,19 @@ function Question({ part }: { part: ApprovalPart }) {
   }
 }
 
+// With three or more orders the question only gives a count, so list them
+function OrderList({ part }: { part: ApprovalPart }) {
+  if (part.state !== "approval-requested") return null;
+  if (
+    part.type !== "tool-updateOrderStatus" &&
+    part.type !== "tool-assignRider"
+  )
+    return null;
+  const codes = part.input.orderCodes;
+  if (codes.length < 3) return null;
+  return <p className="text-muted-foreground">{codes.join(", ")}</p>;
+}
+
 const confirmLabels: Partial<Record<ApprovalPart["type"], string>> = {
   "tool-placeOrder": "Place order",
   "tool-cancelMyOrder": "Cancel order",
@@ -121,9 +134,12 @@ export function ApprovalCard({
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-3">
-      <p className="text-sm">
-        <Question part={part} />
-      </p>
+      <div className="flex flex-col gap-1 text-sm">
+        <p>
+          <Question part={part} />
+        </p>
+        <OrderList part={part} />
+      </div>
       <div className="flex gap-2">
         <Button type="button" size="sm" onClick={() => respond(id, true)}>
           {confirmLabels[part.type] ?? "Confirm"}
