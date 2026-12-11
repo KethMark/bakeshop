@@ -283,8 +283,7 @@ export async function readRiderId(file: Buffer) {
 
   const { output } = await generateText({
     model: visionModel,
-    // Plain JSON mode; the preview model may not take a JSON schema
-    providerOptions: { groq: { structuredOutputs: false } },
+    // Groq holds the reply to this schema (strict structured outputs)
     output: Output.object({ schema: idFieldsSchema }),
     messages: [
       {
@@ -300,7 +299,7 @@ export async function readRiderId(file: Buffer) {
 - address: the address as printed, in normal capitalization
 Use null for anything you can't read clearly. Don't guess.`,
           },
-          { type: "image", image: image.bytes, mediaType: "image/webp" },
+          { type: "file", data: image.bytes, mediaType: "image/webp" },
         ],
       },
     ],
