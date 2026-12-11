@@ -1,0 +1,350 @@
+// Sugar's tools, called the way the agent calls them, without the model.
+// The confirm step is the AI SDK's job (toolApproval in sugar.service.ts), so
+// these check what each tool does once confirmed, and that the names it was
+// given must match what is saved.
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import type { ToolSet } from "ai";
+
+import {
+  addAddress,
+  addProduct,
+  db,
+  findProduct,
+  request,
+  signIn,
+  startApi,
+} from "./helpers.js";
+
+startApi();
+
+// The tools sign image links like the API does, locally without calling
+// storage (the same settings startApi gives the API)
+Object.assign(process.env, {
+  AWS_ENDPOINT_URL_S3: "http://127.0.0.1:9000",
+  AWS_REGION: "us-east-1",
+  AWS_ACCESS_KEY_ID: "test",
+  AWS_SECRET_ACCESS_KEY: "test",
+  SEMAPHORE_API_KEY: "",
+});
+
+const { adminTools, customerTools, adminApprovals, customerApprovals } =
+  await import("../src/services/sugar-tools.js");
+
+// Runs one tool and returns its result
+async function run(tools: ToolSet, name: string, input: unknown) {
+  const execute = tools[name]?.execute;
+  if (!execute) throw new Error(`No tool called ${name}`);
+  return (await execute(input as never, {
+    toolCallId: "test",
+    messages: [],
+  } as never)) as any;
+}
+
+// The user ID behind a signed-in cookie
+async function userIdOf(cookie: string) {
+  const token = decodeURIComponent(cookie.split("=")[1]!).split(".")[0]!;
+  const session = await db.orm.public.Session.where({ token }).first();
+  return session!.userId;
+}
+
+async function signedInCustomer() {
+  const cookie = await signIn();
+  return { cookie, userId: await userIdOf(cookie) };
+}
+
+async function placeOrder(cookie: string, productId: number, quantity = 1) {
+  const { status, body } = await request("/orders", {
+    method: "POST",
+    cookie,
+    body: {
+      items: [{ productId, quantity }],
+      addressId: await addAddress(cookie),
+      paymentMethod: "cod",
+    },
+  });
+  if (status !== 201) throw new Error(`Could not place the order: ${status}`);
+  return body.orderId as string;
+}
+
+async function addRider(name: string, verified = true) {
+  const cookie = await signIn(name);
+  const userId = await userIdOf(cookie);
+  await db.orm.public.User.where({ id: userId }).update({ role: "RIDER" });
+  await db.orm.public.RiderProfile.create({
+    userId,
+    fullName: name,
+    birthday: new Date("1995-01-01"),
+    mobile: "09171234567",
+    street: "Purok 1",
+    barangay: "Sawang",
+    city: "Guindulman",
+    province: "Bohol",
+    plateNumber: "ABC 123",
+    licenseNumber: "N01-23-456789",
+    licenseExpiresAt: new Date("2035-01-01"),
+    licenseFrontKey: "riders/front.webp",
+    licenseBackKey: "riders/back.webp",
+    emergencyName: "Ana",
+    emergencyRelationship: "Sister",
+    emergencyPhone: "09170000000",
+    consentAt: new Date(),
+    verifiedAt: verified ? new Date() : null,
+  });
+  return userId;
+}
+
+describe("Sugar confirms changes first", () => {
+  test("every tool that changes something needs the user's confirm", () => {
+    assert.deepEqual(Object.keys(customerApprovals).sort(), [
+      "cancelMyOrder",
+      "placeOrder",
+    ]);
+    assert.deepEqual(Object.keys(adminApprovals).sort(), [
+      "assignRider",
+      "restockProduct",
+      "setParStock",
+      "updateOrderStatus",
+    ]);
+  });
+
+  test("customers never get admin tools", () => {
+    const tools = Object.keys(customerTools(null));
+    for (const name of Object.keys(adminApprovals)) {
+      assert.ok(!tools.includes(name), `${name} is an admin tool`);
+    }
+    assert.ok(!tools.includes("findCustomers"));
+  });
+});
+
+describe("customer: orders", () => {
+  test("asks a signed-out customer to sign in", async () => {
+    const result = await run(customerTools(null), "getMyOrders", {});
+    assert.deepEqual(result, { signedIn: false });
+  });
+
+  test("lists the customer's orders with whether they can cancel", async () => {
+    const { cookie, userId } = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const code = await placeOrder(cookie, cake.id, 2);
+
+    const { orders } = await run(customerTools(userId), "getMyOrders", {});
+
+    assert.equal(orders.length, 1);
+    assert.equal(orders[0].orderCode, code);
+    assert.equal(orders[0].status, "In process");
+    assert.equal(orders[0].canCancel, true);
+    assert.deepEqual(orders[0].items, [{ name: "Ube Cake", quantity: 2 }]);
+    assert.equal(orders[0].total, 950);
+  });
+
+  test("cancels the customer's own order and returns the stock", async () => {
+    const { cookie, userId } = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const code = await placeOrder(cookie, cake.id, 2);
+
+    const result = await run(customerTools(userId), "cancelMyOrder", {
+      orderCode: code,
+    });
+
+    assert.deepEqual(result, {
+      signedIn: true,
+      orderCode: code,
+      status: "Cancelled",
+    });
+    assert.equal((await findProduct(cake.id))!.stock, 5);
+  });
+
+  test("can't cancel someone else's order", async () => {
+    const owner = await signedInCustomer();
+    const other = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const code = await placeOrder(owner.cookie, cake.id);
+
+    const result = await run(customerTools(other.userId), "cancelMyOrder", {
+      orderCode: code,
+    });
+
+    assert.equal(result.error, "Order not found.");
+  });
+});
+
+describe("customer: checkout", () => {
+  test("previews the ticked cart items with delivery fee and address", async () => {
+    const { cookie, userId } = await signedInCustomer();
+    await addAddress(cookie);
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const tools = customerTools(userId);
+    await run(tools, "addToCart", { productId: cake.id, quantity: 2 });
+
+    const preview = await run(tools, "previewCheckout", {});
+
+    assert.deepEqual(preview.items, [
+      { productId: cake.id, name: "Ube Cake", price: 450, quantity: 2, subtotal: 900 },
+    ]);
+    assert.equal(preview.subtotal, 900);
+    assert.equal(preview.deliveryFee, 50);
+    assert.equal(preview.total, 950);
+    assert.equal(preview.address.city, "Guindulman");
+  });
+
+  test("places the previewed order and takes the stock", async () => {
+    const { cookie, userId } = await signedInCustomer();
+    const addressId = await addAddress(cookie);
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+
+    const result = await run(customerTools(userId), "placeOrder", {
+      items: [{ productId: cake.id, name: "Ube Cake", quantity: 2 }],
+      addressId,
+      recipientName: "Maria Santos",
+      city: "Guindulman",
+      total: 950,
+    });
+
+    assert.match(result.orderCode, /^ORD-/);
+    assert.equal(result.total, 950);
+    assert.equal((await findProduct(cake.id))!.stock, 3);
+  });
+
+  test("refuses when the confirmed total is no longer right", async () => {
+    const { cookie, userId } = await signedInCustomer();
+    const addressId = await addAddress(cookie);
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+
+    const result = await run(customerTools(userId), "placeOrder", {
+      items: [{ productId: cake.id, name: "Ube Cake", quantity: 2 }],
+      addressId,
+      recipientName: "Maria Santos",
+      city: "Guindulman",
+      total: 800,
+    });
+
+    assert.match(result.error, /The total is now ₱950.00/);
+    assert.equal((await findProduct(cake.id))!.stock, 5);
+  });
+
+  test("refuses when a name on the confirm card doesn't match", async () => {
+    const { cookie, userId } = await signedInCustomer();
+    const addressId = await addAddress(cookie);
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+
+    const result = await run(customerTools(userId), "placeOrder", {
+      items: [{ productId: cake.id, name: "Pandan Cake", quantity: 1 }],
+      addressId,
+      recipientName: "Maria Santos",
+      city: "Guindulman",
+      total: 500,
+    });
+
+    assert.match(result.error, /don't match/);
+    assert.equal((await findProduct(cake.id))!.stock, 5);
+  });
+});
+
+describe("admin: inventory", () => {
+  test("restocks a product", async () => {
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 2 });
+
+    const result = await run(adminTools, "restockProduct", {
+      productId: cake.id,
+      productName: "ube cake",
+      quantity: 10,
+    });
+
+    assert.deepEqual(result, { name: "Ube Cake", added: 10, stock: 12 });
+  });
+
+  test("won't restock when the name doesn't match the ID", async () => {
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 2 });
+
+    const result = await run(adminTools, "restockProduct", {
+      productId: cake.id,
+      productName: "Egg Tart",
+      quantity: 10,
+    });
+
+    assert.match(result.error, /is Ube Cake, not Egg Tart/);
+    assert.equal((await findProduct(cake.id))!.stock, 2);
+  });
+
+  test("sets the par level", async () => {
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 2 });
+
+    const result = await run(adminTools, "setParStock", {
+      productId: cake.id,
+      productName: "Ube Cake",
+      parStock: 40,
+    });
+
+    assert.deepEqual(result, { name: "Ube Cake", parStock: 40 });
+  });
+});
+
+describe("admin: orders and riders", () => {
+  test("moves several orders at once and reports each one", async () => {
+    const { cookie } = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const first = await placeOrder(cookie, cake.id);
+    const second = await placeOrder(cookie, cake.id);
+
+    const { results } = await run(adminTools, "updateOrderStatus", {
+      orderCodes: [first, second, "ORD-NOPE"],
+      status: "Baking",
+    });
+
+    assert.deepEqual(results, [
+      { orderCode: first, status: "Baking" },
+      { orderCode: second, status: "Baking" },
+      { orderCode: "ORD-NOPE", error: "Order not found." },
+    ]);
+  });
+
+  test("lists riders and gives orders to a verified one", async () => {
+    const { cookie } = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const code = await placeOrder(cookie, cake.id);
+    const riderId = await addRider("Ramon Cruz");
+
+    const riders = await run(adminTools, "findRiders", {});
+    assert.equal(riders[0].name, "Ramon Cruz");
+    assert.equal(riders[0].status, "Verified");
+
+    const result = await run(adminTools, "assignRider", {
+      orderCodes: [code],
+      riderId,
+      riderName: "Ramon Cruz",
+    });
+
+    assert.deepEqual(result, { orderCodes: [code], riderName: "Ramon Cruz" });
+  });
+
+  test("won't give orders to a rider who isn't verified", async () => {
+    const { cookie } = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const code = await placeOrder(cookie, cake.id);
+    const riderId = await addRider("Ramon Cruz", false);
+
+    const result = await run(adminTools, "assignRider", {
+      orderCodes: [code],
+      riderId,
+      riderName: "Ramon Cruz",
+    });
+
+    assert.match(result.error, /isn't verified yet/);
+  });
+
+  test("won't assign when the rider's name doesn't match the ID", async () => {
+    const { cookie } = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const code = await placeOrder(cookie, cake.id);
+    const riderId = await addRider("Ramon Cruz");
+
+    const result = await run(adminTools, "assignRider", {
+      orderCodes: [code],
+      riderId,
+      riderName: "Jun Reyes",
+    });
+
+    assert.match(result.error, /is Ramon Cruz, not Jun Reyes/);
+  });
+});

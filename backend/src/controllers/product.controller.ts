@@ -25,6 +25,7 @@ import {
   toProductWebp,
 } from "../services/product-image.service.js";
 import { productSalesThisWeek } from "../services/sales.service.js";
+import { restockProduct as addStock, setParStock } from "../services/inventory.service.js";
 
 export async function createProduct(req: Request, res: Response) {
   const fields = createProductSchema.safeParse(req.body);
@@ -245,28 +246,14 @@ export async function restockProduct(req: Request, res: Response) {
     return;
   }
 
-  const { quantity } = body.data;
-
-  const plan = db.raw.sql`
-    UPDATE "public"."Product"
-    SET "stock" = "stock" + ${quantity}
-    WHERE "id" = ${id}
-    RETURNING "id", "stock"
-  `
-    .returnsRow({
-      id: { codecId: "pg/int4@1", nullable: false },
-      stock: { codecId: "pg/int4@1", nullable: false },
-    })
-    .build();
-
-  const [product] = await db.query(plan);
+  const product = await addStock(id, body.data.quantity);
 
   if (!product) {
     res.status(404).json({ message: "Product not found." });
     return;
   }
 
-  res.json(product);
+  res.json({ id: product.id, stock: product.stock });
 }
 
 export async function updateParStock(req: Request, res: Response) {
@@ -284,9 +271,7 @@ export async function updateParStock(req: Request, res: Response) {
     return;
   }
 
-  const product = await db.orm.public.Product.where({ id }).update({
-    parStock: body.data.parStock,
-  });
+  const product = await setParStock(id, body.data.parStock);
 
   if (!product) {
     res.status(404).json({ message: "Product not found." });

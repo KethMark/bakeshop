@@ -13,7 +13,8 @@ import {
   TraceTitle,
 } from "@/components/ui/trace";
 import React from "react";
-import { ChatMessage } from "./chat";
+import type { ChatMessage } from "./chat";
+import { type ApprovalPart, isApprovalPart } from "./approval-card";
 
 type ChatPart = ChatMessage["parts"][number];
 
@@ -42,13 +43,22 @@ const toolTitles = {
     done: "Read reviews",
   },
   "tool-viewCart": { running: "Checking your cart", done: "Checked your cart" },
+  "tool-findRiders": { running: "Checking riders", done: "Checked riders" },
+  "tool-getMyOrders": {
+    running: "Checking your orders",
+    done: "Checked your orders",
+  },
+  "tool-getMyAddresses": {
+    running: "Checking your addresses",
+    done: "Checked your addresses",
+  },
+  "tool-previewCheckout": {
+    running: "Pricing your order",
+    done: "Priced your order",
+  },
 } as const;
 
 type ToolPart = Extract<ChatPart, { type: keyof typeof toolTitles }>;
-type UpdateOrderStatusPart = Extract<
-  ChatPart,
-  { type: "tool-updateOrderStatus" }
->;
 
 type CartChangePart = Extract<
   ChatPart,
@@ -68,8 +78,8 @@ export function StepRow({
     );
   }
 
-  if (part.type === "tool-updateOrderStatus") {
-    return <UpdateOrderStatusRow part={part} />;
+  if (isApprovalPart(part)) {
+    return <ChangeRow part={part} />;
   }
 
   if (
@@ -134,13 +144,96 @@ function ToolRow({ part, streaming }: { part: ToolPart; streaming: boolean }) {
   );
 }
 
-function UpdateOrderStatusRow({ part }: { part: UpdateOrderStatusPart }) {
-  const order = part.input?.orderCode ?? "the order";
-  const status = part.input?.status;
-  const cancelling = status === "Cancelled";
-  const failed =
-    part.state === "output-error" ||
-    (part.state === "output-available" && "error" in part.output);
+// "ORD-1", "ORD-1 and ORD-2", or "3 orders"
+function ordersLabel(codes: (string | undefined)[] | undefined) {
+  if (!codes || codes.length === 0) return "the orders";
+  if (codes.length === 1) return codes[0]!;
+  if (codes.length === 2) return `${codes[0]} and ${codes[1]}`;
+  return `${codes.length} orders`;
+}
+
+// What a change is called while it waits, runs, is done or fails
+function changeTitles(part: ApprovalPart) {
+  switch (part.type) {
+    case "tool-updateOrderStatus": {
+      const what = ordersLabel(part.input?.orderCodes);
+      const status = part.input?.status;
+      return status === "Cancelled"
+        ? {
+            running: `Cancelling ${what}`,
+            done: `Cancelled ${what}`,
+            failed: `Couldn't cancel ${what}`,
+          }
+        : {
+            running: `Moving ${what} to ${status ?? "a new status"}`,
+            done: `Moved ${what} to ${status}`,
+            failed: `Couldn't move ${what} to ${status ?? "the new status"}`,
+          };
+    }
+    case "tool-restockProduct": {
+      const name = part.input?.productName ?? "the product";
+      return {
+        running: `Restocking ${name}`,
+        done: `Added ${part.input?.quantity ?? ""} to ${name}`,
+        failed: `Couldn't restock ${name}`,
+      };
+    }
+    case "tool-setParStock": {
+      const name = part.input?.productName ?? "the product";
+      return {
+        running: `Setting ${name}'s par level`,
+        done: `Set ${name}'s par level to ${part.input?.parStock ?? ""}`,
+        failed: `Couldn't set ${name}'s par level`,
+      };
+    }
+    case "tool-assignRider": {
+      const what = ordersLabel(part.input?.orderCodes);
+      const rider = part.input?.riderName;
+      return rider
+        ? {
+            running: `Giving ${what} to ${rider}`,
+            done: `Gave ${what} to ${rider}`,
+            failed: `Couldn't give ${what} to ${rider}`,
+          }
+        : {
+            running: `Taking the rider off ${what}`,
+            done: `Took the rider off ${what}`,
+            failed: `Couldn't change the rider of ${what}`,
+          };
+    }
+    case "tool-cancelMyOrder": {
+      const code = part.input?.orderCode ?? "your order";
+      return {
+        running: `Cancelling ${code}`,
+        done: `Cancelled ${code}`,
+        failed: `Couldn't cancel ${code}`,
+      };
+    }
+    case "tool-placeOrder":
+      return {
+        running: "Placing your order",
+        done:
+          part.state === "output-available" && "orderCode" in part.output
+            ? `Placed order ${part.output.orderCode}`
+            : "Placed your order",
+        failed: "Couldn't place your order",
+      };
+  }
+}
+
+// Whether a finished change failed, for every order when there are several
+function changeFailed(part: ApprovalPart) {
+  if (part.state === "output-error") return true;
+  if (part.state !== "output-available") return false;
+  const output = part.output;
+  if ("results" in output)
+    return output.results.some((result) => "error" in result);
+  return "error" in output || ("signedIn" in output && !output.signedIn);
+}
+
+function ChangeRow({ part }: { part: ApprovalPart }) {
+  const titles = changeTitles(part);
+  const failed = changeFailed(part);
   const done = part.state === "output-available" && !failed;
   const waiting = part.state === "approval-requested";
   const cancelled = part.state === "output-denied";
@@ -164,20 +257,14 @@ function UpdateOrderStatusRow({ part }: { part: UpdateOrderStatusPart }) {
       </TraceIcon>
       <TraceTitle>
         {waiting
-          ? `Waiting for you to confirm ${order}`
+          ? "Waiting for you to confirm"
           : cancelled
-            ? `Cancelled. ${order} was not changed`
+            ? "Cancelled. Nothing was changed"
             : failed
-              ? cancelling
-                ? `Couldn't cancel ${order}`
-                : `Couldn't move ${order} to ${status ?? "the new status"}`
+              ? titles.failed
               : done
-                ? cancelling
-                  ? `Cancelled ${order}`
-                  : `Moved ${order} to ${status}`
-                : cancelling
-                  ? `Cancelling ${order}`
-                  : `Moving ${order} to ${status ?? "a new status"}`}
+                ? titles.done
+                : titles.running}
       </TraceTitle>
     </TraceLine>
   );

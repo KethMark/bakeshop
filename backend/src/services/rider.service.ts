@@ -29,7 +29,7 @@ import {
   toProductWebp,
 } from "./product-image.service.js";
 import { isoDay, riderStatus, shopDay } from "./rider-status.js";
-import { visionModel } from "./sugar.service.js";
+import { claudeModel, claudeOptions } from "./ai-model.js";
 
 type MapPoint = { latitude: number; longitude: number };
 
@@ -282,8 +282,9 @@ export async function readRiderId(file: Buffer) {
   if ("status" in image) throw new RiderError(image.status, image.message, "image");
 
   const { output } = await generateText({
-    model: visionModel,
-    // Groq holds the reply to this schema (strict structured outputs)
+    model: claudeModel,
+    providerOptions: claudeOptions,
+    // Claude's structured outputs hold the reply to this schema
     output: Output.object({ schema: idFieldsSchema }),
     messages: [
       {
