@@ -38,6 +38,8 @@ export type MyOrder = {
     // Who brings it, once the shop picks a rider. Their position is only
     // sent while the order is on its way.
     rider: { firstName: string; location: RiderPosition | null } | null;
+    // The rider is about 500 m away; the customer got a text too
+    riderNear: boolean;
   } | null;
   items: MyOrderItem[];
 };

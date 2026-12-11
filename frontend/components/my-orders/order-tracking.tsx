@@ -174,7 +174,8 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
                 </Avatar>
                 <div className="min-w-0">
                   <p className="text-sm font-medium">
-                    {rider.firstName} is on the way
+                    {rider.firstName} is{" "}
+                    {delivery.riderNear ? "almost there" : "on the way"}
                   </p>
                   <p
                     className={cn(

@@ -215,6 +215,8 @@ model OrderDelivery {
   deliveredLatitude  Float?
   deliveredLongitude Float?
   deliveredDistance  Float?
+  // When the customer was told the rider is near (once per order)
+  nearNotifiedAt     DateTime?
 
   order         CustomerOrder @relation(fields: [orderId], references: [id])
   rider         User?         @relation(fields: [riderId], references: [id], onDelete: SetNull)

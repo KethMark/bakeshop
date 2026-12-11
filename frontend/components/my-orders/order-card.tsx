@@ -87,6 +87,20 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
         </span>
       </header>
 
+      {delivery?.riderNear && delivery.rider && (
+        <p
+          role="status"
+          className="mt-3 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900 dark:border-green-900 dark:bg-green-950/40 dark:text-green-200"
+        >
+          <span className="font-semibold">
+            {delivery.rider.firstName} is almost there.
+          </span>{" "}
+          {order.paymentMethod === "cod"
+            ? `Please get ready to pay ${peso.format(order.total)} in cash.`
+            : "Please get ready to receive your order."}
+        </p>
+      )}
+
       {order.status === "Out for delivery" && delivery && (
         <OrderTracking order={order} delivery={delivery} />
       )}

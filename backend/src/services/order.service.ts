@@ -318,6 +318,10 @@ export async function listMyOrders(userId: string) {
                 ? riderPosition(order.delivery.rider.riderLocation)
                 : null,
           },
+          // The rider is about 500 m away (customers get a text too)
+          riderNear:
+            order.status === ORDER_OUT_FOR_DELIVERY &&
+            !!order.delivery.nearNotifiedAt,
         },
         items,
       };

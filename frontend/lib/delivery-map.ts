@@ -5,6 +5,7 @@ import axios from "axios";
 import {
   BOHOL_BOUNDS,
   DELIVERY_PROVINCE,
+  distanceMeters,
   isInBohol,
   SHOP_LOCATION,
   type DeliveryLocation,
@@ -61,12 +62,71 @@ export function formatDistance(meters: number) {
     : `${(meters / 1000).toFixed(1)} km`;
 }
 
+// One turn of a route: what to do, and where
+export type RouteStep = {
+  maneuver: {
+    type: string;
+    modifier?: string;
+    instruction: string;
+    location: [number, number];
+  };
+};
+
 export type Route = {
   geometry: { type: "LineString"; coordinates: [number, number][] };
   // Meters and seconds, as Mapbox returns them
   distance: number;
   duration: number;
+  // The turns, on routes from useRoute
+  legs?: { steps: RouteStep[] }[];
 };
+
+const toPoint = ([longitude, latitude]: [number, number]) => ({
+  latitude,
+  longitude,
+});
+
+// Where the rider is on a route: the part already driven and the part ahead,
+// how far they are from the line, the next two turns, and what's left
+export function routeProgress(route: Route, at: MapPoint) {
+  const line = route.geometry.coordinates;
+  const nearestTo = (point: MapPoint) =>
+    line.reduce(
+      (best, coordinate, index) => {
+        const meters = distanceMeters(point, toPoint(coordinate));
+        return meters < best.meters ? { index, meters } : best;
+      },
+      { index: 0, meters: Infinity },
+    );
+  const here = nearestTo(at);
+  // Meters from the start of the route to each point of the line
+  const along = [0];
+  for (let index = 1; index < line.length; index++) {
+    along.push(
+      along[index - 1] +
+        distanceMeters(toPoint(line[index - 1]), toPoint(line[index])),
+    );
+  }
+  const steps = (route.legs ?? []).flatMap(({ steps }) => steps);
+  const stepsAt = steps.map(
+    ({ maneuver }) => nearestTo(toPoint(maneuver.location)).index,
+  );
+  const nextIndex = stepsAt.findIndex((index) => index > here.index);
+  const left = along[along.length - 1] - along[here.index];
+
+  return {
+    driven: line.slice(0, here.index + 1),
+    ahead: line.slice(here.index),
+    offRoute: here.meters,
+    next: steps[nextIndex] ?? null,
+    // Meters to the next turn
+    nextIn:
+      nextIndex === -1 ? left : along[stepsAt[nextIndex]] - along[here.index],
+    then: nextIndex === -1 ? null : (steps[nextIndex + 1] ?? null),
+    left,
+    secondsLeft: route.distance ? (route.duration * left) / route.distance : 0,
+  };
+}
 
 // The pin saved with an address or order, if it has one
 export function savedPin(place: {
@@ -117,7 +177,7 @@ export function useBarangayCenter(location: DeliveryLocation | null) {
 }
 
 // The driving route between two points, such as the shop or a rider and a
-// delivery address. Pass null to skip it.
+// delivery address, with its turns. Pass null to skip it.
 export function useRoute(from: MapPoint | null, to: MapPoint | null) {
   return useQuery({
     queryKey: [
@@ -137,6 +197,7 @@ export function useRoute(from: MapPoint | null, to: MapPoint | null) {
           params: {
             geometries: "geojson",
             overview: "full",
+            steps: true,
             access_token: MAPBOX_TOKEN,
           },
         },

@@ -22,6 +22,7 @@ import {
 } from "./order-status.js";
 import { distanceMeters } from "./delivery-locations.js";
 import { orderTotalCents, riderPosition } from "./order.service.js";
+import { sendSms } from "./sms.service.js";
 import {
   deleteProductImage,
   productImageUrl,
@@ -64,6 +65,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const KEEP_TRAIL_DAYS = 30;
 
 const DEFAULT_DROP_OFF_RANGE = 150;
+
+// The customer is told the rider is near once, within this many meters
+const NEAR_CUSTOMER_METERS = 500;
 
 // When a shop day ("2026-12-11") starts and ends
 function shopDayRange(date: string) {
@@ -559,7 +563,7 @@ export async function markDelivered(
 // Saves where the rider is. Only while they have an order on the way, so
 // their position isn't kept when they aren't delivering.
 export async function saveLocation(riderId: string, point: MapPoint) {
-  return db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     if (!(await isDelivering(tx, riderId))) {
       throw new RiderError(409, "You have no order out for delivery.");
     }
@@ -577,6 +581,45 @@ export async function saveLocation(riderId: string, point: MapPoint) {
       .where((trail) => trail.recordedAt.lt(new Date(now.getTime() - KEEP_TRAIL_DAYS * DAY_MS)))
       .deleteAll();
   });
+
+  // Texts each customer once when the rider is about 500 m away
+  const waiting = await db.orm.public.OrderDelivery.where({ riderId })
+    .where((delivery) => delivery.deliveredAt.isNull())
+    .where((delivery) => delivery.nearNotifiedAt.isNull())
+    .include("order", (order) => order.include("items"))
+    .include("rider")
+    .all();
+
+  for (const delivery of waiting) {
+    const { order, rider, latitude, longitude } = delivery;
+    if (
+      order?.status !== ORDER_OUT_FOR_DELIVERY ||
+      latitude === null ||
+      longitude === null ||
+      distanceMeters(point, { latitude, longitude }) > NEAR_CUSTOMER_METERS
+    ) {
+      continue;
+    }
+
+    // Only the request that sets the time sends the text
+    const claimed = await db.orm.public.OrderDelivery.where({ orderId: order.id })
+      .where((row) => row.nearNotifiedAt.isNull())
+      .updateAndCount({ nearNotifiedAt: new Date() });
+    if (claimed === 0) continue;
+
+    const firstName = rider?.name.split(" ")[0] ?? "Your rider";
+    // "PHP" rather than "₱" keeps the text to one 160-character SMS
+    const total = `PHP ${(orderTotalCents(order) / 100).toLocaleString("en-PH", {
+      minimumFractionDigits: 2,
+    })}`;
+    const origin = process.env["FRONTEND_ORIGIN"] ?? "http://localhost:3000";
+    void sendSms(
+      delivery.phone,
+      `Your Whiskly order is almost there. ${firstName} is about 500 m away.${
+        order.paymentMethod === "cod" ? ` Please prepare ${total} in cash.` : ""
+      } Track: ${origin}/orders`,
+    ).catch((error: unknown) => console.error("Could not text the customer:", error));
+  }
 }
 
 // Where the rider's phone was on one shop day, oldest first, for the map on
