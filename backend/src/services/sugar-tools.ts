@@ -35,6 +35,7 @@ import { productImageUrl } from "./product-image.service.js";
 import { listReviews, ratingSummaries, ReviewError } from "./review.service.js";
 import { listRiders } from "./rider.service.js";
 import { productSalesThisWeek } from "./sales.service.js";
+import { getWeeklyReport } from "./weekly-report.service.js";
 
 const MAX_ROWS = 20;
 
@@ -746,6 +747,13 @@ export const adminTools: ToolSet = {
       "Today's bake plan, the same one the Overview page shows. Per product: expected (average sold on this weekday over up to the last 8 weeks), soldToday, stock, bake (units to bake now), soldLastWeek and usualWeek. notes holds the summary, the why line per product and any par level tip written this morning.",
     inputSchema: z.object({}),
     execute: () => getBakePlan(),
+  }),
+
+  getWeeklyReport: tool({
+    description:
+      "Last week's report, the same one the Weekly report page shows: the week's stats next to the week before, units per product, reviews, and Sugar's summary, review themes and plan for this week (each step with done), plus how the plan before went.",
+    inputSchema: z.object({}),
+    execute: () => getWeeklyReport(),
   }),
 
   restockProduct: tool({

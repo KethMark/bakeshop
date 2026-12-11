@@ -24,7 +24,7 @@ import { formatDay, useAdminOverview } from "@/lib/admin-overview";
 import { peso } from "@/lib/products";
 import { stockLevel } from "@/lib/stock-status";
 
-const gridClass =
+export const statGridClass =
   "grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card";
 
 const badgeTones = {
@@ -35,7 +35,7 @@ const badgeTones = {
 };
 
 // Percent change, rounded to 1 decimal; null when there's nothing to compare
-function percentChange(current: number, previous: number) {
+export function percentChange(current: number, previous: number) {
   if (previous === 0) return null;
   return Math.round(((current - previous) / previous) * 1000) / 10;
 }
@@ -81,11 +81,13 @@ export function SectionCards() {
   const customerChange = newCustomers.current - newCustomers.previous;
 
   return (
-    <div className={gridClass}>
+    <div className={statGridClass}>
       <StatCard
         label="Sales this month"
         value={peso.format(sales.current)}
-        badge={<ChangeBadge change={percentChange(sales.current, sales.previous)} />}
+        badge={
+          <ChangeBadge change={percentChange(sales.current, sales.previous)} />
+        }
         detail="From delivered orders"
         note={`vs ${peso.format(sales.previous)} ${byDate}`}
       />
@@ -94,7 +96,9 @@ export function SectionCards() {
         label="Orders this month"
         value={orders.current}
         badge={
-          <ChangeBadge change={percentChange(orders.current, orders.previous)} />
+          <ChangeBadge
+            change={percentChange(orders.current, orders.previous)}
+          />
         }
         detail={`${orders.inProcess} active · ${orders.delivered} delivered`}
         note={`vs ${orders.previous} ${byDate}`}
@@ -149,7 +153,7 @@ type StatCardProps = {
   note: ReactNode;
 };
 
-function StatCard({ label, value, badge, detail, note }: StatCardProps) {
+export function StatCard({ label, value, badge, detail, note }: StatCardProps) {
   return (
     <Card className="@container/card">
       <CardHeader>
@@ -174,17 +178,24 @@ type ChangeBadgeProps = {
   change: number | null;
   // "%" for a percent change, "" for a plain difference
   suffix?: string;
+  // Green when it went down, e.g. cancelled orders
+  lowerIsBetter?: boolean;
 };
 
-function ChangeBadge({ change, suffix = "%" }: ChangeBadgeProps) {
+export function ChangeBadge({
+  change,
+  suffix = "%",
+  lowerIsBetter = false,
+}: ChangeBadgeProps) {
   if (change === null) return null;
 
   const up = change >= 0;
+  const good = lowerIsBetter ? change <= 0 : up;
 
   return (
     <Badge
       variant="outline"
-      className={`shrink-0 tabular-nums ${up ? badgeTones.up : badgeTones.down}`}
+      className={`shrink-0 tabular-nums ${good ? badgeTones.up : badgeTones.down}`}
     >
       {up ? <IconTrendingUp /> : <IconTrendingDown />}
       {change > 0 ? "+" : ""}
@@ -194,9 +205,13 @@ function ChangeBadge({ change, suffix = "%" }: ChangeBadgeProps) {
   );
 }
 
-function SectionCardsSkeleton() {
+export function SectionCardsSkeleton({
+  label = "Loading this month's numbers",
+}: {
+  label?: string;
+}) {
   return (
-    <div className={gridClass} aria-busy="true" aria-label="Loading this month's numbers">
+    <div className={statGridClass} aria-busy="true" aria-label={label}>
       {Array.from({ length: 4 }, (_, index) => (
         <Card key={index}>
           <CardHeader className="gap-3">

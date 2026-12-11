@@ -42,6 +42,10 @@ const toolTitles = {
     running: "Checking the bake plan",
     done: "Checked the bake plan",
   },
+  "tool-getWeeklyReport": {
+    running: "Reading the weekly report",
+    done: "Read the weekly report",
+  },
   "tool-getProductReviews": {
     running: "Reading reviews",
     done: "Read reviews",

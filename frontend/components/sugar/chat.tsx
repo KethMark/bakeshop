@@ -146,6 +146,7 @@ export type ChatMessage = UIMessage<
     };
     getInventory: { input: Record<string, never>; output: unknown };
     getBakePlan: { input: Record<string, never>; output: unknown };
+    getWeeklyReport: { input: Record<string, never>; output: unknown };
     updateOrderStatus: {
       input: { orderCodes: string[]; status: OrderStatus };
       output: { results: OrderStatusResult[] };

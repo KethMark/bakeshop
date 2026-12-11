@@ -256,6 +256,25 @@ model BakePlanNote {
   createdAt DateTime @default(now())
 }
 
+// Sugar's report on one week (Monday to Sunday, shop time), written on the
+// first visit after the week ends. report is JSON text (see
+// weekly-report.service.ts); the numbers themselves are worked out live.
+model WeeklyReport {
+  week      String   @id
+  report    String
+  createdAt DateTime @default(now())
+}
+
+// Steps of a weekly report's plan that an admin marked done. step is the
+// step's place in the plan, counting from 0.
+model WeeklyPlanStepDone {
+  week   String
+  step   Int
+  doneAt DateTime @default(now())
+
+  @@id([week, step])
+}
+
 // How many Sugar messages one account or IP address sent in the current
 // time window, to stop the chat being abused. key is like "user:<id>:minute"
 // or "ip:<address>:day". Old rows are cleared by the rate limiter.

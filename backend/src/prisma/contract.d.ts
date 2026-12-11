@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7f3abcfb94e6c64ec8f4af16d1c5b3cdac1faae216c992f852a2a11a37f179bd'>;
+  StorageHashBase<'f972bea1727109f59969a04a8043eb0cea6cbc99005edcee65f70ad336d276eb'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -593,6 +593,18 @@ export namespace Models {
     value: FieldOutputTypes['public']['Verification']['value'];
     readonly [RelationKeys]?: never;
   };
+  export type public_WeeklyPlanStepDone = {
+    doneAt: FieldOutputTypes['public']['WeeklyPlanStepDone']['doneAt'];
+    step: FieldOutputTypes['public']['WeeklyPlanStepDone']['step'];
+    week: FieldOutputTypes['public']['WeeklyPlanStepDone']['week'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_WeeklyReport = {
+    createdAt: FieldOutputTypes['public']['WeeklyReport']['createdAt'];
+    report: FieldOutputTypes['public']['WeeklyReport']['report'];
+    week: FieldOutputTypes['public']['WeeklyReport']['week'];
+    readonly [RelationKeys]?: never;
+  };
 }
 
 export declare const models: {
@@ -615,6 +627,8 @@ export declare const models: {
     SugarUsage: Models.public_SugarUsage;
     User: Models.public_User;
     Verification: Models.public_Verification;
+    WeeklyPlanStepDone: Models.public_WeeklyPlanStepDone;
+    WeeklyReport: Models.public_WeeklyReport;
   };
 };
 
@@ -2019,6 +2033,62 @@ type ContractBase = Omit<
               ];
               foreignKeys: readonly [];
             };
+            readonly WeeklyPlanStepDone: {
+              columns: {
+                readonly doneAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly step: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly week: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['week', 'step'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly WeeklyReport: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly report: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly week: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['week'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
           };
           readonly valueSet: {
             readonly AccountRole: {
@@ -2097,6 +2167,14 @@ type ContractBase = Omit<
     readonly SugarUsage: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'SugarUsage';
+    };
+    readonly WeeklyPlanStepDone: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WeeklyPlanStepDone';
+    };
+    readonly WeeklyReport: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'WeeklyReport';
     };
     readonly account: { readonly namespace: 'public' & NamespaceId; readonly model: 'Account' };
     readonly session: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
@@ -3502,6 +3580,66 @@ type ContractBase = Omit<
                 readonly identifier: { readonly column: 'identifier' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly value: { readonly column: 'value' };
+              };
+            };
+          };
+          readonly WeeklyPlanStepDone: {
+            readonly fields: {
+              readonly doneAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly step: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly week: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'WeeklyPlanStepDone';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly doneAt: { readonly column: 'doneAt' };
+                readonly step: { readonly column: 'step' };
+                readonly week: { readonly column: 'week' };
+              };
+            };
+          };
+          readonly WeeklyReport: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly report: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly week: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'WeeklyReport';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly report: { readonly column: 'report' };
+                readonly week: { readonly column: 'week' };
               };
             };
           };

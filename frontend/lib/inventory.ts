@@ -5,6 +5,7 @@ import { productsQueryKey } from "@/hooks/use-products";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { bakePlanQueryKey } from "@/lib/bake-plan";
 import type { Product } from "@/lib/products";
+import { weeklyReportQueryKey } from "@/lib/weekly-report";
 
 const productsUrl = `${API_ORIGIN}/api/v1/products`;
 
@@ -53,7 +54,8 @@ export function useRestockProducts() {
   });
 }
 
-// Sets the product's full stock (its par level)
+// Sets the product's full stock (its par level). A weekly report's par level
+// step shows done once it matches.
 export function useUpdateParStock(id: number) {
   const queryClient = useQueryClient();
 
@@ -67,6 +69,9 @@ export function useUpdateParStock(id: number) {
       return data;
     },
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: productsQueryKey }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: productsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: weeklyReportQueryKey }),
+      ]),
   });
 }
