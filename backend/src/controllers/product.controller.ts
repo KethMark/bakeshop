@@ -122,7 +122,17 @@ export async function createProduct(req: Request, res: Response) {
   });
 }
 
-export async function listProducts(_req: Request, res: Response) {
+export async function listProducts(req: Request, res: Response) {
+  // Vercel's CDN keeps the menu for a minute (and serves it a little longer
+  // while it refreshes), so most visits skip the API and the database.
+  // ?fresh skips the cache, for screens that just changed a product.
+  res.set(
+    "Cache-Control",
+    req.query["fresh"] === undefined
+      ? "public, s-maxage=60, stale-while-revalidate=300"
+      : "no-store",
+  );
+
   const [rows, ratings, weeklySales] = await Promise.all([
     db.orm.public.Product.where({ customCake: false })
       .orderBy((product) => product.id.desc())

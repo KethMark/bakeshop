@@ -3,8 +3,11 @@ import axios from "axios";
 import { API_ORIGIN } from "@/lib/api-urls";
 import type { Product } from "@/lib/products";
 
-export async function getProducts(): Promise<Product[]> {
-  const { data } = await axios.get<Product[]>(`${API_ORIGIN}/api/v1/products`);
+// fresh skips the minute-long cache in front of the menu
+export async function getProducts(fresh = false): Promise<Product[]> {
+  const { data } = await axios.get<Product[]>(`${API_ORIGIN}/api/v1/products`, {
+    params: fresh ? { fresh: 1 } : undefined,
+  });
   return data;
 }
 export type AiSearchResult = {

@@ -6,9 +6,15 @@ import { getProducts } from "@/lib/get-products";
 
 export const productsQueryKey = ["admin", "products"] as const;
 
-export function useProducts() {
+// The shop gets the menu from Vercel's cache, up to a minute old. Admin pages
+// (fresh), and any refresh after a change invalidated the list, skip the
+// cache so the change shows right away.
+export function useProducts({ fresh = false } = {}) {
   return useQuery({
     queryKey: productsQueryKey,
-    queryFn: async (): Promise<Product[]> => getProducts()
+    queryFn: async ({ client }): Promise<Product[]> =>
+      getProducts(
+        fresh || client.getQueryState(productsQueryKey)?.isInvalidated === true,
+      ),
   });
 }

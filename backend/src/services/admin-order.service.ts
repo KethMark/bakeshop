@@ -1,3 +1,4 @@
+import { or } from "@prisma/orm-postgres/orm-client";
 import { db } from "../prisma/db.js";
 import { riderStatus } from "./rider-status.js";
 import {
@@ -9,11 +10,17 @@ import {
 import {
   canAdminMove,
   isFinal,
+  ORDER_BAKING,
   ORDER_CANCELLED,
   ORDER_DONE,
+  ORDER_IN_PROCESS,
   ORDER_OUT_FOR_DELIVERY,
   type OrderStatus,
 } from "./order-status.js";
+
+// Done and cancelled orders older than this drop off the admin Orders page,
+// so it doesn't load every order the shop has ever had
+const RECENT_ORDER_DAYS = 90;
 
 export class AdminOrderError extends Error {
   readonly status: 404 | 409;
@@ -24,12 +31,17 @@ export class AdminOrderError extends Error {
   }
 }
 
-// Newest first. The admin table filters, sorts, and pages in the browser.
+// Newest first: every order still open, and any placed in the last 90 days.
+// The admin table filters, sorts, and pages in the browser.
 export async function listOrders() {
-  const orders = await db.orm.public.CustomerOrder.include(
-    "customer",
-    (customer) => customer.include("user"),
+  const since = new Date(Date.now() - RECENT_ORDER_DAYS * 24 * 60 * 60 * 1000);
+  const orders = await db.orm.public.CustomerOrder.where((order) =>
+    or(
+      order.createdAt.gte(since),
+      order.status.in([ORDER_IN_PROCESS, ORDER_BAKING, ORDER_OUT_FOR_DELIVERY]),
+    ),
   )
+    .include("customer", (customer) => customer.include("user"))
     .include("delivery", (delivery) =>
       delivery.include("rider", (rider) => rider.include("riderLocation")),
     )
