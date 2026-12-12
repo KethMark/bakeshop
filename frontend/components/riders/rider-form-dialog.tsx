@@ -55,13 +55,6 @@ type Errors = Partial<Record<keyof RiderFormValues, string[]>>;
 
 // Fields the ID photo can fill
 type FromId = "fullName" | "birthday" | "licenseNumber" | "licenseExpiresAt";
-// What Sugar reads from the license photo
-const SUGAR_FIELDS: FromId[] = [
-  "fullName",
-  "birthday",
-  "licenseNumber",
-  "licenseExpiresAt",
-];
 
 const day = new Intl.DateTimeFormat("en-PH", {
   dateStyle: "long",
@@ -204,7 +197,7 @@ export function RiderFormDialog({
     else setStep(step + 1);
   }
 
-  // A text, date or phone field. Fields Sugar reads from the ID are tagged.
+  // A text, date or phone field. "Filled by Sugar" marks what the photo filled in.
   function textField(
     name: Exclude<
       keyof RiderFormValues,
@@ -230,12 +223,7 @@ export function RiderFormDialog({
           <label htmlFor={id} className="text-sm font-medium">
             {label}
           </label>
-          {SUGAR_FIELDS.includes(name as FromId) && (
-            <SugarBadge
-              filled={fromId.has(name as FromId)}
-              empty={!values[name]}
-            />
-          )}
+          {fromId.has(name as FromId) && <SugarBadge />}
         </div>
         <Input
           id={id}
@@ -445,8 +433,8 @@ export function RiderFormDialog({
                         className="size-4 shrink-0 text-brand-caramel"
                         aria-hidden="true"
                       />
-                      Add the front photo and Sugar fills in the tagged fields.
-                      You can still type them in.
+                      Add the front photo and Sugar fills in the name, birthday
+                      and license details. You can still type them in.
                     </p>
                   )
                 )}
@@ -704,17 +692,14 @@ export function RiderFormDialog({
   );
 }
 
-// Before the photo: Sugar fills this in. After: Filled by Sugar.
-// Hidden once the admin types the value themselves.
-function SugarBadge({ filled, empty }: { filled: boolean; empty: boolean }) {
-  if (!filled && !empty) return null;
+function SugarBadge() {
   return (
     <Badge
       variant="outline"
       className="h-5 border-brand-caramel/30 bg-brand-banner px-1.5 text-[11px] text-brand-caramel"
     >
       <IconSparkles aria-hidden="true" />
-      {filled ? "Filled by Sugar" : "Sugar fills this in"}
+      Filled by Sugar
     </Badge>
   );
 }

@@ -24,7 +24,7 @@ export function NavMain({
 }) {
   const pathname = usePathname();
   return (
-    <SidebarGroup className="group-data-[collapsible=icon]:hidden px-4">
+    <SidebarGroup className="group-data-[collapsible=icon]:hidden px-4 py-0">
       <SidebarGroupLabel>{label}</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {

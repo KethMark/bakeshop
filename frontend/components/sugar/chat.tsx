@@ -489,8 +489,14 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   return (
     <MessageScrollerItem messageId={message.id}>
       <Message>
-        <MessageAvatar className="size-7 min-w-7 self-start bg-brand-banner text-brand-caramel">
-          <IconSparkles className="size-4" stroke={1.5} />
+        <MessageAvatar className="size-7 min-w-7 self-start border bg-background p-1">
+          <Image
+            src="/brand/whiskly-mark.svg"
+            alt="Sugar"
+            width={20}
+            height={20}
+            className="size-full"
+          />
         </MessageAvatar>
         <MessageContent className="gap-3">
           {steps.length > 0 && (
