@@ -709,8 +709,12 @@ const manilaHour = new Intl.DateTimeFormat("en-PH", {
   hourCycle: "h23",
 });
 
-function greeting(name?: string) {
-  const hour = Number(manilaHour.format(new Date()));
+// Read on the client only, so the prerender doesn't freeze the time
+const subscribeNever = () => () => {};
+const manilaNow = () => Number(manilaHour.format(Date.now()));
+
+function greeting(hour: number | null, name?: string) {
+  if (hour === null) return "Hi there";
   const part =
     hour >= 5 && hour < 12
       ? "morning"
@@ -723,6 +727,11 @@ function greeting(name?: string) {
 
 export function SugarChat() {
   const { data: session } = useSession();
+  const hour = React.useSyncExternalStore(
+    subscribeNever,
+    manilaNow,
+    () => null,
+  );
   const { messages, sendMessage, status, error, addToolApprovalResponse } =
     useChat<ChatMessage>({ chat: sugarChat });
 
@@ -919,7 +928,7 @@ export function SugarChat() {
               <IconSparkles className="size-5" stroke={1.5} />
             </span>
             <h2 className="text-xl font-semibold tracking-tight">
-              {greeting(session?.user.name)}
+              {greeting(hour, session?.user.name)}
             </h2>
           </div>
         ) : (
