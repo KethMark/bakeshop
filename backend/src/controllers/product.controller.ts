@@ -26,6 +26,7 @@ import {
   productImageUrl,
   toProductWebp,
 } from "../services/product-image.service.js";
+import { cachedProductList, clearProductList } from "../services/product-cache.service.js";
 import { productSalesThisWeek } from "../services/sales.service.js";
 import { restockProduct as addStock, setParStock } from "../services/inventory.service.js";
 
@@ -115,6 +116,7 @@ export async function createProduct(req: Request, res: Response) {
     throw error;
   }
 
+  await clearProductList();
   res.status(201).json({
     ...product,
     price: Number(product.price),
@@ -123,38 +125,31 @@ export async function createProduct(req: Request, res: Response) {
 }
 
 export async function listProducts(req: Request, res: Response) {
-  // Vercel's CDN keeps the menu for a minute (and serves it a little longer
-  // while it refreshes), so most visits skip the API and the database.
-  // ?fresh skips the cache, for screens that just changed a product.
-  res.set(
-    "Cache-Control",
-    req.query["fresh"] === undefined
-      ? "public, s-maxage=60, stale-while-revalidate=300"
-      : "no-store",
-  );
-
-  const [rows, ratings, weeklySales] = await Promise.all([
-    db.orm.public.Product.where({ customCake: false })
-      .orderBy((product) => product.id.desc())
-      .all(),
-    ratingSummaries(),
-    productSalesThisWeek(),
-  ]);
+  // ?fresh skips the cached menu, for screens that just changed something
+  const products = await cachedProductList(async () => {
+    const [rows, ratings, weeklySales] = await Promise.all([
+      db.orm.public.Product.where({ customCake: false })
+        .orderBy((product) => product.id.desc())
+        .all(),
+      ratingSummaries(),
+      productSalesThisWeek(),
+    ]);
     const unitsThisWeek = new Map(
-    weeklySales.map(({ productId, units }) => [productId, units]),
-  );
+      weeklySales.map(({ productId, units }) => [productId, units]),
+    );
 
-  const products = await Promise.all(
-    rows.map(async (product) => ({
-      ...product,
-      price: Number(product.price),
-      // Products without reviews yet get { average: 0, count: 0 }
-      rating: ratings.get(product.id) ?? { average: 0, count: 0 },
-            // Units ordered in the last 7 days ("sold" is the all-time total)
-      soldThisWeek: unitsThisWeek.get(product.id) ?? 0,
-      image: await productImageUrl(product.image),
-    })),
-  );
+    return Promise.all(
+      rows.map(async (product) => ({
+        ...product,
+        price: Number(product.price),
+        // Products without reviews yet get { average: 0, count: 0 }
+        rating: ratings.get(product.id) ?? { average: 0, count: 0 },
+        // Units ordered in the last 7 days ("sold" is the all-time total)
+        soldThisWeek: unitsThisWeek.get(product.id) ?? 0,
+        image: await productImageUrl(product.image),
+      })),
+    );
+  }, req.query["fresh"] !== undefined);
 
   res.json(products);
 }
@@ -241,6 +236,7 @@ export async function updateProduct(req: Request, res: Response) {
 
   if (newImageKey) await deleteProductImage(current.image);
 
+  await clearProductList();
   res.json({
     ...product,
     price: Number(product.price),
@@ -341,6 +337,7 @@ export async function deleteProduct(req: Request, res: Response) {
       console.error("Could not remove product image", product.image, cause);
     });
 
+  await clearProductList();
   res.sendStatus(204);
 }
 
