@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, type ComponentProps } from "react";
+import { useLayoutEffect, useState, type ComponentProps } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { StorefrontProductsSkeleton } from "@/components/skeletons/storefront-products-skeleton";
@@ -17,6 +17,9 @@ import { ProductFilters } from "./product-filters";
 import { ProductsLink, scrollAfterProductsLink } from "./products-link";
 
 export { categories }; // also used by the admin pages
+
+// Treats shown at first and added by each "Load more": five rows of four
+const PAGE_SIZE = 20;
 
 export function EmptyState(props: ComponentProps<typeof EmptyBanner>) {
   return <EmptyBanner {...props} />;
@@ -41,6 +44,7 @@ export function Storefront() {
   const params = useSearchParams();
   const favoriteIds = useFavoriteIds();
   const { addToCart, quantityInCart } = useShopActions();
+  const [shown, setShown] = useState({ filters: "", count: PAGE_SIZE });
 
   useLayoutEffect(scrollAfterProductsLink, [params]);
 
@@ -48,6 +52,9 @@ export function Storefront() {
   if (!products) return <ProductsError onRetry={() => refetch()} />;
 
   const visible = filterProducts(products, params, favoriteIds);
+  // Another category, price, sort or favorites filter starts again at 20
+  const filters = params.toString();
+  const count = shown.filters === filters ? shown.count : PAGE_SIZE;
   const category = categories.find(
     ({ value }) => value === params.get("category"),
   );
@@ -85,16 +92,34 @@ export function Storefront() {
             }
           />
         ) : (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-            {visible.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                quantityInCart={quantityInCart(product)}
-                onAddToCart={(selected) => addToCart(selected)}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+              {visible.slice(0, count).map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  quantityInCart={quantityInCart(product)}
+                  onAddToCart={(selected) => addToCart(selected)}
+                />
+              ))}
+            </div>
+
+            {visible.length > count && (
+              <div className="flex flex-col items-center gap-3">
+                <p className="text-xs text-muted-foreground">
+                  Showing {count} of {visible.length} treats
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={() => setShown({ filters, count: count + PAGE_SIZE })}
+                >
+                  Load more
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>
