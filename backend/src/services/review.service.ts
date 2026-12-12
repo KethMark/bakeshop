@@ -29,7 +29,10 @@ export function shortName(fullName: string) {
 }
 
 async function findProduct(productId: number) {
-  return db.orm.public.Product.where({ id: productId }).first();
+  return db.orm.public.Product.where({
+    id: productId,
+    customCake: false,
+  }).first();
 }
 
 // True when the customer has a delivered order that includes the product

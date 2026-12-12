@@ -122,7 +122,9 @@ export async function createProduct(req: Request, res: Response) {
 
 export async function listProducts(_req: Request, res: Response) {
   const [rows, ratings, weeklySales] = await Promise.all([
-    db.orm.public.Product.orderBy((product) => product.id.desc()).all(),
+    db.orm.public.Product.where({ customCake: false })
+      .orderBy((product) => product.id.desc())
+      .all(),
     ratingSummaries(),
     productSalesThisWeek(),
   ]);
@@ -174,7 +176,10 @@ export async function updateProduct(req: Request, res: Response) {
     return;
   }
 
-  const current = await db.orm.public.Product.where({ id }).first();
+  const current = await db.orm.public.Product.where({
+    id,
+    customCake: false,
+  }).first();
 
   if (!current) {
     res.status(404).json({ message: "Product not found." });

@@ -17,6 +17,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth";
+import { useMyCakeRequests } from "@/lib/custom-cakes";
 import {
   isActive,
   isCancelled,
@@ -28,6 +29,7 @@ import {
 import { shortName } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
 
+import { CakeRequestCard } from "./cake-request-card";
 import { OrderCard } from "./order-card";
 
 type Filter = "all" | "active" | "delivered" | "cancelled";
@@ -35,12 +37,13 @@ type Filter = "all" | "active" | "delivered" | "cancelled";
 export function MyOrders() {
   const { data: session, isPending: isSessionPending } = useSession();
   const orders = useMyOrders(!!session);
+  const cakeRequests = useMyCakeRequests(!!session);
   const [filter, setFilter] = useState<Filter>("all");
   // The item whose review dialog is open
   const [reviewing, setReviewing] = useState<MyOrderItem | null>(null);
   // An order opened from a link like /orders#ORD-…, e.g. from Sugar
   const [linked, setLinked] = useState<string | null>(null);
-  const loaded = !!orders.data;
+  const loaded = !!orders.data && !!cakeRequests.data;
 
   useEffect(() => {
     // The linked order shows whatever the filter was
@@ -65,6 +68,22 @@ export function MyOrders() {
   }, [linked, loaded]);
 
   const all = orders.data ?? [];
+  const requests = cakeRequests.data ?? [];
+  // Open requests show with orders in progress, and turned-down ones with
+  // cancelled orders. An accepted one shows as its order.
+  const openRequests = requests.filter(
+    (request) => request.status === "New" || request.status === "Price sent",
+  );
+  const closedRequests = requests.filter(
+    (request) =>
+      request.status === "Declined" || request.status === "Cancelled",
+  );
+  const shownRequests =
+    filter === "all" || filter === "active"
+      ? openRequests
+      : filter === "cancelled"
+        ? closedRequests
+        : [];
   const active = all.filter(isActive);
   const delivered = all.filter(isDelivered);
   const cancelled = all.filter(isCancelled);
@@ -77,18 +96,21 @@ export function MyOrders() {
   }[filter];
 
   const filters: { value: Filter; label: string }[] = [
-    { value: "all", label: `All (${all.length})` },
-    { value: "active", label: `In progress (${active.length})` },
+    { value: "all", label: `All (${all.length + openRequests.length})` },
+    {
+      value: "active",
+      label: `In progress (${active.length + openRequests.length})`,
+    },
     {
       value: "delivered",
       label: `Delivered (${delivered.length})${toRate > 0 ? ` · ${toRate} to rate` : ""}`,
     },
     // Only once there is something to show
-    ...(cancelled.length > 0 || filter === "cancelled"
+    ...(cancelled.length + closedRequests.length > 0 || filter === "cancelled"
       ? [
           {
             value: "cancelled" as const,
-            label: `Cancelled (${cancelled.length})`,
+            label: `Cancelled (${cancelled.length + closedRequests.length})`,
           },
         ]
       : []),
@@ -110,7 +132,8 @@ export function MyOrders() {
 
       <h1 className="mb-4 text-2xl font-bold">My Orders</h1>
 
-      {isSessionPending || (session && orders.isPending) ? (
+      {isSessionPending ||
+      (session && (orders.isPending || cakeRequests.isPending)) ? (
         <div className="space-y-4">
           <Skeleton className="h-8 w-72 rounded-full" />
           <Skeleton className="h-48 w-full rounded-xl" />
@@ -130,7 +153,7 @@ export function MyOrders() {
         >
           Could not load your orders. Refresh the page to try again.
         </p>
-      ) : all.length === 0 ? (
+      ) : all.length === 0 && requests.length === 0 ? (
         <EmptyCard
           icon={<IconReceipt className="size-7" stroke={1.5} />}
           title="No orders yet"
@@ -162,14 +185,24 @@ export function MyOrders() {
             ))}
           </div>
 
+          {shownRequests.length > 0 && (
+            <div className="mb-4 space-y-4">
+              {shownRequests.map((request) => (
+                <CakeRequestCard key={request.code} request={request} />
+              ))}
+            </div>
+          )}
+
           {shown.length === 0 ? (
-            <p className="rounded-xl border p-5 text-sm text-muted-foreground">
-              {filter === "active"
-                ? "Nothing in progress right now."
-                : filter === "cancelled"
-                  ? "No cancelled orders."
-                  : "No delivered orders yet."}
-            </p>
+            shownRequests.length > 0 ? null : (
+              <p className="rounded-xl border p-5 text-sm text-muted-foreground">
+                {filter === "active"
+                  ? "Nothing in progress right now."
+                  : filter === "cancelled"
+                    ? "No cancelled orders."
+                    : "No delivered orders yet."}
+              </p>
+            )
           ) : (
             <div className="space-y-4">
               {shown.map((order) => (

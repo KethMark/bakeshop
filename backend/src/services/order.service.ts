@@ -35,12 +35,8 @@ function createOrderId() {
   return `ORD-${new Date().getFullYear()}-${suffix}`;
 }
 
-export async function placeOrder(
-  userId: string,
-  items: OrderLine[],
-  addressId: number,
-  paymentMethod: "cod",
-) {
+// The customer's address for a new order, with the same checks as checkout
+export async function orderAddress(userId: string, addressId: number) {
   const customer = await findCustomer(userId);
   // Only the customer's own addresses can be used
   const address = customer && (await findAddress(customer.id, addressId));
@@ -62,6 +58,20 @@ export async function placeOrder(
     );
   }
 
+  return address;
+}
+
+type PricedLine = OrderLine & { unitPrice: string };
+
+// Saves an order "In process" with its items and a copy of the address, and
+// works out the delivery fee from the items. Runs inside the caller's
+// transaction, after the stock was taken.
+export async function createOrder(
+  tx: Transaction,
+  address: Awaited<ReturnType<typeof orderAddress>>,
+  paymentMethod: "cod",
+  lines: PricedLine[],
+) {
   const {
     customerId,
     recipientName,
@@ -74,18 +84,62 @@ export async function placeOrder(
     longitude,
   } = address;
 
+  const subtotalCents = lines.reduce(
+    (sum, { unitPrice, quantity }) =>
+      sum + Math.round(Number(unitPrice) * 100) * quantity,
+    0,
+  );
+
+  const order = await tx.orm.public.CustomerOrder.create({
+    customerId,
+    orderId: createOrderId(),
+    status: ORDER_IN_PROCESS,
+    paymentMethod,
+    shippingFee: calculateShippingFee(subtotalCents),
+  });
+
+  await tx.orm.public.OrderDelivery.create({
+    orderId: order.id,
+    recipientName,
+    street,
+    barangay,
+    city,
+    province,
+    phone,
+    latitude,
+    longitude,
+  });
+
+  for (const line of lines) {
+    await tx.orm.public.OrderItem.create({ ...line, orderId: order.id });
+  }
+
+  return order;
+}
+
+export async function placeOrder(
+  userId: string,
+  items: OrderLine[],
+  addressId: number,
+  paymentMethod: "cod",
+) {
+  const address = await orderAddress(userId, addressId);
+  const { customerId } = address;
+
   // The same lock order for everyone, so two orders can't block each other
   const lines = [...items].sort((a, b) => a.productId - b.productId);
 
   return db.transaction(async (tx) => {
-    const priced: (OrderLine & { unitPrice: string })[] = [];
+    const priced: PricedLine[] = [];
 
     for (const { productId, quantity } of lines) {
-      // Checks and takes the stock in one statement
+      // Checks and takes the stock in one statement. The custom cake
+      // product is only ordered through a custom cake request.
       const takeStock = tx.raw.sql`
         UPDATE "public"."Product"
         SET "stock" = "stock" - ${quantity}, "sold" = "sold" + ${quantity}
         WHERE "id" = ${productId} AND "stock" >= ${quantity}
+          AND NOT "customCake"
         RETURNING "price"
       `
         .returnsRow({ price: { codecId: "pg/numeric@1", nullable: false } })
@@ -96,6 +150,7 @@ export async function placeOrder(
       if (!product) {
         const current = await tx.orm.public.Product.where({
           id: productId,
+          customCake: false,
         }).first();
         throw new OrderError(
           409,
@@ -108,36 +163,10 @@ export async function placeOrder(
       priced.push({ productId, quantity, unitPrice: String(product.price) });
     }
 
-    const subtotalCents = priced.reduce(
-      (sum, { unitPrice, quantity }) =>
-        sum + Math.round(Number(unitPrice) * 100) * quantity,
-      0,
-    );
+    const order = await createOrder(tx, address, paymentMethod, priced);
 
-    const order = await tx.orm.public.CustomerOrder.create({
-      customerId,
-      orderId: createOrderId(),
-      status: ORDER_IN_PROCESS,
-      paymentMethod,
-      shippingFee: calculateShippingFee(subtotalCents),
-    });
-
-    await tx.orm.public.OrderDelivery.create({
-      orderId: order.id,
-      recipientName,
-      street,
-      barangay,
-      city,
-      province,
-      phone,
-      latitude,
-      longitude,
-    });
-
+    // Take the bought units out of the cart, and drop the line if none remain
     for (const line of priced) {
-      await tx.orm.public.OrderItem.create({ ...line, orderId: order.id });
-
-      // Take the bought units out of the cart, and drop the line if none remain
       const cartLine = { customerId, productId: line.productId };
       const inCart = await tx.orm.public.CartItem.where(cartLine).first();
       if (!inCart) continue;
@@ -173,7 +202,7 @@ export async function returnStock(tx: Transaction, orderId: number) {
       UPDATE "public"."Product"
       SET "stock" = "stock" + ${quantity},
           "sold" = greatest("sold" - ${quantity}, 0)
-      WHERE "id" = ${productId}
+      WHERE "id" = ${productId} AND NOT "customCake"
       RETURNING "id"
     `
       .returnsRow({ id: { codecId: "pg/int4@1", nullable: false } })
@@ -267,6 +296,7 @@ export async function listMyOrders(userId: string) {
         delivery.include("rider", (rider) => rider.include("riderLocation")),
       )
       .include("items", (items) => items.include("product"))
+      .include("cakeRequest")
       .orderBy((order) => order.id.desc())
       .all(),
     db.orm.public.ProductReview.where({ customerId: customer.id }).all(),
@@ -286,7 +316,13 @@ export async function listMyOrders(userId: string) {
         order.items.map(async (item) => ({
           productId: item.productId,
           name: item.product.name,
-          image: await productImageUrl(item.product.image),
+          // A custom cake shows the customer's photo and can't be rated
+          customCake: item.product.customCake,
+          image: item.product.customCake
+            ? order.cakeRequest?.photoKey
+              ? await productImageUrl(order.cakeRequest.photoKey)
+              : null
+            : await productImageUrl(item.product.image),
           quantity: item.quantity,
           unitPrice: Number(item.unitPrice),
           myReview: reviewByProduct.get(item.productId) ?? null,

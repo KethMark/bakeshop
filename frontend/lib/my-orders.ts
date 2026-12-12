@@ -10,7 +10,10 @@ import type { MyReview } from "@/lib/reviews";
 export type MyOrderItem = {
   productId: number;
   name: string;
-  image: string;
+  // A custom cake shows the customer's photo (null without one) and can't
+  // be rated
+  customCake: boolean;
+  image: string | null;
   quantity: number;
   unitPrice: number;
   // The customer's review of this product, from any order
@@ -73,7 +76,7 @@ export function productsToRate(orders: MyOrder[]) {
   for (const order of orders) {
     if (!isDelivered(order)) continue;
     for (const item of order.items) {
-      if (!item.myReview) ids.add(item.productId);
+      if (!item.myReview && !item.customCake) ids.add(item.productId);
     }
   }
   return ids.size;

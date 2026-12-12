@@ -154,6 +154,7 @@ async function productUnits(week: string) {
       coalesce(sold.previous_units, 0)::int4 AS "previousUnits"
     FROM sold
     JOIN "public"."Product" p ON p."id" = sold."productId"
+    WHERE NOT p."customCake"
     ORDER BY "units" DESC, p."name"
   `
     .returnsRow({

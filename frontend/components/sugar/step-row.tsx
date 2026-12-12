@@ -64,6 +64,10 @@ const toolTitles = {
     running: "Pricing your order",
     done: "Priced your order",
   },
+  "tool-draftCustomCake": {
+    running: "Filling in your custom cake request",
+    done: "Filled in your custom cake request",
+  },
 } as const;
 
 type ToolPart = Extract<ChatPart, { type: keyof typeof toolTitles }>;
@@ -217,6 +221,12 @@ function changeTitles(part: ApprovalPart) {
         failed: `Couldn't cancel ${code}`,
       };
     }
+    case "tool-sendCustomCakeRequest":
+      return {
+        running: "Sending your custom cake request",
+        done: "Sent your custom cake request",
+        failed: "Couldn't send your custom cake request",
+      };
     case "tool-placeOrder":
       return {
         running: "Placing your order",

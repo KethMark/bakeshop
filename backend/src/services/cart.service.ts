@@ -35,6 +35,7 @@ export async function addToCart(
     SELECT ${customer.id}, p."id", ${quantity}, false
     FROM "public"."Product" AS p
     WHERE p."id" = ${productId} AND p."stock" >= ${quantity}
+      AND NOT p."customCake"
     ON CONFLICT ("customerId", "productId") DO UPDATE
     SET "quantity" = c."quantity" + EXCLUDED."quantity"
     WHERE c."quantity" + EXCLUDED."quantity" <= (
@@ -53,7 +54,10 @@ export async function addToCart(
 }
 
 export function findProduct(productId: number) {
-  return db.orm.public.Product.where({ id: productId }).first();
+  return db.orm.public.Product.where({
+    id: productId,
+    customCake: false,
+  }).first();
 }
 
 export function updateCartItem(

@@ -8,7 +8,7 @@
 // something also take the names the card shows (a product's or rider's name,
 // the order total) and refuse to run if they don't match what is saved.
 // What the user confirms is then always what happens.
-import { tool, type ToolSet } from "ai";
+import { tool, type ModelMessage, type ToolSet } from "ai";
 import { z } from "zod";
 
 import { db } from "../prisma/db.js";
@@ -26,6 +26,7 @@ import {
 import { getOverview } from "./admin-overview.service.js";
 import { listAddresses } from "./address.service.js";
 import * as cartService from "./cart.service.js";
+import * as customCakeService from "./custom-cake.service.js";
 import { isDeliveryLocation } from "./delivery-locations.js";
 import { restockProduct, setParStock } from "./inventory.service.js";
 import { getBakePlan } from "./bake-plan.service.js";
@@ -36,6 +37,7 @@ import { listReviews, ratingSummaries, ReviewError } from "./review.service.js";
 import { listRiders } from "./rider.service.js";
 import { productSalesThisWeek } from "./sales.service.js";
 import { getWeeklyReport } from "./weekly-report.service.js";
+import { cakeDetailsSchema } from "../validators/custom-cake.validator.js";
 
 const MAX_ROWS = 20;
 
@@ -68,7 +70,9 @@ const getMenu = tool({
   }),
   execute: async ({ category }) => {
     const [products, ratings, weeklySales] = await Promise.all([
-      db.orm.public.Product.orderBy((product) => product.id.desc()).all(),
+      db.orm.public.Product.where({ customCake: false })
+        .orderBy((product) => product.id.desc())
+        .all(),
       ratingSummaries(),
       productSalesThisWeek(),
     ]);
@@ -134,7 +138,9 @@ const showProducts = tool({
   }),
   execute: async ({ productIds }) => {
     const [products, ratings] = await Promise.all([
-      db.orm.public.Product.orderBy((product) => product.id.desc()).all(),
+      db.orm.public.Product.where({ customCake: false })
+        .orderBy((product) => product.id.desc())
+        .all(),
       ratingSummaries(),
     ]);
     const chosen = productIds
@@ -158,6 +164,27 @@ const showProducts = tool({
 // Customer tools, for one signed-in customer (or none)
 
 const signedOut = { signedIn: false as const };
+
+// The newest photo the customer sent in this chat. Only photos sent with a
+// message (data URLs) are read, never links.
+function latestPhoto(messages: ModelMessage[]) {
+  for (const message of messages.toReversed()) {
+    if (message.role !== "user" || typeof message.content === "string") continue;
+    for (const part of message.content.toReversed()) {
+      if (part.type !== "file" || !part.mediaType.startsWith("image")) continue;
+      const data = part.data;
+      if (typeof data === "object" && "type" in data && data.type === "url") {
+        if (data.url.protocol !== "data:") continue;
+        return Buffer.from(data.url.href.split(",")[1] ?? "", "base64");
+      }
+    }
+  }
+  return null;
+}
+
+const cakeDetails = cakeDetailsSchema.describe(
+  'needBy is when the customer needs it, like "2026-12-20T15:00:00+08:00".',
+);
 
 type CheckoutLine = { productId: number; quantity: number };
 
@@ -536,6 +563,60 @@ export function customerTools(userId: string | null): ToolSet {
       },
     }),
 
+    draftCustomCake: tool({
+      description: `Fill in a custom cake request from the photo the customer sent (or from what they described) and save it as a draft. Returns the draft's code, price estimate and a link that opens it on the Custom cake page. The app shows it as a card. Price list: sizes ${customCakeService.CAKE_SIZES.map((s) => `"${s.id}" ${s.label}, serves ${s.serves}, ₱${s.price}`).join("; ")}. Flavors: ${customCakeService.CAKE_FLAVORS.join(", ")}. Frostings: ${customCakeService.CAKE_FROSTINGS.map((f) => `${f.id} +₱${f.price}`).join(", ")}. Each decoration adds ₱${customCakeService.DECORATION_PRICE.low} to ₱${customCakeService.DECORATION_PRICE.high}. The earliest date is ${customCakeService.cakeOptions().earliestDay}.`,
+      inputSchema: z.object({
+        details: cakeDetails,
+        sugarNotes: z
+          .string()
+          .max(400)
+          .describe("One or two friendly sentences on what you see in the photo"),
+      }),
+      execute: async ({ details, sugarNotes }, { messages }) => {
+        if (!userId) return signedOut;
+        try {
+          const draft = await customCakeService.createDraft(
+            userId,
+            latestPhoto(messages),
+            { details, sugarNotes },
+          );
+          return {
+            signedIn: true as const,
+            ...draft,
+            link: `/custom-cake?draft=${draft.code}`,
+          };
+        } catch (error) {
+          if (error instanceof customCakeService.CustomCakeError)
+            return { signedIn: true as const, error: error.message };
+          throw error;
+        }
+      },
+    }),
+
+    sendCustomCakeRequest: tool({
+      description:
+        "Send a custom cake request to the shop. The customer confirms before it runs. Pass the draft's code (or null without a draft) and the final details; the flavor and date are needed. The shop replies with a price on My Orders, and the cake is only ordered once the customer accepts it.",
+      inputSchema: z.object({
+        code: z.string().nullable(),
+        details: cakeDetails,
+      }),
+      execute: async ({ code, details }) => {
+        if (!userId) return signedOut;
+        try {
+          const sent = await customCakeService.sendRequest(
+            userId,
+            details,
+            code,
+          );
+          return { signedIn: true as const, code: sent.code };
+        } catch (error) {
+          if (error instanceof customCakeService.CustomCakeError)
+            return { signedIn: true as const, error: error.message };
+          throw error;
+        }
+      },
+    }),
+
     placeOrder: tool({
       description:
         "Place the order shown by previewCheckout, paid cash on delivery. The customer confirms before it runs. Pass the same items (with their names), address and total as the preview. If prices changed since, it fails and you should preview again.",
@@ -727,9 +808,11 @@ export const adminTools: ToolSet = {
       'Every product with ID, stock, par stock and total units sold. The dashboard calls stock "Out of stock" at 0, "Critical" at or below a quarter of par, and "Low stock" at or below half of par.',
     inputSchema: z.object({}),
     execute: async () => {
-      const products = await db.orm.public.Product.orderBy((product) =>
-        product.id.desc(),
-      ).all();
+      const products = await db.orm.public.Product.where({
+        customCake: false,
+      })
+        .orderBy((product) => product.id.desc())
+        .all();
 
       return products.map((product) => ({
         id: product.id,
@@ -885,6 +968,7 @@ export const adminTools: ToolSet = {
 export const customerApprovals = {
   cancelMyOrder: "user-approval",
   placeOrder: "user-approval",
+  sendCustomCakeRequest: "user-approval",
 } as const;
 
 export const adminApprovals = {

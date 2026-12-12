@@ -16,6 +16,8 @@ import { adminBakePlanRouter } from "./routers/admin-bake-plan.router.js";
 import { adminWeeklyReportRouter } from "./routers/admin-weekly-report.router.js";
 import { adminRiderRouter } from "./routers/admin-rider.router.js";
 import { riderRouter } from "./routers/rider.router.js";
+import { customCakeRouter } from "./routers/custom-cake.router.js";
+import { adminCustomCakeRouter } from "./routers/admin-custom-cake.router.js";
 import { sugarRouter } from "./routers/sugar.router.js";
 import { limitSugar } from "./middlewares/sugar-rate-limit.js";
 
@@ -45,12 +47,14 @@ app.use("/api/v1/products", productRouter);
 app.use("/api/v1/cart", cartRouter);
 app.use("/api/v1/addresses", addressRouter);
 app.use("/api/v1/orders", orderRouter);
+app.use("/api/v1/custom-cakes", customCakeRouter);
 app.use("/api/v1/admin/orders", adminOrderRouter); 
 app.use("/api/v1/admin/customers", adminCustomerRouter); 
 app.use("/api/v1/admin/overview", adminOverviewRouter);
 app.use("/api/v1/admin/bake-plan", adminBakePlanRouter);
 app.use("/api/v1/admin/weekly-report", adminWeeklyReportRouter);
 app.use("/api/v1/admin/riders", adminRiderRouter);
+app.use("/api/v1/admin/custom-cakes", adminCustomCakeRouter);
 app.use("/api/v1/rider", riderRouter);
 app.use("/post-login", postLoginRouter);
 

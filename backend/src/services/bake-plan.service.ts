@@ -63,6 +63,7 @@ async function salesByProduct() {
       (coalesce(per.three_weeks_before, 0) / 3.0)::float8 AS "usualWeek"
     FROM "public"."Product" p
     LEFT JOIN per ON per."productId" = p."id"
+    WHERE NOT p."customCake"
     ORDER BY p."name"
   `
     .returnsRow({

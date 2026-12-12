@@ -7,16 +7,14 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // Product photos are signed URLs from our storage bucket
+    // Product and custom cake photos are signed URLs from our storage bucket
     remotePatterns: storageEndpoint
-      ? [
-          {
-            protocol: "https",
-            hostname: new URL(storageEndpoint).hostname,
-            port: "",
-            pathname: "/image/products/**",
-          },
-        ]
+      ? ["/image/products/**", "/image/custom-cakes/**"].map((pathname) => ({
+          protocol: "https" as const,
+          hostname: new URL(storageEndpoint).hostname,
+          port: "",
+          pathname,
+        }))
       : [],
   },
   turbopack: {

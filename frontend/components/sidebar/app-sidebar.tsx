@@ -16,6 +16,7 @@ import {
   IconPackage,
   IconUsers,
   IconBox,
+  IconCake,
   IconMotorbike,
   IconSparkles,
 } from "@tabler/icons-react";
@@ -56,6 +57,11 @@ const data = {
       title: "Inventory",
       url: "/admin/inventory",
       icon: IconPackage,
+    },
+    {
+      title: "Custom cakes",
+      url: "/admin/custom-cakes",
+      icon: IconCake,
     },
     {
       title: "Weekly report",
