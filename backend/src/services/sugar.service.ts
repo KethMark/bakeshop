@@ -1,7 +1,12 @@
 import type { ServerResponse } from "node:http";
-import { isStepCount, pipeAgentUIStreamToResponse, ToolLoopAgent } from "ai";
+import {
+  isStepCount,
+  pipeAgentUIStreamToResponse,
+  ToolLoopAgent,
+  type ModelMessage,
+} from "ai";
 
-import { claudeModel, claudeOptions } from "./ai-model.js";
+import { cacheUpToHere, claudeModel, claudeOptions } from "./ai-model.js";
 import { LEAD_DAYS } from "./custom-cake.service.js";
 import {
   adminApprovals,
@@ -133,6 +138,23 @@ How to answer
 - Money as ₱1,234.00. Dates from tools are in UTC: show them in Philippine time (UTC+8), like "Dec 5, 2:45 AM".
 - Only use getCustomerDetails when the admin asks about one specific customer.`;
 
+// Every step of a reply sends the whole chat again, after the tools and
+// instructions (cached up to the end of the instructions). Marking the newest
+// message lets the next step, and the next reply, read the chat so far from
+// the cache too. The agent keeps these messages for its later steps, so the
+// mark is moved rather than added: a request can carry only 4 marks.
+function cacheLatestMessage({ messages }: { messages: ModelMessage[] }) {
+  const last = messages.length - 1;
+  return {
+    messages: messages.map((message, index): ModelMessage => {
+      if (index === last) return { ...message, providerOptions: cacheUpToHere };
+      if (message.providerOptions !== cacheUpToHere) return message;
+      const { providerOptions: _mark, ...unmarked } = message;
+      return unmarked;
+    }),
+  };
+}
+
 // Built per request so the customer tools can only use this customer's
 // cart and orders. The ID comes from the session, never from the model.
 function customerAgentFor(userId: string | null) {
@@ -142,7 +164,12 @@ function customerAgentFor(userId: string | null) {
     stopWhen: isStepCount(MAX_STEPS),
     toolApproval: customerApprovals,
     experimental_toolApprovalSecret: toolApprovalSecret,
-    instructions: customerInstructions,
+    instructions: {
+      role: "system",
+      content: customerInstructions,
+      providerOptions: cacheUpToHere,
+    },
+    prepareStep: cacheLatestMessage,
     tools: customerTools(userId),
   });
 }
@@ -153,7 +180,12 @@ const adminAgent = new ToolLoopAgent({
   stopWhen: isStepCount(MAX_STEPS),
   toolApproval: adminApprovals,
   experimental_toolApprovalSecret: toolApprovalSecret,
-  instructions: adminInstructions,
+  instructions: {
+    role: "system",
+    content: adminInstructions,
+    providerOptions: cacheUpToHere,
+  },
+  prepareStep: cacheLatestMessage,
   tools: adminTools,
 });
 
