@@ -278,7 +278,9 @@ const idFieldsSchema = z.object({
 });
 
 export async function readRiderId(file: Buffer) {
-  const image = await toProductWebp(file);
+  // Shrunk to 1,568 px to save tokens, but not further: ID numbers and dates
+  // are small print
+  const image = await toProductWebp(file, 1568);
   if ("status" in image) throw new RiderError(image.status, image.message, "image");
 
   const { output } = await generateText({

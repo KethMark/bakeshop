@@ -188,6 +188,10 @@ const photoReadSchema = z.object({
 });
 
 async function readCakePhoto(bytes: Buffer) {
+  // Claude reads a 1,000 px copy: the cake is just as clear, for about 80%
+  // fewer tokens than a phone photo. The saved photo keeps its full size.
+  const small = await toProductWebp(bytes, 1000);
+
   const { output } = await generateText({
     model: claudeModel,
     providerOptions: claudeOptions,
@@ -206,7 +210,11 @@ async function readCakePhoto(bytes: Buffer) {
 - decorations: up to ${MAX_DECORATIONS} short names, like "Gold drip", "Buttercream roses", "Cake topper". Leave out the frosting itself.
 - message: any writing on the cake or topper, exactly as shown, or null.`,
           },
-          { type: "file", data: bytes, mediaType: "image/webp" },
+          {
+            type: "file",
+            data: "bytes" in small ? small.bytes : bytes,
+            mediaType: "image/webp",
+          },
         ],
       },
     ],

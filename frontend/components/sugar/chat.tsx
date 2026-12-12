@@ -11,7 +11,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import Image from "next/image";
-import { getMessageText } from "@/lib/ai";
+import { getMessageText, shrinkPhoto } from "@/lib/ai";
 import {
   InputGroup,
   InputGroupAddon,
@@ -848,18 +848,23 @@ export function SugarChat() {
     setIsPreviewOpen(true);
   }, []);
 
-  function handleImageSelect(event: React.ChangeEvent<HTMLInputElement>) {
-    const images = Array.from(event.currentTarget.files ?? [])
-      .filter((file) => file.type.startsWith("image/"))
-      .map((file) => {
-        const url = URL.createObjectURL(file);
-        objectUrls.current.add(url);
-        return { file, url, filename: file.name };
-      });
+  async function handleImageSelect(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []).filter((file) =>
+      file.type.startsWith("image/"),
+    );
+    input.value = "";
+
+    const images = (await Promise.all(files.map(shrinkPhoto))).map((file) => {
+      const url = URL.createObjectURL(file);
+      objectUrls.current.add(url);
+      return { file, url, filename: file.name };
+    });
 
     if (images.length)
       setSelectedImages((previous) => [...previous, ...images]);
-    event.currentTarget.value = "";
   }
 
   function removeImage(url: string) {
