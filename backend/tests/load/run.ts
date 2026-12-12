@@ -14,7 +14,8 @@ import "dotenv/config";
 import { readFileSync } from "node:fs";
 import pg from "pg";
 
-const api = `${process.env["LOAD_TEST_API_URL"] ?? "http://127.0.0.1:4000"}/api/v1`;
+const origin = process.env["LOAD_TEST_API_URL"] ?? "http://127.0.0.1:4000";
+const api = `${origin}/api/v1`;
 const vus = Number(process.env["LOAD_TEST_VUS"] ?? 100);
 const seconds = Number(process.env["LOAD_TEST_SECONDS"] ?? 60);
 const thinkMs = Number(process.env["LOAD_TEST_THINK_MS"] ?? 2000);
@@ -94,10 +95,23 @@ async function shop({ cookie, addressId }: Shopper) {
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const think = () => pause(thinkMs * (0.5 + Math.random()));
 
+// Adds the session cache cookie the browser gets when the shop first checks
+// who is signed in, so requests take the same path as a real browser's
+async function withSessionCache(cookie: string) {
+  const response = await fetch(`${origin}/api/auth/get-session`, {
+    headers: { cookie },
+  });
+  const cached = response.headers
+    .getSetCookie()
+    .find((value) => value.startsWith("better-auth.session_data="));
+  return cached ? `${cookie}; ${cached.split(";")[0]}` : cookie;
+}
+
 async function shopper(index: number, until: number) {
-  const session = sessions.customers[index % sessions.customers.length]!;
+  const seeded = sessions.customers[index % sessions.customers.length]!;
   // Start spread over the first few seconds instead of all at once
   await pause(Math.random() * Math.min(5000, thinkMs));
+  const session = { ...seeded, cookie: await withSessionCache(seeded.cookie) };
   while (Date.now() < until) {
     await shop(session);
     await think();
@@ -106,9 +120,10 @@ async function shopper(index: number, until: number) {
 
 // The admin dashboard refreshes the overview every minute and orders more often
 async function admin(until: number) {
+  const cookie = await withSessionCache(sessions.admin);
   while (Date.now() < until) {
-    await call("GET /admin/overview", "/admin/overview", sessions.admin);
-    await call("GET /admin/orders", "/admin/orders", sessions.admin);
+    await call("GET /admin/overview", "/admin/overview", cookie);
+    await call("GET /admin/orders", "/admin/orders", cookie);
     await pause(15_000);
   }
 }

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d670f3b1d91c34d80415f82334e1970f4fb3d51166cc8e5eae3350a5eab4aa27'>;
+  StorageHashBase<'fefe201c5ae60c7f0bc4c94c74a16fcf60a917b39d8aabddf5ac60729c380d30'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -1281,6 +1281,12 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['orderId'] }];
               indexes: readonly [
+                {
+                  readonly name: 'CustomerOrder_createdAt_idx_9575dbd7';
+                  readonly prefix: 'CustomerOrder_createdAt_idx';
+                  readonly columns: readonly ['createdAt'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'CustomerOrder_customerId_idx_b2a8a46c';
                   readonly prefix: 'CustomerOrder_customerId_idx';
