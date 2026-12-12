@@ -32,9 +32,12 @@ export class AdminOrderError extends Error {
 }
 
 // Newest first: every order still open, and any placed in the last 90 days.
-// The admin table filters, sorts, and pages in the browser.
-export async function listOrders() {
-  const since = new Date(Date.now() - RECENT_ORDER_DAYS * 24 * 60 * 60 * 1000);
+// The admin table filters, sorts, and pages in the browser. all includes
+// older finished orders too, for Sugar's order search.
+export async function listOrders({ all = false } = {}) {
+  const since = all
+    ? new Date(0)
+    : new Date(Date.now() - RECENT_ORDER_DAYS * 24 * 60 * 60 * 1000);
   const orders = await db.orm.public.CustomerOrder.where((order) =>
     or(
       order.createdAt.gte(since),
