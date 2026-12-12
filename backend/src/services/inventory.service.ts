@@ -1,4 +1,5 @@
 import { db } from "../prisma/db.js";
+import { clearProductList } from "./product-cache.service.js";
 
 // Stock changes from the Inventory page and from Sugar. The numbers are
 // checked by the callers (restockSchema and parStockSchema).
@@ -20,6 +21,7 @@ export async function restockProduct(id: number, quantity: number) {
     .build();
 
   const [product] = await db.query(plan);
+  if (product) await clearProductList();
   return product ?? null;
 }
 
@@ -32,6 +34,7 @@ export async function setParStock(id: number, parStock: number) {
     parStock,
   });
 
+  if (product) await clearProductList();
   return product
     ? { id: product.id, name: product.name, parStock: product.parStock }
     : null;
