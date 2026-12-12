@@ -10,7 +10,6 @@ import {
 import { z } from "zod";
 
 import { LocationPicker } from "@/components/checkout/checkout-location-picker";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -116,7 +115,7 @@ export function RiderFormDialog({
 
   function update(changes: Partial<RiderFormValues>) {
     setValues((current) => ({ ...current, ...changes }));
-    // A field the admin changes is no longer "Filled by Sugar"
+    // A field the admin changes no longer counts as filled by Sugar
     setFromId((current) => {
       const next = new Set(current);
       for (const name of Object.keys(changes)) next.delete(name as FromId);
@@ -197,7 +196,7 @@ export function RiderFormDialog({
     else setStep(step + 1);
   }
 
-  // A text, date or phone field. "Filled by Sugar" marks what the photo filled in.
+  // A text, date or phone field
   function textField(
     name: Exclude<
       keyof RiderFormValues,
@@ -219,12 +218,9 @@ export function RiderFormDialog({
 
     return (
       <div className="grid content-start gap-1">
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor={id} className="text-sm font-medium">
-            {label}
-          </label>
-          {fromId.has(name as FromId) && <SugarBadge />}
-        </div>
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
         <Input
           id={id}
           value={values[name]}
@@ -689,18 +685,6 @@ export function RiderFormDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function SugarBadge() {
-  return (
-    <Badge
-      variant="outline"
-      className="h-5 border-brand-caramel/30 bg-brand-banner px-1.5 text-[11px] text-brand-caramel"
-    >
-      <IconSparkles aria-hidden="true" />
-      Filled by Sugar
-    </Badge>
   );
 }
 
