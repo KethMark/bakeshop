@@ -3,7 +3,12 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { IconChevronDown, IconMenu2, IconReceipt } from "@tabler/icons-react";
+import {
+  IconCake,
+  IconChevronDown,
+  IconMenu2,
+  IconReceipt,
+} from "@tabler/icons-react";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -99,26 +104,34 @@ function DeliveryFees() {
   );
 }
 
-// The desktop "My Orders" link, highlighted while you're on that page
-function OrdersLink({ current }: { current: boolean }) {
+// Pages with their own link, like "My Orders"
+const pageLinks = [
+  { href: "/orders", label: "My Orders", icon: IconReceipt },
+  { href: "/custom-cake", label: "Custom cake", icon: IconCake },
+] as const;
+
+type PageLinkProps = { href: string; label: string; current: boolean };
+
+// A desktop page link, highlighted while you're on that page
+function PageLink({ href, label, current }: PageLinkProps) {
   return (
     <Link
-      href="/orders"
+      href={href}
       aria-current={current ? "page" : undefined}
       className={cn(
         buttonVariants({ variant: "ghost", size: "lg" }),
         "px-2 xl:px-4 aria-[current=page]:bg-muted",
       )}
     >
-      My Orders
+      {label}
     </Link>
   );
 }
 
 // Reading the URL has to happen inside <Suspense> (see DesktopLinks), or
 // it blocks prerendering on pages like /products/[id]
-function CurrentOrdersLink() {
-  return <OrdersLink current={usePathname() === "/orders"} />;
+function CurrentPageLink(props: Omit<PageLinkProps, "current">) {
+  return <PageLink {...props} current={usePathname() === props.href} />;
 }
 
 function DesktopLinks() {
@@ -153,9 +166,14 @@ function DesktopLinks() {
         </ProductsLink>
       ))}
 
-      <Suspense fallback={<OrdersLink current={false} />}>
-        <CurrentOrdersLink />
-      </Suspense>
+      {pageLinks.map(({ href, label }) => (
+        <Suspense
+          key={href}
+          fallback={<PageLink href={href} label={label} current={false} />}
+        >
+          <CurrentPageLink href={href} label={label} />
+        </Suspense>
+      ))}
     </nav>
   );
 }
@@ -199,14 +217,17 @@ function MobileMenu() {
               {label}
             </ProductsLink>
           ))}
-          <Link
-            href="/orders"
-            onNavigate={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-base font-medium hover:bg-muted"
-          >
-            <IconReceipt className="size-5" stroke={1.5} aria-hidden="true" />
-            My Orders
-          </Link>
+          {pageLinks.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              onNavigate={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-base font-medium hover:bg-muted"
+            >
+              <Icon className="size-5" stroke={1.5} aria-hidden="true" />
+              {label}
+            </Link>
+          ))}
         </nav>
 
         <div className="mt-4 border-t px-6 pt-4">

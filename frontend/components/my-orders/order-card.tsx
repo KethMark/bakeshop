@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { IconMapPin, IconStar } from "@tabler/icons-react";
+import { IconCake, IconMapPin, IconStar } from "@tabler/icons-react";
 
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { Stars } from "@/components/bakeshop/star-rating";
@@ -243,6 +243,8 @@ function OrderItemRow({
 }: OrderItemRowProps) {
   const href = `/products/${item.productId}`;
 
+  if (item.customCake) return <CustomCakeRow item={item} />;
+
   return (
     <li className="flex items-center gap-3 py-3">
       {/* Photo and name lead back to the product, to order it again */}
@@ -252,7 +254,12 @@ function OrderItemRow({
         aria-hidden="true"
         className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted"
       >
-        <ProductImage src={item.image} alt="" sizes="48px" className="p-1" />
+        <ProductImage
+          src={item.image ?? ""}
+          alt=""
+          sizes="48px"
+          className="p-1"
+        />
       </Link>
 
       <div className="min-w-0 flex-1">
@@ -322,6 +329,35 @@ function OrderItemRow({
             </span>
           </>
         )}
+      </div>
+    </li>
+  );
+}
+
+// A custom cake: the customer's photo, made to order, so it isn't rated
+function CustomCakeRow({ item }: { item: MyOrderItem }) {
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted">
+        {item.image ? (
+          <ProductImage
+            src={item.image}
+            alt=""
+            sizes="48px"
+            className="object-cover mix-blend-normal"
+          />
+        ) : (
+          <IconCake
+            className="absolute inset-0 m-auto size-6 text-muted-foreground"
+            stroke={1.5}
+          />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">{item.name}</p>
+        <p className="text-xs text-muted-foreground tabular-nums">
+          Made to order · {peso.format(item.unitPrice * item.quantity)}
+        </p>
       </div>
     </li>
   );

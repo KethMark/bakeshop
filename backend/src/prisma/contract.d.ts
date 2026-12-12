@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'f972bea1727109f59969a04a8043eb0cea6cbc99005edcee65f70ad336d276eb'>;
+  StorageHashBase<'d670f3b1d91c34d80415f82334e1970f4fb3d51166cc8e5eae3350a5eab4aa27'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -277,6 +277,12 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly CustomCakeRequest: {
+        readonly status: {
+          readonly output: 'Draft' | 'New' | 'Price sent' | 'Accepted' | 'Declined' | 'Cancelled';
+          readonly input: 'Draft' | 'New' | 'Price sent' | 'Accepted' | 'Declined' | 'Cancelled';
+        };
+      };
       readonly CustomerOrder: {
         readonly paymentMethod: {
           readonly output: 'gcash' | 'cod' | 'card';
@@ -320,6 +326,12 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly CustomCakeRequest: {
+      readonly status: {
+        readonly output: 'Draft' | 'New' | 'Price sent' | 'Accepted' | 'Declined' | 'Cancelled';
+        readonly input: 'Draft' | 'New' | 'Price sent' | 'Accepted' | 'Declined' | 'Cancelled';
+      };
+    };
     readonly CustomerOrder: {
       readonly paymentMethod: {
         readonly output: 'gcash' | 'cod' | 'card';
@@ -392,15 +404,41 @@ export namespace Models {
     product: public_Product;
     readonly [RelationKeys]?: 'customer' | 'product';
   };
+  export type public_CustomCakeRequest = {
+    code: FieldOutputTypes['public']['CustomCakeRequest']['code'];
+    createdAt: FieldOutputTypes['public']['CustomCakeRequest']['createdAt'];
+    customerId: FieldOutputTypes['public']['CustomCakeRequest']['customerId'];
+    declineReason: FieldOutputTypes['public']['CustomCakeRequest']['declineReason'];
+    decorations: FieldOutputTypes['public']['CustomCakeRequest']['decorations'];
+    flavor: FieldOutputTypes['public']['CustomCakeRequest']['flavor'];
+    frosting: FieldOutputTypes['public']['CustomCakeRequest']['frosting'];
+    id: FieldOutputTypes['public']['CustomCakeRequest']['id'];
+    message: FieldOutputTypes['public']['CustomCakeRequest']['message'];
+    needBy: FieldOutputTypes['public']['CustomCakeRequest']['needBy'];
+    notes: FieldOutputTypes['public']['CustomCakeRequest']['notes'];
+    orderId: FieldOutputTypes['public']['CustomCakeRequest']['orderId'];
+    photoKey: FieldOutputTypes['public']['CustomCakeRequest']['photoKey'];
+    price: FieldOutputTypes['public']['CustomCakeRequest']['price'];
+    readyAt: FieldOutputTypes['public']['CustomCakeRequest']['readyAt'];
+    size: FieldOutputTypes['public']['CustomCakeRequest']['size'];
+    status: FieldOutputTypes['public']['CustomCakeRequest']['status'];
+    sugarNotes: FieldOutputTypes['public']['CustomCakeRequest']['sugarNotes'];
+    updatedAt: FieldOutputTypes['public']['CustomCakeRequest']['updatedAt'];
+    customer: public_Customer;
+    order: public_CustomerOrder | null;
+    readonly [RelationKeys]?: 'customer' | 'order';
+  };
   export type public_Customer = {
     id: FieldOutputTypes['public']['Customer']['id'];
     userId: FieldOutputTypes['public']['Customer']['userId'];
     addresses: public_CustomerAddress[];
+    cakeRequests: public_CustomCakeRequest[];
     cartItems: public_CartItem[];
     orders: public_CustomerOrder[];
     reviews: public_ProductReview[];
     user: public_User;
-    readonly [RelationKeys]?: 'addresses' | 'cartItems' | 'orders' | 'reviews' | 'user';
+    readonly [RelationKeys]?:
+      'addresses' | 'cakeRequests' | 'cartItems' | 'orders' | 'reviews' | 'user';
   };
   export type public_CustomerAddress = {
     barangay: FieldOutputTypes['public']['CustomerAddress']['barangay'];
@@ -427,10 +465,11 @@ export namespace Models {
     paymentMethod: FieldOutputTypes['public']['CustomerOrder']['paymentMethod'];
     shippingFee: FieldOutputTypes['public']['CustomerOrder']['shippingFee'];
     status: FieldOutputTypes['public']['CustomerOrder']['status'];
+    cakeRequest: public_CustomCakeRequest | null;
     customer: public_Customer;
     delivery: public_OrderDelivery | null;
     items: public_OrderItem[];
-    readonly [RelationKeys]?: 'customer' | 'delivery' | 'items';
+    readonly [RelationKeys]?: 'cakeRequest' | 'customer' | 'delivery' | 'items';
   };
   export type public_DeliverySettings = {
     dropOffRange: FieldOutputTypes['public']['DeliverySettings']['dropOffRange'];
@@ -470,6 +509,7 @@ export namespace Models {
   };
   export type public_Product = {
     category: FieldOutputTypes['public']['Product']['category'];
+    customCake: FieldOutputTypes['public']['Product']['customCake'];
     description: FieldOutputTypes['public']['Product']['description'];
     id: FieldOutputTypes['public']['Product']['id'];
     image: FieldOutputTypes['public']['Product']['image'];
@@ -612,6 +652,7 @@ export declare const models: {
     Account: Models.public_Account;
     BakePlanNote: Models.public_BakePlanNote;
     CartItem: Models.public_CartItem;
+    CustomCakeRequest: Models.public_CustomCakeRequest;
     Customer: Models.public_Customer;
     CustomerAddress: Models.public_CustomerAddress;
     CustomerOrder: Models.public_CustomerOrder;
@@ -848,6 +889,178 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Product';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly CustomCakeRequest: {
+              columns: {
+                readonly code: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly customerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly declineReason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly decorations: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', '[]'>;
+                  };
+                  readonly many: false;
+                };
+                readonly flavor: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly frosting: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly message: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly needBy: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly orderId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly photoKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly price: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 12; readonly scale: 2 };
+                  readonly many: false;
+                };
+                readonly readyAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly size: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly sugarNotes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['code'] },
+                { readonly columns: readonly ['orderId'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'CustomCakeRequest_customerId_idx_b2a8a46c';
+                  readonly prefix: 'CustomCakeRequest_customerId_idx';
+                  readonly columns: readonly ['customerId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CustomCakeRequest';
+                    readonly columns: readonly ['customerId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Customer';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CustomCakeRequest';
+                    readonly columns: readonly ['orderId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CustomerOrder';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1340,6 +1553,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly customCake: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                   readonly many: false;
                 };
                 readonly description: {
@@ -2099,6 +2322,17 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['Cakes', 'Cupcakes', 'Tarts', 'Seasonal'];
             };
+            readonly CustomCakeStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'Draft',
+                'New',
+                'Price sent',
+                'Accepted',
+                'Declined',
+                'Cancelled',
+              ];
+            };
             readonly OrderStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly [
@@ -2129,6 +2363,10 @@ type ContractBase = Omit<
       readonly model: 'BakePlanNote';
     };
     readonly CartItem: { readonly namespace: 'public' & NamespaceId; readonly model: 'CartItem' };
+    readonly CustomCakeRequest: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'CustomCakeRequest';
+    };
     readonly Customer: { readonly namespace: 'public' & NamespaceId; readonly model: 'Customer' };
     readonly CustomerAddress: {
       readonly namespace: 'public' & NamespaceId;
@@ -2376,6 +2614,157 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly CustomCakeRequest: {
+            readonly fields: {
+              readonly code: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly customerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly declineReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly decorations: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly flavor: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly frosting: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly message: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly needBy: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly orderId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly photoKey: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly price: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly typeParams: { readonly precision: 12; readonly scale: 2 };
+                };
+              };
+              readonly readyAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly size: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sugarNotes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly customer: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Customer';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['customerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly order: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CustomerOrder';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['orderId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'CustomCakeRequest';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly code: { readonly column: 'code' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly customerId: { readonly column: 'customerId' };
+                readonly declineReason: { readonly column: 'declineReason' };
+                readonly decorations: { readonly column: 'decorations' };
+                readonly flavor: { readonly column: 'flavor' };
+                readonly frosting: { readonly column: 'frosting' };
+                readonly id: { readonly column: 'id' };
+                readonly message: { readonly column: 'message' };
+                readonly needBy: { readonly column: 'needBy' };
+                readonly notes: { readonly column: 'notes' };
+                readonly orderId: { readonly column: 'orderId' };
+                readonly photoKey: { readonly column: 'photoKey' };
+                readonly price: { readonly column: 'price' };
+                readonly readyAt: { readonly column: 'readyAt' };
+                readonly size: { readonly column: 'size' };
+                readonly status: { readonly column: 'status' };
+                readonly sugarNotes: { readonly column: 'sugarNotes' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly Customer: {
             readonly fields: {
               readonly id: {
@@ -2392,6 +2781,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'CustomerAddress';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['customerId'];
+                };
+              };
+              readonly cakeRequests: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CustomCakeRequest';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -2584,6 +2984,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly cakeRequest: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CustomCakeRequest';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['orderId'];
+                };
+              };
               readonly customer: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2851,6 +3263,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly customCake: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly description: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2928,6 +3344,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly category: { readonly column: 'category' };
+                readonly customCake: { readonly column: 'customCake' };
                 readonly description: { readonly column: 'description' };
                 readonly id: { readonly column: 'id' };
                 readonly image: { readonly column: 'image' };
@@ -3662,6 +4079,17 @@ type ContractBase = Omit<
               { readonly name: 'Seasonal'; readonly value: 'Seasonal' },
             ];
           };
+          readonly CustomCakeStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Draft'; readonly value: 'Draft' },
+              { readonly name: 'New'; readonly value: 'New' },
+              { readonly name: 'PriceSent'; readonly value: 'Price sent' },
+              { readonly name: 'Accepted'; readonly value: 'Accepted' },
+              { readonly name: 'Declined'; readonly value: 'Declined' },
+              { readonly name: 'Cancelled'; readonly value: 'Cancelled' },
+            ];
+          };
           readonly OrderStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -3692,6 +4120,14 @@ type ContractBase = Omit<
             { readonly name: 'Cupcakes'; readonly value: 'Cupcakes' },
             { readonly name: 'Tarts'; readonly value: 'Tarts' },
             { readonly name: 'Seasonal'; readonly value: 'Seasonal' },
+          ];
+          readonly CustomCakeStatus: readonly [
+            { readonly name: 'Draft'; readonly value: 'Draft' },
+            { readonly name: 'New'; readonly value: 'New' },
+            { readonly name: 'PriceSent'; readonly value: 'Price sent' },
+            { readonly name: 'Accepted'; readonly value: 'Accepted' },
+            { readonly name: 'Declined'; readonly value: 'Declined' },
+            { readonly name: 'Cancelled'; readonly value: 'Cancelled' },
           ];
           readonly OrderStatus: readonly [
             { readonly name: 'InProcess'; readonly value: 'In process' },

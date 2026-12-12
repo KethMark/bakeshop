@@ -9,7 +9,7 @@ export async function restockProduct(id: number, quantity: number) {
   const plan = db.raw.sql`
     UPDATE "public"."Product"
     SET "stock" = "stock" + ${quantity}
-    WHERE "id" = ${id}
+    WHERE "id" = ${id} AND NOT "customCake"
     RETURNING "id", "name", "stock"
   `
     .returnsRow({
@@ -25,7 +25,10 @@ export async function restockProduct(id: number, quantity: number) {
 
 // Sets a product's full stock level. Null if the product isn't found.
 export async function setParStock(id: number, parStock: number) {
-  const product = await db.orm.public.Product.where({ id }).update({
+  const product = await db.orm.public.Product.where({
+    id,
+    customCake: false,
+  }).update({
     parStock,
   });
 

@@ -2,6 +2,7 @@ import React from "react";
 import { IconMapPin } from "@tabler/icons-react";
 
 import { useAdminOrders } from "@/lib/admin-orders";
+import { cakeTitle, formatCakeTime } from "@/lib/custom-cakes";
 
 import { Button } from "@/components/ui/button";
 import { peso } from "@/lib/products";
@@ -19,6 +20,7 @@ export const approvalTools = [
   "tool-assignRider",
   "tool-cancelMyOrder",
   "tool-placeOrder",
+  "tool-sendCustomCakeRequest",
 ] as const;
 
 export type ApprovalPart = Extract<
@@ -94,6 +96,26 @@ function Question({ part }: { part: ApprovalPart }) {
           baked can&apos;t be cancelled and stay as they are.
         </>
       );
+    case "tool-sendCustomCakeRequest": {
+      const cake = part.input.details;
+      const extras = [
+        ...(cake.decorations ?? []),
+        cake.message && `"${cake.message}"`,
+        cake.notes?.replace(/\.$/, ""),
+      ].filter(Boolean);
+      return (
+        <span className="flex flex-col gap-2">
+          <span>Send this custom cake request to Whiskly?</span>
+          <span className="text-muted-foreground">
+            <Strong>{cakeTitle({ flavor: null, ...cake })}</Strong>
+            {extras.length > 0 && `. ${extras.join(", ")}`}
+            {cake.needBy && `. Need it by ${formatCakeTime(cake.needBy)}`}. The
+            shop replies with the final price, and nothing is ordered until you
+            accept it.
+          </span>
+        </span>
+      );
+    }
     case "tool-placeOrder":
       return (
         <span className="flex flex-col gap-2">
@@ -169,6 +191,7 @@ function OrderList({ part }: { part: ApprovalPart }) {
 const confirmLabels: Partial<Record<ApprovalPart["type"], string>> = {
   "tool-placeOrder": "Place order",
   "tool-cancelMyOrder": "Cancel order",
+  "tool-sendCustomCakeRequest": "Send request",
 };
 
 export function ApprovalCard({

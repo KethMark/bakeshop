@@ -48,6 +48,7 @@ import { Input } from "../ui/input";
 import { StepRow } from "./step-row";
 import { ApprovalCard, isApprovalPart } from "./approval-card";
 import { CheckoutPreviewCard } from "./checkout-preview";
+import { CakeDraftCard } from "./cake-draft-card";
 import {
   OrdersCard,
   ResultLink,
@@ -55,6 +56,7 @@ import {
   type SugarOrder,
 } from "./orders-card";
 import { myOrdersQueryKey } from "@/lib/my-orders";
+import { customCakesQueryKey, type CakeRequest } from "@/lib/custom-cakes";
 import { productsQueryKey } from "@/hooks/use-products";
 import Link from "next/link";
 import { ProductImage } from "@/components/bakeshop/product-image";
@@ -108,6 +110,16 @@ export type CheckoutPreview = {
     barangay: string;
     city: string;
   };
+};
+// What Sugar fills in for a custom cake (needBy as an ISO time)
+export type CakeDetailsInput = {
+  size: string;
+  flavor?: string | null;
+  frosting: string;
+  decorations?: string[];
+  message?: string | null;
+  needBy?: string | null;
+  notes?: string | null;
 };
 type CartChange =
   | SignedOut
@@ -200,6 +212,16 @@ export type ChatMessage = UIMessage<
             | ToolError
             | { orderCode: string; total: number }
           ));
+    };
+    draftCustomCake: {
+      input: { details: CakeDetailsInput; sugarNotes: string };
+      output:
+        | SignedOut
+        | ({ signedIn: true } & (ToolError | (CakeRequest & { link: string })));
+    };
+    sendCustomCakeRequest: {
+      input: { code: string | null; details: CakeDetailsInput };
+      output: SignedOut | ({ signedIn: true } & (ToolError | { code: string }));
     };
     getProductReviews: { input: { productId: number }; output: unknown };
     viewCart: { input: Record<string, never>; output: CartView };
@@ -369,6 +391,16 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
           part.output.results.some((result) => "status" in result)
           ? [{ key, href: "/orders", label: "Open My Orders" }]
           : [];
+      case "tool-sendCustomCakeRequest":
+        return part.output.signedIn && "code" in part.output
+          ? [
+              {
+                key,
+                href: myOrderHref(part.output.code),
+                label: "View your request on My Orders",
+              },
+            ]
+          : [];
       case "tool-updateOrderStatus":
         return part.output.results.some((result) => "status" in result)
           ? [{ key, href: "/admin/orders", label: "Open the Orders page" }]
@@ -400,6 +432,16 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         : [],
     )
     .at(-1);
+  const cakeDraft = message.parts
+    .flatMap((part) =>
+      part.type === "tool-draftCustomCake" &&
+      part.state === "output-available" &&
+      part.output.signedIn &&
+      !("error" in part.output)
+        ? [part.output]
+        : [],
+    )
+    .at(-1);
   const suggested = message.parts.flatMap((part) =>
     part.type === "tool-showProducts" && part.state === "output-available"
       ? part.output
@@ -422,7 +464,9 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         part.type === "tool-cancelMyOrder" ||
         part.type === "tool-getMyOrders" ||
         part.type === "tool-previewCheckout" ||
-        part.type === "tool-placeOrder") &&
+        part.type === "tool-placeOrder" ||
+        part.type === "tool-draftCustomCake" ||
+        part.type === "tool-sendCustomCakeRequest") &&
       part.state === "output-available" &&
       !part.output.signedIn,
   );
@@ -463,6 +507,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             />
           )}
           {checkoutPreview && <CheckoutPreviewCard preview={checkoutPreview} />}
+          {cakeDraft && <CakeDraftCard draft={cakeDraft} />}
           {pendingApprovals.map((part) => (
             <ApprovalCard
               key={part.toolCallId}
@@ -717,6 +762,18 @@ export function SugarChat() {
     if (stockChanged > 0)
       void queryClient.invalidateQueries({ queryKey: productsQueryKey });
   }, [stockChanged, queryClient]);
+
+  const cakeRequestsChanged = lastParts.filter(
+    (part) =>
+      part.type === "tool-sendCustomCakeRequest" &&
+      part.state === "output-available" &&
+      part.output.signedIn &&
+      !("error" in part.output),
+  ).length;
+  React.useEffect(() => {
+    if (cakeRequestsChanged > 0)
+      void queryClient.invalidateQueries({ queryKey: customCakesQueryKey });
+  }, [cakeRequestsChanged, queryClient]);
 
   React.useEffect(() => {
     if (myOrdersChanged === 0) return;

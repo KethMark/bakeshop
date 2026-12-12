@@ -99,6 +99,7 @@ describe("Sugar confirms changes first", () => {
     assert.deepEqual(Object.keys(customerApprovals).sort(), [
       "cancelMyOrder",
       "placeOrder",
+      "sendCustomCakeRequest",
     ]);
     assert.deepEqual(Object.keys(adminApprovals).sort(), [
       "assignRider",
