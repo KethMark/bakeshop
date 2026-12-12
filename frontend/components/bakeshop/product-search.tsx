@@ -13,7 +13,7 @@ import {
 import { askSugar } from "@/components/sugar/sugar-launcher";
 import { ProductSearchSkeleton } from "@/components/skeletons/product-search-skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Command,
   CommandDialog,
@@ -27,10 +27,12 @@ import { useProducts } from "@/hooks/use-products";
 import { aiSearchProducts } from "@/lib/get-products";
 import { categoryLinks, priceRanges, shopLinks } from "@/lib/product-filters";
 import { peso, type Product } from "@/lib/products";
-import { matchEveryWord } from "@/lib/utils";
+import { cn, matchEveryWord } from "@/lib/utils";
 import { ProductImage } from "./product-image";
+import { ProductsLink } from "./products-link";
 
-// Shortcuts to the shop filters that already live in the URL
+// Shortcuts to the shop filters that already live in the URL. Like the
+// menu links, they scroll down to the products.
 const quickLinks = [
   ...categoryLinks.slice(0, 3),
   shopLinks[0],
@@ -107,16 +109,17 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
       {!query && (
         <div className="flex flex-wrap gap-2 px-3 pt-3">
           {quickLinks.map(({ href, label }) => (
-            <Button
+            <ProductsLink
               key={href}
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="rounded-full font-normal"
-              onClick={() => onNavigate(href)}
+              href={href}
+              onNavigate={() => onNavigate("")}
+              className={cn(
+                buttonVariants({ variant: "secondary", size: "sm" }),
+                "rounded-full font-normal",
+              )}
             >
               {label}
-            </Button>
+            </ProductsLink>
           ))}
         </div>
       )}
