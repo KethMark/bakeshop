@@ -145,6 +145,8 @@ export type ChatMessage = UIMessage<
       output: unknown;
     };
     getInventory: { input: Record<string, never>; output: unknown };
+    getBakePlan: { input: Record<string, never>; output: unknown };
+    getWeeklyReport: { input: Record<string, never>; output: unknown };
     updateOrderStatus: {
       input: { orderCodes: string[]; status: OrderStatus };
       output: { results: OrderStatusResult[] };
@@ -239,6 +241,12 @@ function sugarErrorMessage(error: Error) {
     // Not JSON, e.g. the network is down
   }
   return "Sugar couldn't answer right now. Please try again.";
+}
+
+// Sends a message as if the user typed it, e.g. "Ask Sugar why" on the
+// bake plan
+export function sendToSugar(text: string) {
+  void sugarChat.sendMessage({ text });
 }
 
 export function resetSugarChat() {

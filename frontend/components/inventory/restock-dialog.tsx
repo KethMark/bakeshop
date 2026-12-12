@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { IconPlus } from "@tabler/icons-react";
+import { IconPlus, IconSparkles } from "@tabler/icons-react";
 import { useForm } from "@tanstack/react-form";
 
 import { Button } from "@/components/ui/button";
@@ -174,15 +174,18 @@ function AddStockForm({
 
 function ParLevelForm({
   product,
+  suggested,
   onDone,
 }: {
-  product: RestockProduct;
+  product: Pick<Product, "id" | "parStock">;
+  // Starts the field at this number instead of the current par level
+  suggested?: number;
   onDone: () => void;
 }) {
   const updatePar = useUpdateParStock(product.id);
 
   const form = useForm({
-    defaultValues: { parStock: String(product.parStock) },
+    defaultValues: { parStock: String(suggested ?? product.parStock) },
     validators: { onSubmit: parStockFormSchema },
     onSubmit: async ({ value }) => {
       if (updatePar.isPending) return;
@@ -262,5 +265,47 @@ function ParLevelForm({
         }}
       </form.Field>
     </form>
+  );
+}
+
+// A par level change Sugar suggested, opened from its tip. The field starts
+// at Sugar's number and can be changed before saving.
+export function ParLevelDialog({
+  product,
+  suggested,
+  reason,
+  trigger,
+}: {
+  product: Pick<Product, "id" | "name" | "stock" | "parStock">;
+  suggested: number;
+  reason: string;
+  trigger: React.ReactElement;
+}) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={trigger} />
+
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Set {product.name}&apos;s par level</DialogTitle>
+          <DialogDescription>
+            {product.stock} in stock · par level {product.parStock}
+          </DialogDescription>
+        </DialogHeader>
+
+        <p className="flex gap-2 rounded-lg bg-brand-banner p-3 text-sm text-brand-caramel">
+          <IconSparkles className="mt-0.5 size-4 shrink-0" stroke={1.5} />
+          Sugar suggests {suggested}. {reason}
+        </p>
+
+        <ParLevelForm
+          product={product}
+          suggested={suggested}
+          onDone={() => setOpen(false)}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }

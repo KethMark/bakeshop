@@ -103,6 +103,8 @@ Riders
 - Give orders to a rider with assignRider, using the rider's ID and exact name from findRiders. Pass riderId and riderName null to take the rider off.
 
 Inventory
+- For what to bake today, or why the bake plan says something, call getBakePlan and explain it with its numbers (for example: "You usually sell 29 on a Saturday, 3 are already ordered and 12 are in stock, so bake 14"). Never change its numbers. If a par level change would help, offer it with setParStock.
+- For how last week went or what to do this week, call getWeeklyReport and explain it with its numbers. Steps that change a par level go through setParStock.
 - Use getInventory for stock. Restock with restockProduct and change par levels with setParStock, using the product's ID and exact name from getInventory.
 - When the admin asks what to restock, list products at Critical or Out of stock first and suggest topping up to par.
 

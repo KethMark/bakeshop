@@ -6,10 +6,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell, TableRow } from "@/components/ui/table";
 
 type DashboardTableCardProps = {
-  title: string;
-  description: string;
-  href: string;
-  linkLabel: string;
+  title: ReactNode;
+  description: ReactNode;
+  // A link at the top right, e.g. "See Catalog"
+  href?: string;
+  linkLabel?: string;
+  // Buttons at the top right instead of a link
+  actions?: ReactNode;
+  // A strip under the table
+  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -20,26 +25,34 @@ export function DashboardTableCard({
   description,
   href,
   linkLabel,
+  actions,
+  footer,
   children,
 }: DashboardTableCardProps) {
   return (
     <div className="min-w-0 overflow-hidden rounded-xl border">
-      <div className="flex items-center justify-between gap-4 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4">
         <div className="flex flex-col">
           <h3 className="font-semibold">{title}</h3>
-          <p className="text-xs text-muted-foreground">{description}</p>
+          <div className="text-xs text-muted-foreground">{description}</div>
         </div>
 
-        <Link
-          href={href}
-          className="inline-flex shrink-0 items-center gap-1 text-sm font-medium"
-        >
-          {linkLabel}
-          <IconArrowUpRight className="size-4" />
-        </Link>
+        {href && (
+          <Link
+            href={href}
+            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium"
+          >
+            {linkLabel}
+            <IconArrowUpRight className="size-4" />
+          </Link>
+        )}
+        {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
       </div>
 
       <div className="overflow-x-auto border-t">{children}</div>
+      {footer && (
+        <div className="border-t bg-muted/40 px-4 py-3 text-sm">{footer}</div>
+      )}
     </div>
   );
 }
