@@ -7,3 +7,25 @@ export async function getProducts(): Promise<Product[]> {
   const { data } = await axios.get<Product[]>(`${API_ORIGIN}/api/v1/products`);
   return data;
 }
+export type AiSearchResult = {
+  summary: string;
+  picks: { productId: number; reason: string }[];
+};
+
+// Sugar reads what the customer needs ("chocolate cake for 10 under ₱1,000")
+// and picks matching treats from the menu. Counts toward Sugar's limit.
+export async function aiSearchProducts(query: string): Promise<AiSearchResult> {
+  try {
+    const { data } = await axios.post<AiSearchResult>(
+      `${API_ORIGIN}/api/v1/products/ai-search`,
+      { query },
+      { withCredentials: true },
+    );
+    return data;
+  } catch (error) {
+    const message = axios.isAxiosError<{ message?: string }>(error)
+      ? error.response?.data?.message
+      : undefined;
+    throw new Error(message ?? "Smart search isn't available right now.");
+  }
+}

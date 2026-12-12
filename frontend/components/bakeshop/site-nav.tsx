@@ -29,8 +29,6 @@ import {
 import { drawerToast } from "@/components/ui/toast";
 import { cartErrorMessage, useCart } from "@/lib/cart";
 import { categoryLinks, shopLinks } from "@/lib/product-filters";
-import { peso } from "@/lib/products";
-import { shippingTiers } from "@/lib/shipping";
 import { cn } from "@/lib/utils";
 import { ProductSearch } from "./product-search";
 import { ProductCart } from "./products-cart";
@@ -82,25 +80,6 @@ function CartButton() {
         router.push(`/checkout?${params.toString()}`);
       }}
     />
-  );
-}
-
-function DeliveryFees() {
-  return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-sm">
-      {shippingTiers.map(({ minimum, fee }, index) => (
-        <div key={minimum} className="contents">
-          <dt className="text-muted-foreground">
-            {index === shippingTiers.length - 1
-              ? "Smaller orders"
-              : `${peso.format(minimum)} and up`}
-          </dt>
-          <dd className="text-right font-medium tabular-nums">
-            {peso.format(fee)}
-          </dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -229,11 +208,6 @@ function MobileMenu() {
             </Link>
           ))}
         </nav>
-
-        <div className="mt-4 border-t px-6 pt-4">
-          <p className="mb-3 text-sm font-semibold">Delivery fees</p>
-          <DeliveryFees />
-        </div>
       </SheetContent>
     </Sheet>
   );

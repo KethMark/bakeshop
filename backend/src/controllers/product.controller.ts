@@ -13,7 +13,9 @@ import {
 } from "../config/product-storage.js";
 import { db } from "../prisma/db.js";
 import { ratingSummaries } from "../services/review.service.js";
+import { aiSearchProducts } from "../services/product-search.service.js";
 import {
+  aiSearchSchema,
   createProductSchema,
   parStockSchema,
   restockSchema,
@@ -330,4 +332,21 @@ export async function deleteProduct(req: Request, res: Response) {
     });
 
   res.sendStatus(204);
+}
+
+// Smart search in the shop's search popup. limitSugar runs first, so each
+// search counts toward the caller's Sugar limit.
+export async function aiSearch(req: Request, res: Response) {
+  const fields = aiSearchSchema.safeParse(req.body);
+  if (!fields.success) {
+    res.status(422).json({ message: fields.error.issues[0]?.message });
+    return;
+  }
+
+  try {
+    res.json(await aiSearchProducts(fields.data.query));
+  } catch (error) {
+    console.error("Smart search failed.", error);
+    res.status(503).json({ message: "Smart search isn't available right now." });
+  }
 }
