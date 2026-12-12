@@ -3457,6 +3457,14 @@
               "indexes": [
                 {
                   "columns": [
+                    "createdAt"
+                  ],
+                  "name": "CustomerOrder_createdAt_idx_9575dbd7",
+                  "prefix": "CustomerOrder_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "customerId"
                   ],
                   "name": "CustomerOrder_customerId_idx_b2a8a46c",
@@ -4840,7 +4848,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d670f3b1d91c34d80415f82334e1970f4fb3d51166cc8e5eae3350a5eab4aa27"
+    "storageHash": "fefe201c5ae60c7f0bc4c94c74a16fcf60a917b39d8aabddf5ac60729c380d30"
   },
   "capabilities": {
     "postgres": {

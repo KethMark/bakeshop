@@ -206,6 +206,9 @@ model CustomerOrder {
   delivery      OrderDelivery?
   items         OrderItem[]
   cakeRequest   CustomCakeRequest?
+
+  // Sales and the Overview read orders placed in a recent date range
+  @@index([createdAt])
 }
 
 model OrderDelivery {

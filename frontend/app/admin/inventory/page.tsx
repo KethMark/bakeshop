@@ -5,7 +5,7 @@ import { useProducts } from "@/hooks/use-products";
 import { ProductCardsSkeleton } from "@/components/skeletons/admin-products-cards-skeleton";
 
 export default function Page() {
-  const { data: products, isPending } = useProducts();
+  const { data: products, isPending } = useProducts({ fresh: true });
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
       <div>

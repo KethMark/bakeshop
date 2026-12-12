@@ -186,3 +186,27 @@ describe("POST /orders/:id/cancel", () => {
     assert.equal(status, 401);
   });
 });
+
+describe("GET /admin/orders", () => {
+  test("lists open orders and orders from the last 90 days, not older finished ones", async () => {
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 10 });
+    const customer = await signIn();
+    const [recent, oldOpen, oldDone, oldCancelled] = [
+      await placeOrder(customer, [{ productId: cake.id, quantity: 1 }]),
+      await placeOrder(customer, [{ productId: cake.id, quantity: 1 }]),
+      await placeOrder(customer, [{ productId: cake.id, quantity: 1 }]),
+      await placeOrder(customer, [{ productId: cake.id, quantity: 1 }]),
+    ];
+    const longAgo = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000);
+    await db.orm.public.CustomerOrder.where({ id: oldOpen }).update({ createdAt: longAgo, status: "Baking" });
+    await db.orm.public.CustomerOrder.where({ id: oldDone }).update({ createdAt: longAgo, status: "Done" });
+    await db.orm.public.CustomerOrder.where({ id: oldCancelled }).update({ createdAt: longAgo, status: "Cancelled" });
+
+    const admin = await signIn("Shop Admin");
+    await db.orm.public.User.where({ name: "Shop Admin" }).update({ role: "ADMIN" });
+    const { status, body } = await request("/admin/orders", { cookie: admin });
+
+    assert.equal(status, 200);
+    assert.deepEqual(body.map(({ id }: { id: number }) => id), [oldOpen, recent]);
+  });
+});

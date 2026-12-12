@@ -6,7 +6,9 @@
   "scripts": {
     "test": "tsx tests/setup-db.ts && tsx --test --test-concurrency=1 \"tests/*.test.ts\"",
     "dev": "tsx watch src/app.ts",
-    "contract:emit": "prisma contract emit"
+    "contract:emit": "prisma contract emit",
+    "loadtest:seed": "tsx tests/load/seed.ts",
+    "loadtest:run": "tsx tests/load/run.ts"
   },
   "keywords": [],
   "author": "",

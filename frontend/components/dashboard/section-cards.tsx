@@ -46,7 +46,7 @@ function plural(count: number, one: string, many: string) {
 
 export function SectionCards() {
   const overview = useAdminOverview();
-  const products = useProducts();
+  const products = useProducts({ fresh: true });
 
   if (overview.isPending || products.isPending) return <SectionCardsSkeleton />;
 
