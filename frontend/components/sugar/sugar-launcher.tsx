@@ -19,14 +19,13 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { SugarChatSkeleton } from "@/components/skeletons/sugar-chat-skeleton";
 
 const SugarChat = dynamic(
   () => import("./chat").then(({ SugarChat }) => SugarChat),
   {
     ssr: false,
-    loading: () => (
-      <p className="m-auto p-6 text-muted-foreground">Loading Sugar…</p>
-    ),
+    loading: () => <SugarChatSkeleton />,
   },
 );
 

@@ -55,3 +55,7 @@ export const restockSchema = z.strictObject({
 export const parStockSchema = z.strictObject({
   parStock: parStockRange,
 });
+// What a customer typed in Smart search, e.g. "chocolate cake for 10 under ₱1,000"
+export const aiSearchSchema = z.strictObject({
+  query: z.string().trim().min(1, "Type what you're looking for.").max(200),
+});

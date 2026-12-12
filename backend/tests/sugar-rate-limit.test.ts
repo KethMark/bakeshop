@@ -141,4 +141,31 @@ describe("POST /sugar rate limit", () => {
   });
 });
 
+describe("POST /products/ai-search", () => {
+  test("counts toward the same Sugar limit as the chat", async () => {
+    await setUsage("ip:127.0.0.1:minute", max("guest", "minute"));
+    await setUsage("ip:::ffff:127.0.0.1:minute", max("guest", "minute"));
+
+    const { status, body } = await request("/products/ai-search", {
+      method: "POST",
+      body: { query: "chocolate cake for 10" },
+    });
+
+    assert.equal(status, 429);
+    assert.match(body.message, /wait a minute/);
+  });
+
+  test("asks for a search when the query is empty", async () => {
+    const cookie = await signIn();
+    const { status, body } = await request("/products/ai-search", {
+      method: "POST",
+      cookie,
+      body: { query: "   " },
+    });
+
+    assert.equal(status, 422);
+    assert.match(body.message, /Type what/);
+  });
+});
+
 process.on("beforeExit", () => void sql.end());

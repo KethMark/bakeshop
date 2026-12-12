@@ -2,6 +2,7 @@ import { Router, type ErrorRequestHandler } from "express";
 import multer from "multer";
 
 import {
+  aiSearch,
   createProduct,
   deleteProduct,
   listProducts,
@@ -9,6 +10,7 @@ import {
   updateParStock,
   updateProduct,
 } from "../controllers/product.controller.js";
+import { limitSugar } from "../middlewares/sugar-rate-limit.js";
 import { multipartForm } from "../middlewares/multipart-form.js";
 import { requireRole } from "../middlewares/require-role.js";
 
@@ -25,6 +27,8 @@ const readProductForm = multer({
 }).single("image");
 
 productRouter.get("/", listProducts);
+
+productRouter.post("/ai-search", limitSugar, aiSearch);
 
 // The image file is required when creating and optional when editing; the
 // controllers check that.
