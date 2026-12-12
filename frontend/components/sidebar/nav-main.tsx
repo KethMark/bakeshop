@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { type Icon } from "@tabler/icons-react"
+import { type Icon } from "@tabler/icons-react";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -12,8 +12,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export function NavMain({
+  label,
   items,
 }: {
+  label: string;
   items: {
     title: string;
     url: string;
@@ -23,11 +25,12 @@ export function NavMain({
   const pathname = usePathname();
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden px-4">
-      <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+      <SidebarGroupLabel>{label}</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           const isActive =
-            pathname === item.url || pathname.startsWith(item.url + "/admin");
+            pathname === item.url ||
+            (item.url !== "/admin" && pathname.startsWith(item.url + "/"));
 
           return (
             <SidebarMenuItem key={item.title}>

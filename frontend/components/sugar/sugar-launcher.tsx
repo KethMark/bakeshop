@@ -90,7 +90,7 @@ export function SugarLauncher() {
             Sugar
           </PopoverTitle>
           <Badge variant="secondary" className="rounded-full">
-            Demo
+            AI
           </Badge>
 
           <div className="ml-auto flex items-center">
