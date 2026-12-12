@@ -780,7 +780,8 @@ export const adminTools: ToolSet = {
     }),
     execute: async ({ status, search }) => {
       const query = search?.trim().toLowerCase();
-      const orders = await listOrders();
+      // Every order, so Sugar can still find older ones by code or name
+      const orders = await listOrders({ all: true });
 
       return orders
         .filter(

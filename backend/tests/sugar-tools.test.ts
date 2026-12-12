@@ -323,6 +323,23 @@ describe("admin: inventory", () => {
 });
 
 describe("admin: orders and riders", () => {
+  test("finds a delivered order from more than 90 days ago", async () => {
+    const { cookie } = await signedInCustomer();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    const code = await placeOrder(cookie, cake.id);
+    await db.orm.public.CustomerOrder.where({ orderId: code }).update({
+      status: "Done",
+      createdAt: new Date(Date.now() - 200 * 24 * 60 * 60 * 1000),
+    });
+
+    const orders = await run(adminTools, "findOrders", { search: code });
+
+    assert.deepEqual(
+      orders.map((order: { orderId: string }) => order.orderId),
+      [code],
+    );
+  });
+
   test("moves several orders at once and reports each one", async () => {
     const { cookie } = await signedInCustomer();
     const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
