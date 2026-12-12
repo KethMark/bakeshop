@@ -10,7 +10,6 @@ import {
 import { z } from "zod";
 
 import { LocationPicker } from "@/components/checkout/checkout-location-picker";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -116,7 +115,7 @@ export function RiderFormDialog({
 
   function update(changes: Partial<RiderFormValues>) {
     setValues((current) => ({ ...current, ...changes }));
-    // A field the admin changes is no longer "From ID"
+    // A field the admin changes no longer counts as filled by Sugar
     setFromId((current) => {
       const next = new Set(current);
       for (const name of Object.keys(changes)) next.delete(name as FromId);
@@ -197,7 +196,7 @@ export function RiderFormDialog({
     else setStep(step + 1);
   }
 
-  // A text, date or phone field. "From ID" marks what the photo filled in.
+  // A text, date or phone field
   function textField(
     name: Exclude<
       keyof RiderFormValues,
@@ -219,12 +218,9 @@ export function RiderFormDialog({
 
     return (
       <div className="grid content-start gap-1">
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor={id} className="text-sm font-medium">
-            {label}
-          </label>
-          {fromId.has(name as FromId) && <FromIdBadge />}
-        </div>
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
         <Input
           id={id}
           value={values[name]}
@@ -407,30 +403,39 @@ export function RiderFormDialog({
                       className="size-4 shrink-0 animate-spin"
                       aria-hidden="true"
                     />
-                    Reading the ID...
+                    Sugar is reading the ID...
                   </Note>
                 ) : readRiderId.isError ? (
                   <Note>
                     Couldn&apos;t read the ID. Type the details in from the
                     photo.
                   </Note>
+                ) : fromId.size > 0 ? (
+                  <Note className="border-brand-caramel/30 bg-brand-banner">
+                    <IconSparkles
+                      className="size-4 shrink-0 text-brand-caramel"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Sugar filled these from the photo.{" "}
+                      <strong>Check each one against the ID</strong> before
+                      going on.
+                    </span>
+                  </Note>
                 ) : (
-                  fromId.size > 0 && (
-                    <Note className="border-violet-200 bg-violet-50 text-violet-950 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-100">
+                  !values.licenseFront && (
+                    <p className="flex items-center gap-2 text-xs text-muted-foreground">
                       <IconSparkles
-                        className="size-4 shrink-0 text-violet-600"
+                        className="size-4 shrink-0 text-brand-caramel"
                         aria-hidden="true"
                       />
-                      <span>
-                        We filled these from the photo.{" "}
-                        <strong>Check each one against the ID</strong> before
-                        going on.
-                      </span>
-                    </Note>
+                      Add the front photo and Sugar fills in the name, birthday
+                      and license details. You can still type them in.
+                    </p>
                   )
                 )}
                 {textField("fullName", "Full name", { autoComplete: "off" })}
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4">
                   {textField("birthday", "Birthday", { type: "date" })}
                   {textField("licenseNumber", "License number", {
                     autoComplete: "off",
@@ -483,7 +488,7 @@ export function RiderFormDialog({
                   </div>
                 </div>
                 {values.secondIdType && (
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-4">
                     {textField(
                       "secondIdNumber",
                       `${values.secondIdType} number`,
@@ -680,15 +685,6 @@ export function RiderFormDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function FromIdBadge() {
-  return (
-    <Badge className="h-5 bg-violet-100 px-1.5 text-[11px] text-violet-700 dark:bg-violet-950 dark:text-violet-300">
-      <IconSparkles aria-hidden="true" />
-      From ID
-    </Badge>
   );
 }
 

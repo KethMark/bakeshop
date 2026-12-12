@@ -3,11 +3,11 @@
 import { Chat, useChat } from "@ai-sdk/react";
 import {
   IconArrowUp,
-  IconCake,
   IconDownload,
   IconMaximize,
   IconPlus,
   IconShoppingBag,
+  IconSparkles,
   IconX,
 } from "@tabler/icons-react";
 import Image from "next/image";
@@ -68,6 +68,7 @@ import type { OrderStatus } from "@/lib/order-status";
 import { IconArrowUpRight } from "@tabler/icons-react"; // add to the existing tabler import
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cartQueryKey } from "@/lib/cart";
+import { useSession } from "@/lib/auth";
 import { FavoriteButton } from "../bakeshop/product-card";
 
 type SuggestedProduct = {
@@ -489,7 +490,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
     <MessageScrollerItem messageId={message.id}>
       <Message>
         <MessageAvatar className="size-7 min-w-7 self-start bg-brand-banner text-brand-caramel">
-          <IconCake className="size-4" stroke={1.5} />
+          <IconSparkles className="size-4" stroke={1.5} />
         </MessageAvatar>
         <MessageContent className="gap-3">
           {steps.length > 0 && (
@@ -701,7 +702,36 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   );
 });
 
+// Good morning/afternoon/evening in Philippine time, with their first name
+const manilaHour = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  hour: "numeric",
+  hourCycle: "h23",
+});
+
+// Read on the client only, so the prerender doesn't freeze the time
+const subscribeNever = () => () => {};
+const manilaNow = () => Number(manilaHour.format(Date.now()));
+
+function greeting(hour: number | null, name?: string) {
+  if (hour === null) return "Hi there";
+  const part =
+    hour >= 5 && hour < 12
+      ? "morning"
+      : hour >= 12 && hour < 18
+        ? "afternoon"
+        : "evening";
+  const firstName = name?.trim().split(/\s+/)[0];
+  return firstName ? `Good ${part}, ${firstName}` : `Good ${part}`;
+}
+
 export function SugarChat() {
+  const { data: session } = useSession();
+  const hour = React.useSyncExternalStore(
+    subscribeNever,
+    manilaNow,
+    () => null,
+  );
   const { messages, sendMessage, status, error, addToolApprovalResponse } =
     useChat<ChatMessage>({ chat: sugarChat });
 
@@ -895,10 +925,10 @@ export function SugarChat() {
         {isEmpty ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
             <span className="flex size-11 items-center justify-center rounded-full bg-brand-banner text-brand-caramel">
-              <IconCake className="size-5" stroke={1.5} />
+              <IconSparkles className="size-5" stroke={1.5} />
             </span>
             <h2 className="text-xl font-semibold tracking-tight">
-              How can I help?
+              {greeting(hour, session?.user.name)}
             </h2>
           </div>
         ) : (
@@ -1031,7 +1061,8 @@ export function SugarChat() {
                 <IconPlus className="size-5" stroke={1.5} />
               </Button>
               <p className="flex-1 text-center text-xs text-balance text-muted-foreground">
-                Demo only. Prices and allergy info aren&apos;t real.
+                Sugar is an AI and can make mistakes. Check prices and allergy
+                info.
               </p>
               <div className="size-7" aria-hidden />
             </div>
