@@ -11,6 +11,7 @@ import {
   ORDER_OUT_FOR_DELIVERY,
 } from "./order-status.js";
 import { productImageUrl } from "./product-image.service.js";
+import { toOwnReview } from "./review.service.js";
 
 type OrderLine = { productId: number; quantity: number };
 
@@ -304,10 +305,11 @@ export async function listMyOrders(userId: string) {
 
   // One review per product, so the same review shows on every order with it
   const reviewByProduct = new Map(
-    reviews.map(({ id, productId, rating, comment, createdAt, updatedAt }) => [
-      productId,
-      { id, rating, comment, createdAt, updatedAt },
-    ]),
+    await Promise.all(
+      reviews.map(
+        async (review) => [review.productId, await toOwnReview(review)] as const,
+      ),
+    ),
   );
 
   return Promise.all(

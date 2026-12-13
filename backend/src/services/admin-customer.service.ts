@@ -1,6 +1,7 @@
 import { db } from "../prisma/db.js";
 import { ORDER_DONE } from "./order-status.js";
 import { orderTotalCents, type PricedOrder } from "./order.service.js";
+import { reviewPhotoUrls } from "./review.service.js";
 
 export class AdminCustomerError extends Error {
   readonly status: 404;
@@ -134,16 +135,19 @@ export async function getCustomer(userId: string) {
       )
       .map(({ customerId, ...address }) => address),
 
-    reviews: (customer?.reviews ?? [])
-      .toSorted((a, b) => b.id - a.id)
-      .map((review) => ({
-        id: review.id,
-        productId: review.productId,
-        productName: review.product.name,
-        rating: review.rating,
-        comment: review.comment,
-        createdAt: review.createdAt,
-      })),
+    reviews: await Promise.all(
+      (customer?.reviews ?? [])
+        .toSorted((a, b) => b.id - a.id)
+        .map(async (review) => ({
+          id: review.id,
+          productId: review.productId,
+          productName: review.product.name,
+          rating: review.rating,
+          comment: review.comment,
+          photos: await reviewPhotoUrls(review.photoKeys),
+          createdAt: review.createdAt,
+        })),
+    ),
 
     // Today's price, since nothing has been ordered yet
     cart: (customer?.cartItems ?? []).map((item) => ({

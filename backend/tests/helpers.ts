@@ -96,11 +96,15 @@ export async function request(
 ) {
   const response = await fetch(`${origin}/api/v1${path}`, {
     method,
+    // A FormData body is sent as multipart, with fetch's own content-type
     headers: {
       ...(cookie && { cookie }),
-      ...(body !== undefined && { "content-type": "application/json" }),
+      ...(body !== undefined &&
+        !(body instanceof FormData) && { "content-type": "application/json" }),
     },
-    ...(body !== undefined && { body: JSON.stringify(body) }),
+    ...(body !== undefined && {
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
   });
 
   const isJson = response.headers.get("content-type")?.includes("json");

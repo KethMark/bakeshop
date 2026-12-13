@@ -68,12 +68,18 @@ export async function saveMyReview(req: Request, res: Response) {
     return;
   }
 
+  // The new photos multer read from the form
+  const photos = ((req.files ?? []) as Express.Multer.File[]).map(
+    (file) => file.buffer,
+  );
+
   try {
     res.json(
       await reviewService.saveMyReview(
         res.locals["userId"],
         productId,
         body.data,
+        photos,
       ),
     );
   } catch (error) {
