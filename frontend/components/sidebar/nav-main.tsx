@@ -12,10 +12,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export function NavMain({
-  label,
   items,
 }: {
-  label: string;
   items: {
     title: string;
     url: string;
@@ -24,8 +22,8 @@ export function NavMain({
 }) {
   const pathname = usePathname();
   return (
-    <SidebarGroup className="group-data-[collapsible=icon]:hidden px-4 py-0">
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+    <SidebarGroup className="group-data-[collapsible=icon]:hidden px-4">
+      <SidebarGroupLabel>Workspace</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           const isActive =
