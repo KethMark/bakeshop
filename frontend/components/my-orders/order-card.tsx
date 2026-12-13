@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import {
   cancelOrderErrorMessage,
   isCancelled,
@@ -166,7 +166,7 @@ function CancelOrder({ order }: { order: MyOrder }) {
 
   async function handleCancel() {
     try {
-      await toast.promise(cancel.mutateAsync(order.id), {
+      await drawerToast.promise(cancel.mutateAsync(order.id), {
         loading: { title: `Cancelling ${order.orderId}...` },
         success: { title: `${order.orderId} cancelled.` },
         error: (error: unknown) => ({ title: cancelOrderErrorMessage(error) }),

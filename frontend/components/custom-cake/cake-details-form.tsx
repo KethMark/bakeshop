@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   cakeErrorMessage,
@@ -82,13 +82,13 @@ export function CakeDetailsForm({
           ...value,
           code: draft?.code ?? null,
         });
-        toast.add({
+        drawerToast.add({
           title: "Request sent. The shop will reply with the price.",
           type: "success",
         });
         router.push(`/orders#${encodeURIComponent(sent.code)}`);
       } catch (error) {
-        toast.add({
+        drawerToast.add({
           title: cakeErrorMessage(
             error,
             "Could not send your request. Try again.",

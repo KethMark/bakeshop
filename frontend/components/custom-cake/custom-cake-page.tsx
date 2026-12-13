@@ -8,7 +8,7 @@ import { IconLoader2, IconPhotoUp, IconSparkles } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth";
 import {
   cakeErrorMessage,
@@ -114,13 +114,13 @@ function CakePhoto({ draft, signedIn, onRead }: CakePhotoProps) {
   async function readPhoto(file: File | undefined) {
     if (!file) return;
     if (!signedIn) {
-      toast.add({ title: "Sign in to send a photo.", type: "warning" });
+      drawerToast.add({ title: "Sign in to send a photo.", type: "warning" });
       return;
     }
     try {
       onRead(await read.mutateAsync(file));
     } catch (error) {
-      toast.add({
+      drawerToast.add({
         title: cakeErrorMessage(
           error,
           "Sugar couldn't read the photo. Fill in the details instead.",

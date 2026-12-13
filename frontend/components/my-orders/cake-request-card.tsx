@@ -6,7 +6,7 @@ import { IconCake } from "@tabler/icons-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { pickAddress, useAddresses } from "@/lib/addresses";
 import {
   cakeErrorMessage,
@@ -137,9 +137,9 @@ function PriceReady({ request }: { request: SentCakeRequest }) {
         code: request.code,
         addressId: address.id,
       });
-      toast.add({ title: `Ordered as ${orderCode}.`, type: "success" });
+      drawerToast.add({ title: `Ordered as ${orderCode}.`, type: "success" });
     } catch (error) {
-      toast.add({
+      drawerToast.add({
         title: cakeErrorMessage(error, "Could not place the order. Try again."),
         type: "warning",
       });
