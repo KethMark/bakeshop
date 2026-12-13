@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import {
   adminOrderErrorMessage,
   useUpdateOrderStatus,
@@ -75,7 +75,7 @@ export function OrderStatusCell({ order }: { order: Order }) {
 
   async function changeTo(status: OrderStatus) {
     try {
-      await toast.promise(updateStatus.mutateAsync({ id: order.id, status }), {
+      await drawerToast.promise(updateStatus.mutateAsync({ id: order.id, status }), {
         loading: { title: `Moving ${order.orderId} to ${status}...` },
         success: {
           title:

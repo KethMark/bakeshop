@@ -21,7 +21,7 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import {
   inventoryErrorMessage,
   useRestockProduct,
@@ -93,7 +93,7 @@ function AddStockForm({
       if (restock.isPending) return;
 
       try {
-        await toast.promise(restock.mutateAsync(Number(value.quantity)), {
+        await drawerToast.promise(restock.mutateAsync(Number(value.quantity)), {
           loading: "Saving stock...",
           success: `Added ${value.quantity} to stock.`,
           error: (error: unknown) =>
@@ -191,7 +191,7 @@ function ParLevelForm({
       if (updatePar.isPending) return;
 
       try {
-        await toast.promise(updatePar.mutateAsync(Number(value.parStock)), {
+        await drawerToast.promise(updatePar.mutateAsync(Number(value.parStock)), {
           loading: "Saving par level...",
           success: `Par level set to ${value.parStock}.`,
           error: (error: unknown) =>

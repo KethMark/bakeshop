@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { API_ORIGIN } from "@/lib/api-urls";
 import type { Product } from "@/lib/products";
-import { toast } from "../ui/toast";
+import { drawerToast } from "../ui/toast";
 
 type DeleteProductDialogProps = Pick<Product, "id" | "name"> & {
   open: boolean;
@@ -44,7 +44,7 @@ export function DeleteProductDialog({
 
   async function handleDelete() {
     try {
-      await toast.promise(mutation.mutateAsync(id), {
+      await drawerToast.promise(mutation.mutateAsync(id), {
         loading: "Deleting product...",
         success: `${name} was deleted.`,
         error: (error: unknown) =>

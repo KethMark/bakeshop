@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { adminOrderErrorMessage } from "@/lib/admin-orders";
 import { useRemoveRider } from "@/lib/admin-riders";
 
@@ -30,7 +30,7 @@ export function RemoveRiderDialog({
 
   async function handleRemove() {
     try {
-      await toast.promise(removeRider.mutateAsync(rider.id), {
+      await drawerToast.promise(removeRider.mutateAsync(rider.id), {
         loading: { title: `Removing ${rider.name}...` },
         success: { title: `${rider.name} is no longer a rider.` },
         error: (error: unknown) => ({

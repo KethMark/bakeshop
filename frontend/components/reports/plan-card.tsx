@@ -22,7 +22,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { inventoryErrorMessage } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
 import {
@@ -136,7 +136,7 @@ function StepActions({
           markDone
             .mutateAsync({ step: index, done: !step.done })
             .catch((error: unknown) =>
-              toast.add({
+              drawerToast.add({
                 title: inventoryErrorMessage(
                   error,
                   "Couldn't save that. Try again.",

@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { productApiIssues } from "@/lib/admin-products";
 import { useReadRiderId, useSaveRider } from "@/lib/admin-riders";
 import { DELIVERY_PROVINCE } from "@/lib/delivery-locations";
@@ -154,7 +154,7 @@ export function RiderFormDialog({
 
   async function save() {
     try {
-      const { name } = await toast.promise(saveRider.mutateAsync(values), {
+      const { name } = await drawerToast.promise(saveRider.mutateAsync(values), {
         loading: { title: profile ? "Saving details..." : "Adding rider..." },
         success: ({ name }) => ({
           title: profile

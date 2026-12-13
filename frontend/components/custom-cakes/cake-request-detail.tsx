@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import {
   cakeErrorMessage,
   formatCakeTime,
@@ -160,9 +160,9 @@ function PriceForm({
         price: Number(price),
         readyAt,
       });
-      toast.add({ title: `Price sent to ${firstName}.`, type: "success" });
+      drawerToast.add({ title: `Price sent to ${firstName}.`, type: "success" });
     } catch (error) {
-      toast.add({
+      drawerToast.add({
         title: cakeErrorMessage(error, "Could not send the price. Try again."),
         type: "warning",
       });
@@ -227,7 +227,7 @@ function DeclineRequest({ request }: { request: AdminCakeRequest }) {
       await decline.mutateAsync({ code: request.code, reason });
       setOpen(false);
     } catch (error) {
-      toast.add({
+      drawerToast.add({
         title: cakeErrorMessage(error, "Could not decline. Try again."),
         type: "warning",
       });

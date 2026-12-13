@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { productApiIssues, useUpdateProduct } from "@/lib/admin-products";
 import {
   Select,
@@ -74,7 +74,7 @@ export function EditProductDialog({
       if (mutation.isPending) return;
 
       try {
-        await toast.promise(mutation.mutateAsync(value), {
+        await drawerToast.promise(mutation.mutateAsync(value), {
           loading: "Saving changes…",
           success: `${value.name.trim()} updated.`,
           error: (error: unknown) =>
