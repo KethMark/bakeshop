@@ -21,29 +21,36 @@ const apple = {
   appBundleIdentifier: process.env["APPLE_APP_BUNDLE_IDENTIFIER"],
 };
 
-async function appleClientSecret(): Promise<string> {
-  const key = await importPKCS8(apple.privateKey as string, "ES256");
-  return new SignJWT({})
-    .setProtectedHeader({ alg: "ES256", kid: apple.keyId as string })
-    .setIssuer(apple.teamId as string)
-    .setSubject(apple.clientId as string)
-    .setAudience("https://appleid.apple.com")
-    .setIssuedAt()
-    .setExpirationTime("180d")
-    .sign(key);
+// Returns null when the key can't be read (a placeholder or a badly pasted
+// .p8), so a broken Apple setup turns Apple off instead of stopping the server
+async function appleClientSecret(): Promise<string | null> {
+  try {
+    const key = await importPKCS8(apple.privateKey as string, "ES256");
+    return await new SignJWT({})
+      .setProtectedHeader({ alg: "ES256", kid: apple.keyId as string })
+      .setIssuer(apple.teamId as string)
+      .setSubject(apple.clientId as string)
+      .setAudience("https://appleid.apple.com")
+      .setIssuedAt()
+      .setExpirationTime("180d")
+      .sign(key);
+  } catch (error) {
+    console.error("Apple sign-in is off: APPLE_PRIVATE_KEY isn't a valid .p8 key.", error);
+    return null;
+  }
 }
 
-// Apple sign-in stays off until all four Apple values are set, so Google keeps
-// working on machines without an Apple Developer account
-const appleEnabled = Boolean(
-  apple.clientId && apple.teamId && apple.keyId && apple.privateKey,
-);
-
-const appleProvider = appleEnabled
+// Apple sign-in stays off until all four Apple values are set and the key is
+// valid, so Google keeps working on machines without an Apple Developer account
+const appleSecret =
+  apple.clientId && apple.teamId && apple.keyId && apple.privateKey
+    ? await appleClientSecret()
+    : null;
+const appleProvider = appleSecret
   ? {
       apple: {
         clientId: apple.clientId as string,
-        clientSecret: await appleClientSecret(),
+        clientSecret: appleSecret,
         ...(apple.appBundleIdentifier
           ? { appBundleIdentifier: apple.appBundleIdentifier }
           : {}),
@@ -56,7 +63,7 @@ export const auth = betterAuth({
   trustedOrigins: [
     process.env["FRONTEND_ORIGIN"] ?? "http://localhost:3000",
     // Apple posts the sign-in result back from its own page
-    ...(appleEnabled ? ["https://appleid.apple.com"] : []),
+    ...(appleSecret ? ["https://appleid.apple.com"] : []),
   ],
   baseURL: process.env["BETTER_AUTH_URL"],
   socialProviders: {

@@ -15,6 +15,10 @@ const providerNames: Record<Provider, string> = {
   apple: "Apple",
 };
 
+// Apple sign-in needs a paid Apple Developer account, so its button only shows
+// when NEXT_PUBLIC_APPLE_SIGN_IN is "true" (and the backend has the Apple keys)
+const appleSignIn = process.env.NEXT_PUBLIC_APPLE_SIGN_IN === "true";
+
 const linkStyles =
   "rounded-sm text-primary underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -80,20 +84,22 @@ export default function LoginPage() {
               Sign in with Google
             </Button>
 
-            <Button
-              className="w-full rounded-md py-4"
-              disabled={pending !== null}
-              onClick={() => signInWith("apple")}
-            >
-              <Image
-                src="/brand/Apple_dark.svg"
-                alt=""
-                width={14}
-                height={14}
-                className="size-3.5 object-contain"
-              />
-              Sign in with Apple
-            </Button>
+            {appleSignIn && (
+              <Button
+                className="w-full rounded-md py-4"
+                disabled={pending !== null}
+                onClick={() => signInWith("apple")}
+              >
+                <Image
+                  src="/brand/Apple_dark.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  className="size-3.5 object-contain"
+                />
+                Sign in with Apple
+              </Button>
+            )}
           </div>
 
           <p className="text-muted-foreground text-center text-xs text-balance">
