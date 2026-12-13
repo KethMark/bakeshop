@@ -21,6 +21,7 @@ import {
 } from "@/lib/reviews";
 
 import { ReviewForm } from "./review-dialog";
+import { ReviewPhotos } from "./review-photos";
 import { StarRating, Stars } from "./star-rating";
 
 // Reviews count as edited when changed more than a minute after posting
@@ -157,6 +158,25 @@ function ReviewItem({ review }: { review: PublicReview }) {
           {review.comment}
         </p>
       )}
+      <ReviewPhotos
+        photos={review.photos}
+        name={review.name}
+        caption={
+          <>
+            <span className="flex items-center justify-center gap-2">
+              <span className="font-semibold">{review.name}</span>
+              <span role="img" aria-label={`${review.rating} out of 5 stars`}>
+                <Stars value={review.rating} />
+              </span>
+            </span>
+            {review.comment && (
+              <p className="mx-auto mt-1 max-w-md whitespace-pre-line text-white/80 wrap-anywhere">
+                {review.comment}
+              </p>
+            )}
+          </>
+        }
+      />
     </li>
   );
 }

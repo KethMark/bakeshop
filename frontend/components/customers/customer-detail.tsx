@@ -12,6 +12,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 
+import { ReviewPhotos } from "@/components/bakeshop/review-photos";
 import { Stars } from "@/components/bakeshop/star-rating";
 import { OrderStatusCell } from "@/components/orders/order-status-cell";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -218,6 +219,22 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
                           &ldquo;{review.comment}&rdquo;
                         </p>
                       )}
+                      <ReviewPhotos
+                        photos={review.photos}
+                        name={customer.name}
+                        caption={
+                          <>
+                            <span className="font-semibold">
+                              {review.productName}
+                            </span>
+                            {review.comment && (
+                              <p className="mx-auto mt-1 max-w-md text-white/80 wrap-anywhere">
+                                {review.comment}
+                              </p>
+                            )}
+                          </>
+                        }
+                      />
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {formatDate(review.createdAt)}
                       </p>

@@ -7,9 +7,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // Product and custom cake photos are signed URLs from our storage bucket
+    // Product, custom cake and review photos are signed URLs from our storage bucket
     remotePatterns: storageEndpoint
-      ? ["/image/products/**", "/image/custom-cakes/**"].map((pathname) => ({
+      ? ["/image/products/**", "/image/custom-cakes/**", "/image/reviews/**"].map((pathname) => ({
           protocol: "https" as const,
           hostname: new URL(storageEndpoint).hostname,
           port: "",

@@ -1748,6 +1748,13 @@
                   "kind": "scalar"
                 }
               },
+              "photoKeys": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "productId": {
                 "nullable": false,
                 "type": {
@@ -1820,6 +1827,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "photoKeys": {
+                  "column": "photoKeys"
                 },
                 "productId": {
                   "column": "productId"
@@ -3887,6 +3897,15 @@
                   },
                   "nullable": false
                 },
+                "photoKeys": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "[]"
+                  },
+                  "nullable": false
+                },
                 "productId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -4848,7 +4867,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "fefe201c5ae60c7f0bc4c94c74a16fcf60a917b39d8aabddf5ac60729c380d30"
+    "storageHash": "26ec9cf0aaffe7888b6184be6f9b6991198481f9e191209e9588e4e5c65e7ea8"
   },
   "capabilities": {
     "postgres": {

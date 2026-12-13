@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { IconStarFilled } from "@tabler/icons-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
+import { IconPhotoPlus, IconStarFilled, IconX } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,8 +12,10 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { drawerToast } from "@/components/ui/toast";
+import { shrinkPhoto } from "@/lib/ai";
 import {
   MAX_COMMENT_LENGTH,
+  MAX_REVIEW_PHOTOS,
   ratingWords,
   reviewErrorMessage,
   useDeleteReview,
@@ -45,9 +48,42 @@ export function ReviewForm({
   const [comment, setComment] = useState(existing?.comment ?? "");
   const [ratingError, setRatingError] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Photos already on the review, and new ones with a preview link
+  const [keptPhotos, setKeptPhotos] = useState(existing?.photos ?? []);
+  const [newPhotos, setNewPhotos] = useState<{ file: File; url: string }[]>([]);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const newPhotosRef = useRef(newPhotos);
 
   const isBusy = saveReview.isPending || deleteReview.isPending;
   const shownRating = hovered || rating;
+  const photoCount = keptPhotos.length + newPhotos.length;
+
+  // Frees the preview links when the dialog closes
+  useEffect(() => {
+    newPhotosRef.current = newPhotos;
+  });
+  useEffect(
+    () => () =>
+      newPhotosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url)),
+    [],
+  );
+
+  // Shrunk to 1,000 px in the browser, like photos sent to Sugar, so they
+  // upload fast. Extra photos past the limit are left out.
+  async function addPhotos(files: FileList | null) {
+    const room = MAX_REVIEW_PHOTOS - photoCount;
+    const picked = Array.from(files ?? []).slice(0, room);
+    const shrunk = await Promise.all(picked.map(shrinkPhoto));
+    setNewPhotos((photos) => [
+      ...photos,
+      ...shrunk.map((file) => ({ file, url: URL.createObjectURL(file) })),
+    ]);
+  }
+
+  function removeNewPhoto(url: string) {
+    URL.revokeObjectURL(url);
+    setNewPhotos((photos) => photos.filter((photo) => photo.url !== url));
+  }
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,7 +94,13 @@ export function ReviewForm({
     }
 
     try {
-      await drawerToast.promise(saveReview.mutateAsync({ rating, comment }), {
+      const review = saveReview.mutateAsync({
+        rating,
+        comment,
+        keepPhotos: keptPhotos.map((photo) => photo.key),
+        photos: newPhotos.map((photo) => photo.file),
+      });
+      await drawerToast.promise(review, {
         loading: { title: "Saving your review..." },
         success: { title: "Review saved." },
         error: (error: unknown) => ({
@@ -179,6 +221,89 @@ export function ReviewForm({
             className="text-right text-xs text-muted-foreground tabular-nums"
           >
             {comment.length} / {MAX_COMMENT_LENGTH}
+          </p>
+        </div>
+
+        <div className="grid gap-2">
+          <div className="flex items-baseline justify-between">
+            <span id="review-photos-label" className="text-sm font-medium">
+              Photos (optional)
+            </span>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {photoCount} / {MAX_REVIEW_PHOTOS}
+            </span>
+          </div>
+
+          <div
+            role="group"
+            aria-labelledby="review-photos-label"
+            aria-describedby="review-photos-hint"
+            className="flex flex-wrap gap-2.5"
+          >
+            {[
+              ...keptPhotos.map((photo) => ({
+                url: photo.url,
+                remove: () =>
+                  setKeptPhotos((photos) =>
+                    photos.filter((kept) => kept.key !== photo.key),
+                  ),
+              })),
+              ...newPhotos.map((photo) => ({
+                url: photo.url,
+                remove: () => removeNewPhoto(photo.url),
+              })),
+            ].map((photo, index) => (
+              <div key={photo.url} className="relative size-19">
+                <div className="relative size-full overflow-hidden rounded-md border bg-muted">
+                  <Image
+                    src={photo.url}
+                    alt={`Photo ${index + 1}`}
+                    fill
+                    sizes="76px"
+                    unoptimized={photo.url.startsWith("blob:")}
+                    className="object-cover"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  onClick={photo.remove}
+                  disabled={isBusy}
+                  aria-label={`Remove photo ${index + 1}`}
+                  className="absolute -top-1.5 -right-1.5 size-5.5 rounded-full border-2 border-background"
+                >
+                  <IconX />
+                </Button>
+              </div>
+            ))}
+
+            {photoCount < MAX_REVIEW_PHOTOS && (
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={isBusy}
+                className="flex size-19 flex-col items-center justify-center gap-1 rounded-md border-[1.5px] border-dashed border-muted-foreground/30 text-[11px] text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-50"
+              >
+                <IconPhotoPlus className="size-5" stroke={1.6} aria-hidden="true" />
+                Add photo
+              </button>
+            )}
+            <input
+              ref={photoInputRef}
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(event) => {
+                void addPhotos(event.target.files);
+                event.target.value = "";
+              }}
+            />
+          </div>
+          <p id="review-photos-hint" className="text-xs text-muted-foreground">
+            Up to {MAX_REVIEW_PHOTOS} photos. JPEG, PNG or WebP.
           </p>
         </div>
 

@@ -46,6 +46,8 @@ export type CustomerDetail = {
     productName: string;
     rating: number;
     comment: string | null;
+    // Signed links to the review's photos
+    photos: string[];
     createdAt: string;
   }[];
   cart: {

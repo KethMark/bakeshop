@@ -12,6 +12,8 @@ import { myOrdersQueryKey } from "@/lib/my-orders";
 
 // Keep in sync with backend/src/validators/review.validator.ts
 export const MAX_COMMENT_LENGTH = 200;
+// Keep in sync with backend/src/services/review.service.ts
+export const MAX_REVIEW_PHOTOS = 3;
 
 export const ratingWords = ["Poor", "Fair", "Okay", "Good", "Excellent"];
 
@@ -20,6 +22,8 @@ export type PublicReview = {
   name: string; // "Ana C."
   rating: number;
   comment: string | null;
+  // Signed links to the customer's photos, up to 3
+  photos: string[];
   createdAt: string;
   updatedAt: string;
 };
@@ -31,9 +35,18 @@ export type ReviewPage = {
   nextCursor: number | null;
 };
 
-export type MyReview = Omit<PublicReview, "name">;
+// Your own review's photos carry their key, to say which to keep on save
+export type MyReview = Omit<PublicReview, "name" | "photos"> & {
+  photos: { key: string; url: string }[];
+};
 
-export type ReviewInput = { rating: number; comment: string };
+export type ReviewInput = {
+  rating: number;
+  comment: string;
+  // Keys of the current photos to keep, and new photos to add
+  keepPhotos: string[];
+  photos: File[];
+};
 
 function reviewsUrl(productId: number) {
   return `${API_ORIGIN}/api/v1/products/${productId}/reviews`;
@@ -101,10 +114,16 @@ export function useSaveReview(productId: number) {
   const refresh = useRefreshReviews(productId);
 
   return useMutation({
-    mutationFn: async (review: ReviewInput) => {
+    mutationFn: async ({ rating, comment, keepPhotos, photos }: ReviewInput) => {
+      const form = new FormData();
+      form.append("rating", String(rating));
+      form.append("comment", comment);
+      for (const key of keepPhotos) form.append("keepPhotos", key);
+      for (const photo of photos) form.append("photos", photo);
+
       const { data } = await axios.put<MyReview>(
         `${reviewsUrl(productId)}/mine`,
-        review,
+        form,
         { withCredentials: true },
       );
       return data;
