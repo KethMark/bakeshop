@@ -42,6 +42,11 @@ export function cachedProductList(fresh = false) {
         rows.map(async (product) => ({
           ...product,
           price: Number(product.price),
+          // Lists saved as JSON text; allergens stay null until filled in
+          allergens: product.allergens === null
+            ? null
+            : (JSON.parse(product.allergens) as string[]),
+          dietTags: JSON.parse(product.dietTags) as string[],
           // Products without reviews yet get { average: 0, count: 0 }
           rating: ratings.get(product.id) ?? { average: 0, count: 0 },
           // Units ordered in the last 7 days ("sold" is the all-time total)

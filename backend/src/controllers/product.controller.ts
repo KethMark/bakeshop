@@ -132,8 +132,8 @@ function parseProductId(value: unknown) {
   return Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : null;
 }
 
-// Edits a product's name, category, price and description, and its photo when a new
-// image file comes with the form. Stock, sold and par level have their own
+// Edits a product's name, category, price, description, allergens and diet
+// tags, and its photo when a new image file comes with the form. Stock, sold and par level have their own
 // routes. Past orders keep the price they were placed at.
 export async function updateProduct(req: Request, res: Response) {
   const id = parseProductId(req.params["id"]);

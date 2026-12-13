@@ -1550,6 +1550,13 @@
           },
           "Product": {
             "fields": {
+              "allergens": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "category": {
                 "nullable": false,
                 "type": {
@@ -1571,6 +1578,13 @@
                 }
               },
               "description": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "dietTags": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -1680,6 +1694,9 @@
             },
             "storage": {
               "fields": {
+                "allergens": {
+                  "column": "allergens"
+                },
                 "category": {
                   "column": "category"
                 },
@@ -1688,6 +1705,9 @@
                 },
                 "description": {
                   "column": "description"
+                },
+                "dietTags": {
+                  "column": "dietTags"
                 },
                 "id": {
                   "column": "id"
@@ -3782,6 +3802,11 @@
                 }
               ],
               "columns": {
+                "allergens": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "category": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -3805,6 +3830,15 @@
                 "description": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "dietTags": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "[]"
+                  },
                   "nullable": false
                 },
                 "id": {
@@ -4867,7 +4901,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "26ec9cf0aaffe7888b6184be6f9b6991198481f9e191209e9588e4e5c65e7ea8"
+    "storageHash": "e37f7f93be8879b0db1f4d6f342459fd7580c16309479510608eb76b049a59ca"
   },
   "capabilities": {
     "postgres": {

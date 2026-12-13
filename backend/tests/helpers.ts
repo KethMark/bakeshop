@@ -144,6 +144,9 @@ export function addProduct(product: {
   name: string;
   price: string;
   stock: number;
+  // JSON text, as the admin form saves them
+  allergens?: string | null;
+  dietTags?: string;
 }) {
   return db.orm.public.Product.create({
     category: "Cakes",

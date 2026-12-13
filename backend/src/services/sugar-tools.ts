@@ -38,6 +38,7 @@ import { listReviews, ReviewError } from "./review.service.js";
 import { listRiders } from "./rider.service.js";
 import { getWeeklyReport } from "./weekly-report.service.js";
 import { cakeDetailsSchema } from "../validators/custom-cake.validator.js";
+import { ALLERGENS, DIET_TAGS } from "../validators/product.validator.js";
 
 const MAX_ROWS = 20;
 
@@ -73,7 +74,7 @@ const menuOrder = {
 
 const getMenu = tool({
   description:
-    "Looks up products. Returns total (how many match), categories (the whole menu's count and lowest price per category) and up to limit matching products with ID, category, price, stock, rating and units sold (not orders) in the last 7 days. Descriptions (ingredients, size, servings) come only with productIds.",
+    "Looks up products. Returns total (how many match), categories (the whole menu's count and lowest price per category) and up to limit matching products with ID, category, price, stock, rating and units sold (not orders) in the last 7 days. Descriptions (ingredients, size, servings) come only with productIds. Allergens and diet tags come with productIds, avoidAllergens or dietTags: allergens null means the shop hasn't filled them in, [] means none of the listed allergens. Products the shop hasn't tagged are listed after the ones that match.",
   inputSchema: z.object({
     category: z.enum(["Cakes", "Cupcakes", "Tarts", "Seasonal"]).nullish(),
     search: z
@@ -94,21 +95,55 @@ const getMenu = tool({
       .max(5)
       .nullish()
       .describe("Only these products, with their descriptions"),
+    avoidAllergens: z
+      .array(z.enum(ALLERGENS))
+      .min(1)
+      .nullish()
+      .describe("Leave out products the shop says contain any of these"),
+    dietTags: z
+      .array(z.enum(DIET_TAGS))
+      .min(1)
+      .nullish()
+      .describe("Only products the shop tagged with all of these"),
   }),
-  execute: async ({ category, search, maxPrice, sort, limit, productIds }) => {
+  execute: async ({
+    category,
+    search,
+    maxPrice,
+    sort,
+    limit,
+    productIds,
+    avoidAllergens,
+    dietTags,
+  }) => {
     const menu = await cachedProductList();
     const found = productIds
       ? menu.filter((product) => productIds.includes(product.id))
       : search
         ? matchProducts(menu, search)
         : menu;
+    // Products the shop hasn't checked stay in, after the ones that match,
+    // so Sugar can say their info isn't available instead of leaving them out
+    const allergensMatch = (product: MenuProduct) =>
+      !avoidAllergens ||
+      (product.allergens !== null &&
+        !avoidAllergens.some((name) => product.allergens?.includes(name)));
+    const dietMatch = (product: MenuProduct) =>
+      !dietTags || dietTags.every((tag) => product.dietTags.includes(tag));
+    const tagsMatch = (product: MenuProduct) =>
+      allergensMatch(product) && dietMatch(product);
+    const withTags = Boolean(productIds || avoidAllergens || dietTags);
     const matches = found
       .filter(
         (product) =>
           (!category || product.category === category) &&
-          (!maxPrice || product.price <= maxPrice),
+          (!maxPrice || product.price <= maxPrice) &&
+          (allergensMatch(product) || product.allergens === null) &&
+          (dietMatch(product) ||
+            (product.allergens === null && product.dietTags.length === 0)),
       )
-      .sort(sort || !search ? menuOrder[sort ?? "bestSellers"] : () => 0);
+      .sort(sort || !search ? menuOrder[sort ?? "bestSellers"] : () => 0)
+      .sort((a, b) => Number(tagsMatch(b)) - Number(tagsMatch(a)));
 
     return {
       total: matches.length,
@@ -131,6 +166,10 @@ const getMenu = tool({
         rating: product.rating,
         unitsSoldThisWeek: product.soldThisWeek,
         ...(productIds && { description: product.description }),
+        ...(withTags && {
+          allergens: product.allergens,
+          dietTags: product.dietTags,
+        }),
       })),
     };
   },
@@ -176,8 +215,12 @@ const showProducts = tool({
     "Show product cards with photos to the customer. Use it whenever you suggest products or the customer asks to see a product or its photo, with IDs from getMenu.",
   inputSchema: z.object({
     productIds: z.array(productId).min(1).max(4),
+    showTags: z
+      .boolean()
+      .nullish()
+      .describe("True when the customer mentioned allergies, health or diet: the cards show the shop's allergen and diet tags"),
   }),
-  execute: async ({ productIds }) => {
+  execute: async ({ productIds, showTags }) => {
     const products = await cachedProductList();
 
     return productIds
@@ -190,6 +233,10 @@ const showProducts = tool({
         inStock: product.stock > 0,
         rating: product.rating,
         image: product.image,
+        ...(showTags && {
+          allergens: product.allergens,
+          dietTags: product.dietTags,
+        }),
       }));
   },
 });

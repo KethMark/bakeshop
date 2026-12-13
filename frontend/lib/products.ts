@@ -11,6 +11,34 @@ export const categoryWords: Record<Category, { plural: string; one: string }> =
     Seasonal: { plural: "seasonal treats", one: "a seasonal treat" },
   };
 
+// What the admin form offers. Keep in sync with
+// backend/src/validators/product.validator.ts.
+export const allergens = [
+  "Milk",
+  "Eggs",
+  "Wheat/gluten",
+  "Tree nuts",
+  "Peanuts",
+  "Soy",
+] as const;
+export const dietTags = [
+  "Less sugar",
+  "Sugar-free",
+  "Gluten-free",
+  "Eggless",
+] as const;
+
+export type Allergen = (typeof allergens)[number];
+export type DietTag = (typeof dietTags)[number];
+
+// Tags in a sentence: "milk, eggs and wheat/gluten"
+export function tagList(names: readonly string[]) {
+  const words = names.map((name) => name.toLowerCase());
+  return words.length > 1
+    ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`
+    : (words[0] ?? "");
+}
+
 export type Product = {
   id: number;
   name: string;
@@ -22,6 +50,9 @@ export type Product = {
   stock: number;
   image: string;
   description: string;
+  // null until the shop fills them in; [] when it has none of them
+  allergens: Allergen[] | null;
+  dietTags: DietTag[];
   // From the product's reviews; { average: 0, count: 0 } when there are none
   rating: { average: number; count: number };
 };

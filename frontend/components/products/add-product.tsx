@@ -34,7 +34,7 @@ import React from "react";
 import { Textarea } from "../ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import type { Category, Product } from "@/lib/products";
+import type { Allergen, Category, DietTag, Product } from "@/lib/products";
 import { drawerToast } from "@/components/ui/toast";
 import {
   categories,
@@ -46,6 +46,7 @@ import {
 } from "@/lib/product-schema";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { productApiIssues } from "@/lib/admin-products";
+import { ProductTagsFields } from "./product-tags-fields";
 
 type AddProductProps = {
   // Preselects the category, e.g. from an empty category tab
@@ -72,6 +73,8 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
       stock: "",
       image: undefined as File | undefined,
       description: "",
+      allergens: null as Allergen[] | null,
+      dietTags: [] as DietTag[],
     },
     validators: {
       onSubmit: formSchema,
@@ -106,7 +109,12 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
     mutationFn: async (values: ProductFormCreate): Promise<Product> => {
       const { data } = await axios.postForm<Product>(
         `${API_ORIGIN}/api/v1/products`,
-        values,
+        // The tag lists go as JSON text
+        {
+          ...values,
+          allergens: JSON.stringify(values.allergens),
+          dietTags: JSON.stringify(values.dietTags),
+        },
         {
           withCredentials: true,
         },
@@ -143,6 +151,8 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
           setActiveTab("inventory");
         } else if (first.field === "description") {
           setActiveTab("description");
+        } else if (first.field === "allergens" || first.field === "dietTags") {
+          setActiveTab("allergens");
         }
       }
 
@@ -185,6 +195,8 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
               const isOverviewValid = overviewSchema.safeParse(values).success;
               const isInventoryValid =
                 inventorySchema.safeParse(values).success;
+              const isDescriptionValid =
+                descriptionSchema.safeParse(values).success;
 
               return (
                 <TabsList className="mb-4 flex justify-start rounded-md">
@@ -199,6 +211,17 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                     disabled={!isOverviewValid || !isInventoryValid}
                   >
                     Description
+                  </TabsTrigger>
+
+                  <TabsTrigger
+                    value="allergens"
+                    disabled={
+                      !isOverviewValid ||
+                      !isInventoryValid ||
+                      !isDescriptionValid
+                    }
+                  >
+                    Allergens
                   </TabsTrigger>
                 </TabsList>
               );
@@ -497,6 +520,25 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                 </form.Field>
               </FieldGroup>
             </TabsContent>
+            {/* Optional: left blank, Sugar says the info isn't available yet */}
+            <TabsContent value="allergens" className="rounded-md">
+              <FieldGroup className="gap-5">
+                <form.Field name="allergens">
+                  {(allergens) => (
+                    <form.Field name="dietTags">
+                      {(dietTags) => (
+                        <ProductTagsFields
+                          allergens={allergens.state.value}
+                          dietTags={dietTags.state.value}
+                          onAllergensChange={allergens.handleChange}
+                          onDietTagsChange={dietTags.handleChange}
+                        />
+                      )}
+                    </form.Field>
+                  )}
+                </form.Field>
+              </FieldGroup>
+            </TabsContent>
           </form>
         </Tabs>
         <form.Subscribe selector={(state) => state.values}>
@@ -518,9 +560,11 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                       variant="outline"
                       onClick={() => {
                         setActiveTab(
-                          activeTab === "description"
-                            ? "inventory"
-                            : "overview",
+                          activeTab === "allergens"
+                            ? "description"
+                            : activeTab === "description"
+                              ? "inventory"
+                              : "overview",
                         );
                       }}
                       className="rounded-md"
@@ -554,6 +598,18 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                   )}
 
                   {activeTab === "description" && (
+                    <Button
+                      type="button"
+                      disabled={!isDescriptionValid}
+                      onClick={() => setActiveTab("allergens")}
+                      className="rounded-md"
+                    >
+                      Next
+                      <IconArrowRight stroke={1.5} />
+                    </Button>
+                  )}
+
+                  {activeTab === "allergens" && (
                     <Button
                       type="submit"
                       form="add-product-form"

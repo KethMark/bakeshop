@@ -61,7 +61,9 @@ import { customCakesQueryKey, type CakeRequest } from "@/lib/custom-cakes";
 import { productsQueryKey } from "@/hooks/use-products";
 import Link from "next/link";
 import { ProductImage } from "@/components/bakeshop/product-image";
-import { peso, type Category } from "@/lib/products";
+import { peso, tagList, type Category } from "@/lib/products";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "cn";
 import { categoryLinks } from "@/lib/product-filters";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { useQueryClient } from "@tanstack/react-query";
@@ -80,12 +82,48 @@ type SuggestedProduct = {
   inStock: boolean;
   rating: { average: number; count: number };
   image: string;
+  // Only when Sugar shows the shop's tags (allergy, health or diet asks)
+  allergens?: string[] | null;
+  dietTags?: string[];
 };
 
 function ratingLabel(product: SuggestedProduct) {
   if (!product.inStock) return "Sold out";
   if (product.rating.count === 0) return "No reviews yet";
   return `★ ${product.rating.average.toFixed(1)} (${product.rating.count})`;
+}
+
+// The shop's allergen and diet tags, exactly as saved
+function ProductTags({ product }: { product: SuggestedProduct }) {
+  const { allergens, dietTags } = product;
+  if (dietTags === undefined || allergens === undefined) return null;
+
+  const tag = "h-auto whitespace-normal text-left";
+  const missing = (
+    <Badge className={cn(tag, "bg-brand-banner text-brand-caramel")}>
+      {dietTags.length === 0 ? "Allergen and diet info" : "Allergen info"} not
+      available yet
+    </Badge>
+  );
+
+  return (
+    <span className="mt-1.5 flex flex-wrap gap-1">
+      {dietTags.map((name) => (
+        <Badge key={name} className={cn(tag, "bg-green-50 text-green-800")}>
+          {name}
+        </Badge>
+      ))}
+      {allergens === null ? (
+        missing
+      ) : (
+        <Badge variant="secondary" className={tag}>
+          {allergens.length === 0
+            ? "No common allergens listed"
+            : `Contains ${tagList(allergens)}`}
+        </Badge>
+      )}
+    </span>
+  );
 }
 
 type SignedOut = { signedIn: false };
@@ -152,7 +190,7 @@ export type ChatMessage = UIMessage<
     };
     getDeliveryFee: { input: { subtotal: number }; output: unknown };
     showProducts: {
-      input: { productIds: number[] };
+      input: { productIds: number[]; showTags?: boolean | null };
       output: SuggestedProduct[];
     };
     getShopOverview: { input: Record<string, never>; output: unknown };
@@ -618,6 +656,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     <span className="block text-xs text-muted-foreground">
                       {ratingLabel(product)}
                     </span>
+                    <ProductTags product={product} />
                   </span>
                   <span className="text-sm font-medium tabular-nums">
                     {peso.format(product.price)}
@@ -664,6 +703,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                       <span className="block text-xs text-muted-foreground">
                         {ratingLabel(product)}
                       </span>
+                      <ProductTags product={product} />
                     </span>
                     <span className="text-sm font-medium tabular-nums">
                       {peso.format(product.price)}
