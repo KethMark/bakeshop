@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 
+import { Button } from "@/components/ui/button";
 import {
   Carousel,
   CarouselContent,
@@ -54,15 +55,16 @@ export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
     <>
       <div className="mt-2 flex gap-2">
         {photos.map((photo, photoIndex) => (
-          <button
+          <Button
             key={photo}
             type="button"
+            variant="outline"
             onClick={() => {
               setIndex(photoIndex);
               setOpen(true);
             }}
             aria-label={`Open photo ${photoIndex + 1} of ${count} from ${name}`}
-            className="relative size-16 cursor-zoom-in overflow-hidden rounded-md border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="relative size-16 cursor-zoom-in overflow-hidden rounded-md bg-muted p-0"
           >
             <Image
               src={photo}
@@ -72,7 +74,7 @@ export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
               loading="lazy"
               className="object-cover"
             />
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -119,15 +121,19 @@ export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
           {count > 1 && (
             <div className="flex justify-center gap-2">
               {photos.map((photo, dotIndex) => (
-                <button
+                <Button
                   key={photo}
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => api?.scrollTo(dotIndex)}
                   aria-label={`Show photo ${dotIndex + 1}`}
                   aria-current={dotIndex === index}
                   className={cn(
-                    "h-2 rounded-full transition-all",
-                    dotIndex === index ? "w-6 bg-white" : "w-2 bg-white/35",
+                    "h-2 rounded-full p-0",
+                    dotIndex === index
+                      ? "w-6 bg-white hover:bg-white"
+                      : "w-2 bg-white/35 hover:bg-white/60",
                   )}
                 />
               ))}

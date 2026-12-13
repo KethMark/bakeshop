@@ -278,15 +278,16 @@ export function ReviewForm({
             ))}
 
             {photoCount < MAX_REVIEW_PHOTOS && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => photoInputRef.current?.click()}
                 disabled={isBusy}
-                className="flex size-19 flex-col items-center justify-center gap-1 rounded-md border-[1.5px] border-dashed border-muted-foreground/30 text-[11px] text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-50"
+                className="size-19 flex-col gap-1 rounded-md border-[1.5px] border-dashed border-muted-foreground/30 text-[11px] font-normal text-muted-foreground"
               >
                 <IconPhotoPlus className="size-5" stroke={1.6} aria-hidden="true" />
                 Add photo
-              </button>
+              </Button>
             )}
             <input
               ref={photoInputRef}
