@@ -9,98 +9,100 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import {
-  allergens as allergenNames,
-  dietTags as dietTagNames,
+  allergens,
+  dietTags,
   tagList,
   type Allergen,
   type DietTag,
 } from "@/lib/products";
 
-type ProductTagsFieldsProps = {
-  // null until the shop checks them; [] for "None of these"
-  allergens: Allergen[] | null;
-  dietTags: DietTag[];
-  onAllergensChange: (allergens: Allergen[] | null) => void;
-  onDietTagsChange: (dietTags: DietTag[]) => void;
-};
-
 // The allergen and diet tag checkboxes of the add and edit product forms,
 // each with a line saying what Sugar will tell customers
-export function ProductTagsFields({
-  allergens,
-  dietTags,
-  onAllergensChange,
-  onDietTagsChange,
-}: ProductTagsFieldsProps) {
-  const allergenSays =
-    allergens === null
-      ? "Allergen info for this product isn't available yet. Please check with the shop before ordering."
-      : allergens.length === 0
-        ? "The shop lists none of the common allergens for this product. It's made in a shared kitchen, so check with the shop if the allergy is serious."
-        : `Contains ${tagList(allergens)}.`;
-  const dietSays =
-    dietTags.length > 0
-      ? `Tagged ${tagList(dietTags)} by the shop, so it can be suggested for those requests.`
-      : "No diet tags, so it won't be suggested for diet requests.";
 
+// value is null until the shop checks the allergens, [] for "None of these"
+export function AllergensField({
+  value,
+  onChange,
+}: {
+  value: Allergen[] | null;
+  onChange: (value: Allergen[] | null) => void;
+}) {
   return (
-    <>
-      <FieldSet className="gap-2">
-        <FieldLegend variant="label" className="mb-1">
-          Allergens
-        </FieldLegend>
-        <FieldDescription className="text-xs">
-          Tick what this product contains. Tick &ldquo;None of these&rdquo;
-          only after checking every ingredient.
-        </FieldDescription>
-        <div className="grid grid-cols-2 gap-2">
-          {allergenNames.map((name) => (
-            <TagCheckbox
-              key={name}
-              label={name}
-              checked={allergens?.includes(name) ?? false}
-              onCheckedChange={(checked) => {
-                // In the list's order, whatever order they're ticked in
-                const next = allergenNames.filter((item) =>
-                  item === name ? checked : allergens?.includes(item),
-                );
-                // Unticking the last one means "not checked yet" again
-                onAllergensChange(next.length > 0 ? next : null);
-              }}
-            />
-          ))}
+    <FieldSet className="gap-2">
+      <FieldLegend variant="label" className="mb-0">
+        Allergens
+      </FieldLegend>
+      <FieldDescription className="text-xs">
+        Tick what this product contains. Tick &ldquo;None of these&rdquo; only
+        after checking every ingredient.
+      </FieldDescription>
+      <div className="grid grid-cols-2 gap-2">
+        {allergens.map((name) => (
           <TagCheckbox
-            label="None of these"
-            checked={allergens?.length === 0}
-            onCheckedChange={(checked) => onAllergensChange(checked ? [] : null)}
+            key={name}
+            label={name}
+            checked={value?.includes(name) ?? false}
+            onCheckedChange={(checked) => {
+              // In the list's order, whatever order they're ticked in
+              const next = allergens.filter((item) =>
+                item === name ? checked : value?.includes(item),
+              );
+              // Unticking the last one means "not checked yet" again
+              onChange(next.length > 0 ? next : null);
+            }}
           />
-        </div>
-        <SugarSays>{allergenSays}</SugarSays>
-      </FieldSet>
+        ))}
+        <TagCheckbox
+          label="None of these"
+          checked={value?.length === 0}
+          onCheckedChange={(checked) => onChange(checked ? [] : null)}
+        />
+      </div>
+      <SugarSays>
+        {value === null
+          ? "Allergen info for this product isn't available yet. Please check with the shop before ordering."
+          : value.length === 0
+            ? "The shop lists none of the common allergens for this product. It's made in a shared kitchen, so check with the shop if the allergy is serious."
+            : `Contains ${tagList(value)}.`}
+      </SugarSays>
+    </FieldSet>
+  );
+}
 
-      <FieldSet className="gap-2">
-        <FieldLegend variant="label" className="mb-1">
-          Diet tags
-        </FieldLegend>
-        <div className="grid grid-cols-2 gap-2">
-          {dietTagNames.map((name) => (
-            <TagCheckbox
-              key={name}
-              label={name}
-              checked={dietTags.includes(name)}
-              onCheckedChange={(checked) =>
-                onDietTagsChange(
-                  dietTagNames.filter((item) =>
-                    item === name ? checked : dietTags.includes(item),
-                  ),
-                )
-              }
-            />
-          ))}
-        </div>
-        <SugarSays>{dietSays}</SugarSays>
-      </FieldSet>
-    </>
+export function DietTagsField({
+  value,
+  onChange,
+}: {
+  value: DietTag[];
+  onChange: (value: DietTag[]) => void;
+}) {
+  return (
+    <FieldSet className="gap-2">
+      <FieldLegend variant="label" className="mb-0">
+        Diet tags
+      </FieldLegend>
+      <div className="grid grid-cols-2 gap-2">
+        {dietTags.map((name) => (
+          <TagCheckbox
+            key={name}
+            label={name}
+            checked={value.includes(name)}
+            onCheckedChange={(checked) =>
+              onChange(
+                dietTags.filter((item) =>
+                  item === name ? checked : value.includes(item),
+                ),
+              )
+            }
+          />
+        ))}
+      </div>
+      <SugarSays>
+        {value.length > 0
+          ? `Tagged ${tagList(value)} by the shop, so it can be suggested for those requests.`
+          : "No diet tags, so it won't be suggested for diet requests."}
+      </SugarSays>
+    </FieldSet>
   );
 }
 
@@ -114,7 +116,7 @@ function TagCheckbox({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm hover:bg-muted">
+    <label className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-[13px] hover:bg-muted">
       <Checkbox
         checked={checked}
         onCheckedChange={(next) => onCheckedChange(next === true)}
@@ -126,8 +128,8 @@ function TagCheckbox({
 
 function SugarSays({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex gap-2 rounded-xl bg-brand-banner p-3 text-xs text-brand-caramel">
-      <IconSparkles className="size-4 shrink-0" stroke={1.5} />
+    <p className="mt-1 flex gap-2 rounded-lg bg-brand-banner px-3 py-2.5 text-xs leading-snug text-brand-caramel">
+      <IconSparkles className="size-3.5 shrink-0" stroke={1.5} />
       <span>
         <span className="font-medium">Sugar will say:</span> {children}
       </span>
