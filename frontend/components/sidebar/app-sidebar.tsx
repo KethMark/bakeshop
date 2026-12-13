@@ -25,34 +25,18 @@ import { useSession } from "@/lib/auth";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
 
-// Grouped by the job an admin is doing
-const navGroups = [
-  {
-    label: "Insights",
-    items: [
-      { title: "Overview", url: "/admin", icon: IconLayoutDashboard },
-      { title: "Weekly report", url: "/admin/reports", icon: IconSparkles },
-    ],
-  },
-  {
-    label: "Sales",
-    items: [
-      { title: "Orders", url: "/admin/orders", icon: IconClipboardList },
-      { title: "Custom cakes", url: "/admin/custom-cakes", icon: IconCake },
-      { title: "Customers", url: "/admin/customers", icon: IconUsers },
-    ],
-  },
-  {
-    label: "Delivery",
-    items: [{ title: "Riders", url: "/admin/riders", icon: IconMotorbike }],
-  },
-  {
-    label: "Catalog",
-    items: [
-      { title: "Products", url: "/admin/products", icon: IconBox },
-      { title: "Inventory", url: "/admin/inventory", icon: IconPackage },
-    ],
-  },
+// The everyday pages under "Workspace"; the rest sit at the bottom
+const navItems = [
+  { title: "Overview", url: "/admin", icon: IconLayoutDashboard },
+  { title: "Orders", url: "/admin/orders", icon: IconClipboardList },
+  { title: "Products", url: "/admin/products", icon: IconBox },
+  { title: "Customers", url: "/admin/customers", icon: IconUsers },
+  { title: "Inventory", url: "/admin/inventory", icon: IconPackage },
+];
+const bottomItems = [
+  { title: "Riders", url: "/admin/riders", icon: IconMotorbike },
+  { title: "Custom cakes", url: "/admin/custom-cakes", icon: IconCake },
+  { title: "Weekly report", url: "/admin/reports", icon: IconSparkles },
 ];
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -72,10 +56,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent className="gap-3">
-        {navGroups.map((group) => (
-          <NavMain key={group.label} label={group.label} items={group.items} />
-        ))}
+      <SidebarContent>
+        <NavMain label="Workspace" items={navItems} />
+        <NavMain className="mt-auto" items={bottomItems} />
       </SidebarContent>
       <SidebarFooter className="min-h-16">
         {session && (
