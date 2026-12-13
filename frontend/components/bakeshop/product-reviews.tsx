@@ -170,7 +170,7 @@ function ReviewItem({ review }: { review: PublicReview }) {
               </span>
             </span>
             {review.comment && (
-              <p className="mx-auto mt-1 max-w-md whitespace-pre-line text-white/80 wrap-anywhere">
+              <p className="mx-auto mt-1 max-w-md whitespace-pre-line text-foreground/80 wrap-anywhere">
                 {review.comment}
               </p>
             )}

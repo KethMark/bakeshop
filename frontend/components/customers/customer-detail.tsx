@@ -228,7 +228,7 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
                               {review.productName}
                             </span>
                             {review.comment && (
-                              <p className="mx-auto mt-1 max-w-md text-white/80 wrap-anywhere">
+                              <p className="mx-auto mt-1 max-w-md text-foreground/80 wrap-anywhere">
                                 {review.comment}
                               </p>
                             )}

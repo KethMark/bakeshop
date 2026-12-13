@@ -99,15 +99,15 @@ export const UserProfile = () => {
             <IconReceipt stroke={1.5} />
             My Orders
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem disabled>
             <IconUser stroke={1.5} />
             Profile
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem disabled>
             <IconCreditCard stroke={1.5} />
             Billing
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem disabled>
             <IconSettings stroke={1.5} />
             Settings
           </DropdownMenuItem>

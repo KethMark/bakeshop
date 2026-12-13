@@ -27,9 +27,6 @@ type ReviewPhotosProps = {
   caption?: ReactNode;
 };
 
-const arrowClass =
-  "border-none bg-white/15 text-white hover:bg-white/25 hover:text-white";
-
 // A review's photo thumbnails. Tapping one opens the full view, a carousel
 // of that review's photos only (swipe, arrows or arrow keys).
 export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
@@ -80,9 +77,9 @@ export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="max-h-[calc(100dvh-1rem)] gap-3 overflow-y-auto border-none bg-black/90 p-4 text-white ring-0 sm:max-w-3xl [&_[data-slot=dialog-close]]:text-foreground"
+          className="max-h-[calc(100dvh-1rem)] gap-3 overflow-y-auto p-4 sm:max-w-3xl"
         >
-          <DialogTitle className="text-sm font-normal text-white/80 tabular-nums">
+          <DialogTitle className="text-sm font-normal text-muted-foreground tabular-nums">
             {index + 1} / {count}
             <span className="sr-only"> photos from {name}</span>
           </DialogTitle>
@@ -112,8 +109,8 @@ export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
             {count > 1 && (
               <>
                 {/* On phones, swiping moves between photos */}
-                <CarouselPrevious className={cn(arrowClass, "max-sm:hidden")} />
-                <CarouselNext className={cn(arrowClass, "max-sm:hidden")} />
+                <CarouselPrevious className="max-sm:hidden" />
+                <CarouselNext className="max-sm:hidden" />
               </>
             )}
           </Carousel>
@@ -132,8 +129,8 @@ export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
                   className={cn(
                     "h-2 rounded-full p-0",
                     dotIndex === index
-                      ? "w-6 bg-white hover:bg-white"
-                      : "w-2 bg-white/35 hover:bg-white/60",
+                      ? "w-6 bg-primary hover:bg-primary"
+                      : "w-2 bg-primary/25 hover:bg-primary/50",
                   )}
                 />
               ))}
