@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IconArrowUpRight, IconChevronRight } from "@tabler/icons-react";
 
+import { ProductsLink } from "@/components/bakeshop/products-link";
 import { OrderTracking } from "@/components/my-orders/order-tracking";
 import { useMyOrders } from "@/lib/my-orders";
 import { orderStatusInfo, type OrderStatus } from "@/lib/order-status";
@@ -116,21 +117,25 @@ export function OrdersCard({
   );
 }
 
-// A link under a finished change, like "View ORD-… on My Orders"
+// A link under a finished change, like "View ORD-… on My Orders". products:
+// a shop link that scrolls to the products, like the site's own
 export function ResultLink({
   href,
+  products = false,
   children,
 }: {
   href: string;
+  products?: boolean;
   children: React.ReactNode;
 }) {
+  const LinkTo = products ? ProductsLink : Link;
   return (
-    <Link
+    <LinkTo
       href={href}
       className="flex items-center justify-center gap-1.5 rounded-xl border p-2.5 text-sm font-medium transition-colors hover:bg-muted"
     >
       {children}
       <IconArrowUpRight className="size-4" stroke={1.5} />
-    </Link>
+    </LinkTo>
   );
 }
