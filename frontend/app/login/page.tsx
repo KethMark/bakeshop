@@ -82,7 +82,8 @@ export default function LoginPage() {
 
             <Button
               className="w-full rounded-md py-4"
-              disabled={pending !== null}
+              // disabled={pending !== null}
+              disabled={true}
               onClick={() => signInWith("apple")}
             >
               <Image
