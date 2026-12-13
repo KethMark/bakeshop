@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" fill="none" stroke="#3F2721" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <defs><clipPath id="sky"><circle cx="240" cy="240" r="178"/></clipPath></defs>
+  <circle cx="240" cy="240" r="178" fill="#F6ECE9" stroke="none"/>
+  <g clip-path="url(#sky)">
+    <circle cx="318" cy="128" r="24" fill="#C69551" stroke="none"/>
+    <!-- chocolate hills of Bohol -->
+    <path d="M52 334C52 295.0 98 295.0 98 334ZM90 334C90 282.0 144 282.0 144 334ZM136 334C136 297.6 180 297.6 180 334ZM300 334C300 287.2 350 287.2 350 334ZM342 334C342 276.8 398 276.8 398 334ZM392 334C392 295.0 440 295.0 440 334Z" fill="#DCBBA6" stroke="none"/>
+    <rect x="0" y="334" width="480" height="80" fill="#EBD8CD" stroke="none"/>
+    <path d="M66 340C66 311.4 106 311.4 106 340ZM104 340C104 301.0 152 301.0 152 340ZM330 340C330 306.2 374 306.2 374 340ZM370 340C370 298.4 420 298.4 420 340ZM412 340C412 314.0 452 314.0 452 340Z" fill="#C99A80" stroke="none"/>
+  </g>
+  <!-- palm -->
+  <path d="M388 404c-4-52 0-96 10-128" stroke-width="9"/>
+  <path d="M398 276c-14-14-38-16-52-4M398 276c-2-20-18-32-36-32M398 276c8-18 30-22 46-12M398 276c16-4 32 4 38 18" stroke-width="7"/>
+  <g transform="translate(240 404) scale(.78) translate(-240 -404)">
+  <!-- shop -->
+  <rect x="142" y="236" width="196" height="168" fill="#fff"/>
+  <rect x="134" y="188" width="212" height="44" rx="8" fill="#3F2721"/>
+  <text x="240" y="218" fill="#FEF1E3" stroke="none" font-family="ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="700" letter-spacing="6" text-anchor="middle">WHISKLY</text>
+  <path d="M318 198h10M323 193v10" stroke="#C69551" stroke-width="4"/>
+  <!-- awning -->
+  <path d="M134 232h212l-4 26H138z" fill="#FEF1E3"/>
+  <g fill="#C69551" stroke="none"><path d="M162 234h28v24h-28zM218 234h28v24h-28zM274 234h28v24h-28zM330 234h14l-2 24h-12z"/></g>
+  <path d="M134 232h212l-4 26H138z"/>
+  <path d="M138 258c0 12 28 12 28 0 0 12 28 12 28 0 0 12 28 12 28 0 0 12 28 12 28 0 0 12 28 12 28 0 0 12 28 12 28 0 0 12 28 12 28 0" fill="#fff"/>
+  <!-- window -->
+  <rect x="160" y="290" width="96" height="70" rx="6" fill="#FEF1E3"/>
+  <path d="M160 340h96"/>
+  <path d="M170 340c0-16 10-24 22-24s22 8 22 24z" fill="#D9A066" stroke-width="6"/>
+  <path d="M182 326l5 5M193 321l5 5" stroke-width="5"/>
+  <path d="M218 340c2-12 8-18 16-18s14 6 16 18" fill="#E9C08A" stroke-width="6"/>
+  <!-- door -->
+  <rect x="272" y="290" width="50" height="114" rx="6" fill="#F6ECE9"/>
+  <rect x="282" y="302" width="30" height="36" rx="4" fill="#fff" stroke-width="6"/>
+  <circle cx="312" cy="352" r="4" fill="#3F2721"/>
+  </g>
+  <path d="M70 404h340"/>
+  <!-- plant -->
+  <path d="M100 404l-6-34h34l-6 34z" fill="#C69551"/>
+  <path d="M111 370c-2-18-12-28-22-30M111 370c0-20 8-32 18-36M111 370v-28" stroke-width="6"/>
+  <g stroke="#C69551" stroke-width="6"><path d="M92 220h18M101 211v18"/></g>
+</svg>

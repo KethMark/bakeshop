@@ -110,8 +110,20 @@ export default function LoginPage() {
           </p>
         </div>
       </section>
-      <section className="hidden items-center justify-center bg-muted lg:flex">
-        <p className="text-muted-foreground">Illustration goes here</p>
+      <section className="hidden flex-col items-center justify-center gap-2 bg-muted p-10 lg:flex">
+        <Image
+          src="/images/login-storefront.svg"
+          alt=""
+          width={440}
+          height={440}
+          className="w-full max-w-md"
+        />
+        <h2 className="text-primary text-center text-2xl font-semibold text-balance">
+          Your neighborhood bakeshop in Bohol
+        </h2>
+        <p className="text-muted-foreground max-w-sm text-center text-balance">
+          From our kitchen near the Chocolate Hills to your door.
+        </p>
       </section>
     </main>
   );

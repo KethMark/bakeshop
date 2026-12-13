@@ -63,6 +63,7 @@ const toolTitles = {
   "tool-previewCheckout": {
     running: "Pricing your order",
     done: "Priced your order",
+    failed: "Couldn't price your order",
   },
   "tool-draftCustomCake": {
     running: "Filling in your custom cake request",
@@ -136,7 +137,14 @@ function ReasoningRow({ text, running }: { text: string; running: boolean }) {
 function ToolRow({ part, streaming }: { part: ToolPart; streaming: boolean }) {
   const title = toolTitles[part.type];
   const done = part.state === "output-available";
-  const failed = part.state === "output-error" || (!done && !streaming);
+  // A tool can also finish with an error, e.g. no saved address to price with
+  const refused =
+    done &&
+    typeof part.output === "object" &&
+    part.output !== null &&
+    "error" in part.output;
+  const failed =
+    part.state === "output-error" || refused || (!done && !streaming);
 
   return (
     <TraceLine status={failed ? "error" : done ? undefined : "running"}>
@@ -150,7 +158,13 @@ function ToolRow({ part, streaming }: { part: ToolPart; streaming: boolean }) {
         )}
       </TraceIcon>
       <TraceTitle>
-        {failed ? "Couldn't check" : done ? title.done : title.running}
+        {failed
+          ? "failed" in title
+            ? title.failed
+            : "Couldn't check"
+          : done
+            ? title.done
+            : title.running}
       </TraceTitle>
     </TraceLine>
   );
