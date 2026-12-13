@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth";
 import { pickAddress, useAddresses } from "@/lib/addresses";
 import { checkoutSchema } from "@/lib/checkout-schema";
@@ -65,7 +65,7 @@ export function CheckoutForm({
     });
 
     if (!result.success || !address) {
-      toast.add({
+      drawerToast.add({
         title: address
           ? "Check your delivery address and payment method."
           : "Add a delivery address before placing your order.",
@@ -75,7 +75,7 @@ export function CheckoutForm({
     }
 
     if (!address.recipientName) {
-      toast.add({
+      drawerToast.add({
         title: "Add the recipient's name to your delivery address.",
         type: "warning",
       });
@@ -95,7 +95,7 @@ export function CheckoutForm({
         );
       });
     } catch (error) {
-      toast.add({ title: orderErrorMessage(error), type: "warning" });
+      drawerToast.add({ title: orderErrorMessage(error), type: "warning" });
     }
   }
 

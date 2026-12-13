@@ -9,7 +9,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { adminOrderErrorMessage } from "@/lib/admin-orders";
 import { useDropOffRange, useSaveDropOffRange } from "@/lib/admin-riders";
 
@@ -25,7 +25,7 @@ export function DropOffRange() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     try {
-      await toast.promise(save.mutateAsync(Number(value)), {
+      await drawerToast.promise(save.mutateAsync(Number(value)), {
         loading: { title: "Saving the drop-off range..." },
         success: {
           title: `Riders now have to be within ${value} m of the pin.`,

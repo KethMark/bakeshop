@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import {
   addressErrorMessage,
   useDeleteAddress,
@@ -124,7 +124,7 @@ export function AddressForm({
     });
 
     try {
-      await toast.promise(saving, {
+      await drawerToast.promise(saving, {
         loading: { title: "Saving address..." },
         success: { title: "Address saved." },
         error: (error: unknown) => ({
@@ -149,7 +149,7 @@ export function AddressForm({
     }
 
     try {
-      await toast.promise(deleteAddress.mutateAsync(editing.id), {
+      await drawerToast.promise(deleteAddress.mutateAsync(editing.id), {
         loading: { title: "Deleting address..." },
         success: { title: "Address deleted." },
         error: (error: unknown) => ({

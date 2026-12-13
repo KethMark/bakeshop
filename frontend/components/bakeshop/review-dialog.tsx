@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import {
   MAX_COMMENT_LENGTH,
   ratingWords,
@@ -58,7 +58,7 @@ export function ReviewForm({
     }
 
     try {
-      await toast.promise(saveReview.mutateAsync({ rating, comment }), {
+      await drawerToast.promise(saveReview.mutateAsync({ rating, comment }), {
         loading: { title: "Saving your review..." },
         success: { title: "Review saved." },
         error: (error: unknown) => ({
@@ -81,7 +81,7 @@ export function ReviewForm({
     }
 
     try {
-      await toast.promise(deleteReview.mutateAsync(), {
+      await drawerToast.promise(deleteReview.mutateAsync(), {
         loading: { title: "Deleting your review..." },
         success: { title: "Review deleted." },
         error: (error: unknown) => ({

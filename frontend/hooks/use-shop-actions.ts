@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth";
 import { cartErrorMessage, useCart } from "@/lib/cart";
 import type { Product } from "@/lib/products";
@@ -30,13 +30,13 @@ export function useShopActions() {
 
     try {
       await cart.addItem({ product, quantity });
-      toast.add({
+      drawerToast.add({
         title: `${product.name} added to cart.`,
         type: "success",
         timeout: 3000,
       });
     } catch (error) {
-      toast.add({ title: cartErrorMessage(error), type: "warning" });
+      drawerToast.add({ title: cartErrorMessage(error), type: "warning" });
     }
   }
 

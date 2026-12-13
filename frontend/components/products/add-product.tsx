@@ -35,7 +35,7 @@ import { Textarea } from "../ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import type { Category, Product } from "@/lib/products";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import {
   categories,
   formSchema,
@@ -79,7 +79,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
     onSubmit: async ({ value, formApi }) => {
       if (mutation.isPending || !value.image) return;
 
-      await toast.promise(
+      await drawerToast.promise(
         mutation.mutateAsync({ ...value, image: value.image }),
         {
           loading: "Saving product…",
@@ -146,7 +146,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
         }
       }
 
-      toast.add({
+      drawerToast.add({
         type: "error",
         title: message ?? error.message,
       });

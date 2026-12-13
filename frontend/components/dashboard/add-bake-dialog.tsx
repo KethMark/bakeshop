@@ -24,7 +24,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import type { BakePlanItem } from "@/lib/bake-plan";
 import { inventoryErrorMessage, useRestockProducts } from "@/lib/inventory";
 
@@ -103,7 +103,7 @@ function AddBakeForm({
       if (added.length === 0) return onDone();
 
       try {
-        await toast.promise(restock.mutateAsync(added), {
+        await drawerToast.promise(restock.mutateAsync(added), {
           loading: "Saving stock...",
           success: `Added ${total(value.items)} to stock.`,
           error: (error: unknown) =>

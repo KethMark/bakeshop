@@ -5,7 +5,7 @@ import { GeolocateControl, type MapRef } from "react-map-gl/mapbox";
 import { IconMapPinFilled } from "@tabler/icons-react";
 
 import { DeliveryMap } from "@/components/delivery-map/delivery-map";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { isInBohol, type MapPoint } from "@/lib/delivery-locations";
 import { cn } from "@/lib/utils";
 
@@ -75,7 +75,7 @@ export function PinMap({
             if (isInBohol(here)) {
               onChange(here);
             } else {
-              toast.add({
+              drawerToast.add({
                 title:
                   "You're outside Bohol. Move the map to your delivery address.",
                 type: "warning",
@@ -83,7 +83,7 @@ export function PinMap({
             }
           }}
           onError={() =>
-            toast.add({
+            drawerToast.add({
               title:
                 "Could not get your location. Move the map to your house instead.",
               type: "warning",

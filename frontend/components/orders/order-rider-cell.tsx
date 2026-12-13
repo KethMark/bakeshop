@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { adminOrderErrorMessage, useAssignRider } from "@/lib/admin-orders";
 import { useAdminRiders } from "@/lib/admin-riders";
 import { isStale, useNow } from "@/lib/delivery-map";
@@ -49,7 +49,7 @@ export function OrderRiderCell({
     const name = riders.find(({ id }) => id === riderId)?.name;
 
     try {
-      await toast.promise(
+      await drawerToast.promise(
         assignRider.mutateAsync({ ids: orders.map(({ id }) => id), riderId }),
         {
           loading: { title: `Updating the rider of ${what}...` },
