@@ -15,7 +15,7 @@ const linkStyles =
 
 // What Sugar, the shop's AI assistant, can do for customers
 const sugarFeatures = [
-  "Smart search for any craving",
+  "Describe what you want, and smart search finds it",
   "Add to cart and check out by chat",
   "Track or cancel your orders",
   "Custom cakes from a photo",
