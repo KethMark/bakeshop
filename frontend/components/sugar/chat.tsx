@@ -49,6 +49,7 @@ import { StepRow } from "./step-row";
 import { ApprovalCard, isApprovalPart } from "./approval-card";
 import { CheckoutPreviewCard } from "./checkout-preview";
 import { CakeDraftCard } from "./cake-draft-card";
+import { AddAddressCard } from "./add-address-card";
 import {
   OrdersCard,
   ResultLink,
@@ -197,7 +198,12 @@ export type ChatMessage = UIMessage<
         items?: { productId: number; quantity: number }[];
         addressId?: number;
       };
-      output: SignedOut | ({ signedIn: true } & (ToolError | CheckoutPreview));
+      output:
+        | SignedOut
+        | ({ signedIn: true } & (
+            | (ToolError & { needsAddress?: true })
+            | CheckoutPreview
+          ));
     };
     placeOrder: {
       input: {
@@ -433,6 +439,14 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         : [],
     )
     .at(-1);
+  // No saved address to check out with: offer the address form here
+  const needsAddress = message.parts.some(
+    (part) =>
+      part.type === "tool-previewCheckout" &&
+      part.state === "output-available" &&
+      part.output.signedIn &&
+      "needsAddress" in part.output,
+  );
   const cakeDraft = message.parts
     .flatMap((part) =>
       part.type === "tool-draftCustomCake" &&
@@ -508,6 +522,13 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             />
           )}
           {checkoutPreview && <CheckoutPreviewCard preview={checkoutPreview} />}
+          {needsAddress && (
+            <AddAddressCard
+              onSaved={() =>
+                sendToSugar("I added my delivery address. Please check out my order.")
+              }
+            />
+          )}
           {cakeDraft && <CakeDraftCard draft={cakeDraft} />}
           {pendingApprovals.map((part) => (
             <ApprovalCard

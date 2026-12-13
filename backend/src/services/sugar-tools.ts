@@ -222,13 +222,16 @@ async function priceCheckout(
   const address = addressId
     ? addresses.find((saved) => saved.id === addressId)
     : addresses[0];
-  if (!address) {
+  if (addresses.length === 0) {
+    // The app shows an Add address button under Sugar's reply for this
     return {
       error:
-        addresses.length === 0
-          ? "No saved delivery address yet. Add one on the checkout page, with its map pin."
-          : "That address isn't one of the customer's saved addresses.",
+        "No saved delivery address yet. The customer can add one with the Add address button under your reply.",
+      needsAddress: true as const,
     };
+  }
+  if (!address) {
+    return { error: "That address isn't one of the customer's saved addresses." };
   }
   if (!address.recipientName) {
     return {

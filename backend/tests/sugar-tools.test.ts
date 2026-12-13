@@ -230,6 +230,18 @@ describe("customer: checkout", () => {
     assert.equal(preview.address.city, "Guindulman");
   });
 
+  test("asks for an address when the customer has none yet", async () => {
+    const { userId } = await signedInCustomer();
+    const cake = await addProduct({ name: "Mocha Cake", price: "450.00", stock: 5 });
+    const tools = customerTools(userId);
+    await run(tools, "addToCart", { productId: cake.id, quantity: 1 });
+
+    const preview = await run(tools, "previewCheckout", {});
+
+    assert.equal(preview.needsAddress, true);
+    assert.match(preview.error, /No saved delivery address/);
+  });
+
   test("places the previewed order and takes the stock", async () => {
     const { cookie, userId } = await signedInCustomer();
     const addressId = await addAddress(cookie);
