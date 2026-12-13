@@ -1,20 +1,57 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { signIn } from "@/lib/auth";
+import { toast } from "@/components/ui/toast";
 import { API_ORIGIN } from "@/lib/api-urls";
 
-export default function LoginPage() {
-  const signInWithGoogle = async () => {
-    const { data, error } = await signIn.social({
-      provider: "google",
-      callbackURL: `${API_ORIGIN}/post-login`,
-    });
+type Provider = "google" | "apple";
 
-    if (error) {
-      // error her
+const providerNames: Record<Provider, string> = {
+  google: "Google",
+  apple: "Apple",
+};
+
+const linkStyles =
+  "rounded-sm text-primary underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
+export default function LoginPage() {
+  // The provider whose sign-in is starting, so both buttons wait for it
+  const [pending, setPending] = useState<Provider | null>(null);
+
+  // A sign-in that fails on Google's or Apple's side comes back as ?error=
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("error")) return;
+    toast.add({
+      title: "Sign-in didn't finish. Please try again.",
+      type: "error",
+    });
+    url.searchParams.delete("error");
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  const signInWith = async (provider: Provider) => {
+    setPending(provider);
+    try {
+      const { error } = await signIn.social({
+        provider,
+        callbackURL: `${API_ORIGIN}/post-login`,
+        errorCallbackURL: `${window.location.origin}/login`,
+      });
+      // On success the browser is already leaving for the provider's page
+      if (!error) return;
+    } catch {
+      // The shop's server couldn't be reached
     }
+    setPending(null);
+    toast.add({
+      title: `Could not sign in with ${providerNames[provider]}. Please try again.`,
+      type: "error",
+    });
   };
 
   return (
@@ -30,7 +67,8 @@ export default function LoginPage() {
           <div className="space-y-3">
             <Button
               className="w-full rounded-md py-4"
-              onClick={signInWithGoogle}
+              disabled={pending !== null}
+              onClick={() => signInWith("google")}
             >
               <Image
                 src="/brand/google.svg"
@@ -42,7 +80,11 @@ export default function LoginPage() {
               Sign in with Google
             </Button>
 
-            <Button className="w-full rounded-md py-4">
+            <Button
+              className="w-full rounded-md py-4"
+              disabled={pending !== null}
+              onClick={() => signInWith("apple")}
+            >
               <Image
                 src="/brand/Apple_dark.svg"
                 alt=""
@@ -53,6 +95,18 @@ export default function LoginPage() {
               Sign in with Apple
             </Button>
           </div>
+
+          <p className="text-muted-foreground text-center text-xs text-balance">
+            By continuing, you agree to our{" "}
+            <Link href="/terms" className={linkStyles}>
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className={linkStyles}>
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </div>
       </section>
       <section className="hidden items-center justify-center bg-muted lg:flex">

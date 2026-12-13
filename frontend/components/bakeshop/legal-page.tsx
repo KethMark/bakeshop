@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+
+// Shared layout for the Terms of Service and Privacy Policy pages
+export function LegalPage({
+  title,
+  updated,
+  children,
+}: {
+  title: string;
+  updated: string;
+  children: ReactNode;
+}) {
+  return (
+    <article className="mx-auto max-w-2xl space-y-8">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-semibold text-primary">{title}</h1>
+        <p className="text-sm text-muted-foreground">Last updated {updated}</p>
+        <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+          This is placeholder text. Have it reviewed before the shop goes live.
+        </p>
+      </header>
+      <div className="space-y-6 leading-relaxed text-foreground/90 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-primary [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
+        {children}
+      </div>
+    </article>
+  );
+}
