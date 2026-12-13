@@ -17,9 +17,12 @@ export function productImageUrl(key: string, expiresIn = 3600) {
   );
 }
 
-// Converts an uploaded photo to WebP, or says why it can't be used
+// Converts an uploaded photo to WebP, or says why it can't be used.
+// maxEdge shrinks it to fit that many pixels on its longer side (smaller
+// photos are left as they are); photos for Claude use it to cost fewer tokens.
 export async function toProductWebp(
   file: Buffer,
+  maxEdge?: number,
 ): Promise<{ bytes: Buffer } | { status: 415 | 422; message: string }> {
   try {
     const image = sharp(file, { limitInputPixels: 24_000_000 });
@@ -29,7 +32,11 @@ export async function toProductWebp(
       return { status: 415, message: "Choose a JPEG, PNG, or WebP image." };
     }
 
-    return { bytes: await image.autoOrient().webp().toBuffer() };
+    const oriented = image.autoOrient();
+    const sized = maxEdge
+      ? oriented.resize(maxEdge, maxEdge, { fit: "inside", withoutEnlargement: true })
+      : oriented;
+    return { bytes: await sized.webp().toBuffer() };
   } catch {
     return {
       status: 422,

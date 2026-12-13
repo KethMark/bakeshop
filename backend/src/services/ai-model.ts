@@ -19,3 +19,12 @@ export const claudeOptions = {
     ...(!claudeModelId.includes("haiku") && { fallbacks: "default" as const }),
   } satisfies AnthropicLanguageModelOptions,
 };
+
+// Put on the last part of a request that is sent again unchanged. For the
+// next 5 minutes, Claude reads everything up to it from Anthropic's prompt
+// cache at a fraction of the input price (5% on Opus and Sonnet), and the
+// replies stay the same. Saving it costs 25% extra once. Anything shorter
+// than 512 tokens isn't cached.
+export const cacheUpToHere = {
+  anthropic: { cacheControl: { type: "ephemeral" } },
+};
