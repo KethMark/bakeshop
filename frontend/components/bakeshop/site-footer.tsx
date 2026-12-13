@@ -7,15 +7,19 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { paymentMethods } from "@/lib/payment-methods";
 import { categoryLinks, shopLinks } from "@/lib/product-filters";
-import { peso } from "@/lib/products";
-import { shippingTiers } from "@/lib/shipping";
 import { cn } from "@/lib/utils";
 import { ProductsLink } from "./products-link";
 
 const linkStyles =
   "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
 
-const deliveryFees = shippingTiers.map(({ fee }) => fee);
+// What Sugar, the shop's AI assistant, can do for customers
+const sugarFeatures = [
+  "Smart search for any craving",
+  "Add to cart and check out by chat",
+  "Track or cancel your orders",
+  "Custom cakes from a photo",
+];
 
 async function CurrentYear() {
   "use cache";
@@ -74,12 +78,16 @@ export function SiteFooter() {
             </ul>
           </FooterColumn>
 
-          <FooterColumn title="Delivery">
-            <p className="tabular-nums">
-              {peso.format(Math.min(...deliveryFees))} –{" "}
-              {peso.format(Math.max(...deliveryFees))}
+          <FooterColumn title="Ask Sugar, our AI helper">
+            <ul className="flex flex-col gap-3">
+              {sugarFeatures.map((feature) => (
+                <li key={feature}>{feature}</li>
+              ))}
+            </ul>
+            <p className="mt-4 max-w-64 text-xs text-balance">
+              Sugar is AI and can make mistakes. Orders and cancellations
+              always wait for your OK.
             </p>
-            <p className="mt-1">Based on your subtotal.</p>
           </FooterColumn>
         </div>
 
