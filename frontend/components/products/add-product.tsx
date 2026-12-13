@@ -46,7 +46,7 @@ import {
 } from "@/lib/product-schema";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { productApiIssues } from "@/lib/admin-products";
-import { ProductTagsFields } from "./product-tags-fields";
+import { AllergensField, DietTagsField } from "./product-tags-fields";
 
 type AddProductProps = {
   // Preselects the category, e.g. from an empty category tab
@@ -151,8 +151,10 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
           setActiveTab("inventory");
         } else if (first.field === "description") {
           setActiveTab("description");
-        } else if (first.field === "allergens" || first.field === "dietTags") {
+        } else if (first.field === "allergens") {
           setActiveTab("allergens");
+        } else if (first.field === "dietTags") {
+          setActiveTab("diet");
         }
       }
 
@@ -177,7 +179,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
       />
       {/* Fits short and narrow screens: the fields scroll while the title, tabs
           and buttons stay in view */}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 p-4 sm:gap-6 sm:p-6 sm:max-w-sm">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 p-4 sm:gap-6 sm:p-6 sm:max-w-md">
         <DialogHeader className="border-b p-2 pr-10">
           <DialogTitle>Create your new Product</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
@@ -222,6 +224,17 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                     }
                   >
                     Allergens
+                  </TabsTrigger>
+
+                  <TabsTrigger
+                    value="diet"
+                    disabled={
+                      !isOverviewValid ||
+                      !isInventoryValid ||
+                      !isDescriptionValid
+                    }
+                  >
+                    Diet
                   </TabsTrigger>
                 </TabsList>
               );
@@ -520,24 +533,27 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                 </form.Field>
               </FieldGroup>
             </TabsContent>
-            {/* Optional: left blank, Sugar says the info isn't available yet */}
+            {/* Allergens and Diet are optional: left blank, Sugar says the
+                info isn't available yet */}
             <TabsContent value="allergens" className="rounded-md">
-              <FieldGroup className="gap-5">
-                <form.Field name="allergens">
-                  {(allergens) => (
-                    <form.Field name="dietTags">
-                      {(dietTags) => (
-                        <ProductTagsFields
-                          allergens={allergens.state.value}
-                          dietTags={dietTags.state.value}
-                          onAllergensChange={allergens.handleChange}
-                          onDietTagsChange={dietTags.handleChange}
-                        />
-                      )}
-                    </form.Field>
-                  )}
-                </form.Field>
-              </FieldGroup>
+              <form.Field name="allergens">
+                {(field) => (
+                  <AllergensField
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
+            </TabsContent>
+            <TabsContent value="diet" className="rounded-md">
+              <form.Field name="dietTags">
+                {(field) => (
+                  <DietTagsField
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
             </TabsContent>
           </form>
         </Tabs>
@@ -560,11 +576,13 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                       variant="outline"
                       onClick={() => {
                         setActiveTab(
-                          activeTab === "allergens"
-                            ? "description"
-                            : activeTab === "description"
-                              ? "inventory"
-                              : "overview",
+                          activeTab === "diet"
+                            ? "allergens"
+                            : activeTab === "allergens"
+                              ? "description"
+                              : activeTab === "description"
+                                ? "inventory"
+                                : "overview",
                         );
                       }}
                       className="rounded-md"
@@ -610,6 +628,17 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                   )}
 
                   {activeTab === "allergens" && (
+                    <Button
+                      type="button"
+                      onClick={() => setActiveTab("diet")}
+                      className="rounded-md"
+                    >
+                      Next
+                      <IconArrowRight stroke={1.5} />
+                    </Button>
+                  )}
+
+                  {activeTab === "diet" && (
                     <Button
                       type="submit"
                       form="add-product-form"

@@ -32,7 +32,7 @@ import {
 import { categories, editProductFormSchema } from "@/lib/product-schema";
 import type { Product } from "@/lib/products";
 import { ProductImage } from "../bakeshop/product-image";
-import { ProductTagsFields } from "./product-tags-fields";
+import { AllergensField, DietTagsField } from "./product-tags-fields";
 
 type EditProductDialogProps = {
   product: Product;
@@ -204,79 +204,79 @@ export function EditProductDialog({
                 }}
               </form.Field>
 
-              <form.Field name="category">
-                {(field) => {
-                  const isInvalid =
-                    field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid} className="gap-1">
-                      <FieldLabel htmlFor={`${field.name}-${product.id}`}>
-                        Category
-                      </FieldLabel>
-                      <Select
-                        name={field.name}
-                        value={field.state.value}
-                        onValueChange={(value) => {
-                          if (value !== null) field.handleChange(value);
-                        }}
-                      >
-                        <SelectTrigger
+              <div className="grid grid-cols-2 gap-3">
+                <form.Field name="category">
+                  {(field) => {
+                    const isInvalid =
+                      field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid} className="gap-1">
+                        <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                          Category
+                        </FieldLabel>
+                        <Select
+                          name={field.name}
+                          value={field.state.value}
+                          onValueChange={(value) => {
+                            if (value !== null) field.handleChange(value);
+                          }}
+                        >
+                          <SelectTrigger
+                            id={`${field.name}-${product.id}`}
+                            className="rounded-md"
+                            aria-invalid={isInvalid}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent
+                            alignItemWithTrigger={false}
+                            side="bottom"
+                            sideOffset={4}
+                            className="w-(--anchor-width)"
+                          >
+                            {categories.map((category) => (
+                              <SelectItem key={category} value={category}>
+                                {category}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {isInvalid && (
+                          <FieldError errors={field.state.meta.errors} />
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+
+                <form.Field name="price">
+                  {(field) => {
+                    const isInvalid =
+                      field.state.meta.isTouched && !field.state.meta.isValid;
+                    return (
+                      <Field data-invalid={isInvalid} className="gap-1">
+                        <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                          Price (₱)
+                        </FieldLabel>
+                        <Input
                           id={`${field.name}-${product.id}`}
-                          className="rounded-md"
+                          name={field.name}
+                          inputMode="decimal"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
                           aria-invalid={isInvalid}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent
-                          alignItemWithTrigger={false}
-                          side="bottom"
-                          sideOffset={4}
-                          className="w-(--anchor-width)"
-                        >
-                          {categories.map((category) => (
-                            <SelectItem key={category} value={category}>
-                              {category}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {isInvalid && (
-                        <FieldError errors={field.state.meta.errors} />
-                      )}
-                    </Field>
-                  );
-                }}
-              </form.Field>
+                          className="rounded-md"
+                        />
+                        {isInvalid && (
+                          <FieldError errors={field.state.meta.errors} />
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              </div>
 
-              <form.Field name="price">
-                {(field) => {
-                  const isInvalid =
-                    field.state.meta.isTouched && !field.state.meta.isValid;
-                  return (
-                    <Field data-invalid={isInvalid} className="gap-1">
-                      <FieldLabel htmlFor={`${field.name}-${product.id}`}>
-                        Price (₱)
-                      </FieldLabel>
-                      <Input
-                        id={`${field.name}-${product.id}`}
-                        name={field.name}
-                        inputMode="decimal"
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        aria-invalid={isInvalid}
-                        className="rounded-md"
-                      />
-                      {isInvalid && (
-                        <FieldError errors={field.state.meta.errors} />
-                      )}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            </FieldGroup>
-
-            <FieldGroup>
               <form.Field name="description">
                 {(field) => {
                   const isInvalid =
@@ -294,7 +294,7 @@ export function EditProductDialog({
                         onChange={(e) => field.handleChange(e.target.value)}
                         maxLength={maxDescription}
                         aria-invalid={isInvalid}
-                        className="min-h-32 resize-none rounded-md text-sm lg:min-h-40"
+                        className="min-h-32 resize-none rounded-md text-sm"
                       />
                       <div className="flex items-center justify-between gap-2">
                         {isInvalid ? (
@@ -310,19 +310,23 @@ export function EditProductDialog({
                   );
                 }}
               </form.Field>
+            </FieldGroup>
 
+            <FieldGroup className="gap-5">
               <form.Field name="allergens">
-                {(allergens) => (
-                  <form.Field name="dietTags">
-                    {(dietTags) => (
-                      <ProductTagsFields
-                        allergens={allergens.state.value}
-                        dietTags={dietTags.state.value}
-                        onAllergensChange={allergens.handleChange}
-                        onDietTagsChange={dietTags.handleChange}
-                      />
-                    )}
-                  </form.Field>
+                {(field) => (
+                  <AllergensField
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
+              <form.Field name="dietTags">
+                {(field) => (
+                  <DietTagsField
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
                 )}
               </form.Field>
             </FieldGroup>
