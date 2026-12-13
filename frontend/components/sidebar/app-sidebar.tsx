@@ -25,14 +25,16 @@ import { useSession } from "@/lib/auth";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
 
-// One "Workspace" list, in the order admins use the pages
+// The everyday pages under "Workspace"; the rest sit at the bottom
 const navItems = [
   { title: "Overview", url: "/admin", icon: IconLayoutDashboard },
   { title: "Orders", url: "/admin/orders", icon: IconClipboardList },
   { title: "Products", url: "/admin/products", icon: IconBox },
   { title: "Customers", url: "/admin/customers", icon: IconUsers },
-  { title: "Riders", url: "/admin/riders", icon: IconMotorbike },
   { title: "Inventory", url: "/admin/inventory", icon: IconPackage },
+];
+const bottomItems = [
+  { title: "Riders", url: "/admin/riders", icon: IconMotorbike },
   { title: "Custom cakes", url: "/admin/custom-cakes", icon: IconCake },
   { title: "Weekly report", url: "/admin/reports", icon: IconSparkles },
 ];
@@ -55,7 +57,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navItems} />
+        <NavMain label="Workspace" items={navItems} />
+        <NavMain className="mt-auto" items={bottomItems} />
       </SidebarContent>
       <SidebarFooter className="min-h-16">
         {session && (

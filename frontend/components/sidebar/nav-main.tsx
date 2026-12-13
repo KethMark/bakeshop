@@ -9,11 +9,18 @@ import {
   SidebarMenuItem,
 } from "../ui/sidebar";
 import Link from "next/link";
+import { cn } from "cn";
 import { usePathname } from "next/navigation";
 
+// label: the group's heading, if any. className places the group, like
+// mt-auto for the one at the bottom.
 export function NavMain({
+  label,
+  className,
   items,
 }: {
+  label?: string;
+  className?: string;
   items: {
     title: string;
     url: string;
@@ -22,8 +29,10 @@ export function NavMain({
 }) {
   const pathname = usePathname();
   return (
-    <SidebarGroup className="group-data-[collapsible=icon]:hidden px-4">
-      <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+    <SidebarGroup
+      className={cn("group-data-[collapsible=icon]:hidden px-4", className)}
+    >
+      {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
       <SidebarMenu>
         {items.map((item) => {
           const isActive =
