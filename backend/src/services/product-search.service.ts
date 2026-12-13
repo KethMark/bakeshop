@@ -2,9 +2,41 @@ import { createHash } from "node:crypto";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 
-import { db } from "../prisma/db.js";
 import { cacheUpToHere, claudeModel, claudeOptions } from "./ai-model.js";
-import { cachedSearch } from "./product-cache.service.js";
+import { cachedProductList, cachedSearch } from "./product-cache.service.js";
+
+// Most products Claude reads for one smart search, so the cost stays the
+// same however big the menu gets
+const MAX_MENU = 30;
+
+// Words too common to tell products apart
+const COMMON_WORDS = new Set([
+  "and", "for", "the", "with", "any", "you", "your", "our",
+  "have", "what", "some", "want", "need", "like", "that", "this",
+]);
+
+// Products whose name, category or description has words from the search,
+// most words first. "Cupcakes" also finds "cupcake".
+export function matchProducts<
+  T extends { name: string; category: string; description: string },
+>(products: T[], search: string) {
+  const words = (search.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .filter((word) => word.length > 2 && !COMMON_WORDS.has(word))
+    .map((word) => (word.length > 3 ? word.replace(/s$/, "") : word));
+
+  return products
+    .map((product) => {
+      const text =
+        `${product.name} ${product.category} ${product.description}`.toLowerCase();
+      return {
+        product,
+        hits: words.filter((word) => text.includes(word)).length,
+      };
+    })
+    .filter(({ hits }) => hits > 0)
+    .sort((a, b) => b.hits - a.hits)
+    .map(({ product }) => product);
+}
 
 const picksSchema = z.object({
   summary: z.string(),
@@ -15,15 +47,26 @@ export type AiSearchResult = z.infer<typeof picksSchema>;
 
 // Smart search: Claude reads what the customer needs and picks from the menu.
 // Only real menu IDs come back, best match first. The same search on the
-// same menu reuses the last answer (see cachedSearch).
+// same menu reuses the last answer (see cachedSearch). On a big menu Claude
+// reads only the 30 products that match the search best, topped up with this
+// week's best sellers.
 export async function aiSearchProducts(query: string): Promise<AiSearchResult> {
-  const products = await db.orm.public.Product.where({ customCake: false }).all();
-  const menu = products.map((product) => ({
+  const products = await cachedProductList();
+  const shortlist =
+    products.length <= MAX_MENU
+      ? products
+      : [
+          ...new Set([
+            ...matchProducts(products, query),
+            ...products.toSorted((a, b) => b.soldThisWeek - a.soldThisWeek),
+          ]),
+        ].slice(0, MAX_MENU);
+  const menu = shortlist.map((product) => ({
     id: product.id,
     name: product.name,
     category: product.category,
     description: product.description,
-    price: Number(product.price),
+    price: product.price,
     inStock: product.stock > 0,
   }));
 

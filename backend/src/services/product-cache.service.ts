@@ -1,9 +1,14 @@
 import { redis } from "../config/redis.js";
+import { db } from "../prisma/db.js";
+import { productImageUrl } from "./product-image.service.js";
+import { ratingSummaries } from "./review.service.js";
+import { productSalesThisWeek } from "./sales.service.js";
 
-// The menu (GET /products) is kept in Redis for a minute, so most visits skip
-// the three database queries behind it. Admin product changes clear it right
-// away; orders and reviews show up when the minute runs out. If Redis can't
-// be reached the menu is read from the database as usual.
+// The menu (GET /products, Sugar's menu tools and smart search) is kept in
+// Redis for a minute, so most visits skip the three database queries behind
+// it. Admin product changes clear it right away; orders and reviews show up
+// when the minute runs out. If Redis can't be reached the menu is read from
+// the database as usual.
 const KEY = "products:list";
 const TTL_SECONDS = 60;
 
@@ -14,11 +19,42 @@ const TTL_SECONDS = 60;
 const SEARCH_KEY = "products:search:";
 const SEARCH_TTL_SECONDS = 600;
 
-// The cached menu, or a freshly built one that is then cached. fresh skips
-// the cached copy, for screens that just changed something.
-export function cachedProductList<T>(build: () => Promise<T>, fresh = false) {
-  return cached(KEY, TTL_SECONDS, build, fresh);
+// The cached menu, or a freshly built one that is then cached: every product
+// but the custom cake, newest first. fresh skips the cached copy, for screens
+// that just changed something.
+export function cachedProductList(fresh = false) {
+  return cached(
+    KEY,
+    TTL_SECONDS,
+    async () => {
+      const [rows, ratings, weeklySales] = await Promise.all([
+        db.orm.public.Product.where({ customCake: false })
+          .orderBy((product) => product.id.desc())
+          .all(),
+        ratingSummaries(),
+        productSalesThisWeek(),
+      ]);
+      const unitsThisWeek = new Map(
+        weeklySales.map(({ productId, units }) => [productId, units]),
+      );
+
+      return Promise.all(
+        rows.map(async (product) => ({
+          ...product,
+          price: Number(product.price),
+          // Products without reviews yet get { average: 0, count: 0 }
+          rating: ratings.get(product.id) ?? { average: 0, count: 0 },
+          // Units ordered in the last 7 days ("sold" is the all-time total)
+          soldThisWeek: unitsThisWeek.get(product.id) ?? 0,
+          image: await productImageUrl(product.image),
+        })),
+      );
+    },
+    fresh,
+  );
 }
+
+export type MenuProduct = Awaited<ReturnType<typeof cachedProductList>>[number];
 
 // searchKey: a hash of the search and the menu it is picked from
 export function cachedSearch<T>(searchKey: string, build: () => Promise<T>) {

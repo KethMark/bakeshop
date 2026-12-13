@@ -32,10 +32,10 @@ import { restockProduct, setParStock } from "./inventory.service.js";
 import { getBakePlan } from "./bake-plan.service.js";
 import { canCustomerCancel, ORDER_STATUSES } from "./order-status.js";
 import * as orderService from "./order.service.js";
-import { productImageUrl } from "./product-image.service.js";
-import { listReviews, ratingSummaries, ReviewError } from "./review.service.js";
+import { cachedProductList, type MenuProduct } from "./product-cache.service.js";
+import { matchProducts } from "./product-search.service.js";
+import { listReviews, ReviewError } from "./review.service.js";
 import { listRiders } from "./rider.service.js";
-import { productSalesThisWeek } from "./sales.service.js";
 import { getWeeklyReport } from "./weekly-report.service.js";
 import { cakeDetailsSchema } from "../validators/custom-cake.validator.js";
 
@@ -62,36 +62,77 @@ const productId = z.int32().positive();
 // ---------------------------------------------------------------------------
 // Shared by both agents
 
+// Best sellers first by default; the menu itself comes newest first
+const menuOrder = {
+  bestSellers: (a: MenuProduct, b: MenuProduct) => b.soldThisWeek - a.soldThisWeek,
+  rating: (a: MenuProduct, b: MenuProduct) => b.rating.average - a.rating.average,
+  priceLow: (a: MenuProduct, b: MenuProduct) => a.price - b.price,
+  priceHigh: (a: MenuProduct, b: MenuProduct) => b.price - a.price,
+  newest: () => 0,
+};
+
 const getMenu = tool({
   description:
-    "All products with ID, category, description, price, stock, rating and units sold (not orders) in the last 7 days. Optionally only one category.",
+    "Looks up products. Returns total (how many match), categories (the whole menu's count and lowest price per category) and up to limit matching products with ID, category, price, stock, rating and units sold (not orders) in the last 7 days. Descriptions (ingredients, size, servings) come only with productIds.",
   inputSchema: z.object({
     category: z.enum(["Cakes", "Cupcakes", "Tarts", "Seasonal"]).nullish(),
+    search: z
+      .string()
+      .trim()
+      .max(100)
+      .nullish()
+      .describe('Words to find in names and descriptions, like "ube" or "chocolate birthday"'),
+    maxPrice: z.number().positive().nullish().describe("In pesos"),
+    sort: z
+      .enum(["bestSellers", "rating", "priceLow", "priceHigh", "newest"])
+      .nullish()
+      .describe("Default: best match when searching, otherwise bestSellers"),
+    limit: z.int().min(1).max(MAX_ROWS).nullish().describe("Default 10"),
+    productIds: z
+      .array(productId)
+      .min(1)
+      .max(5)
+      .nullish()
+      .describe("Only these products, with their descriptions"),
   }),
-  execute: async ({ category }) => {
-    const [products, ratings, weeklySales] = await Promise.all([
-      db.orm.public.Product.where({ customCake: false })
-        .orderBy((product) => product.id.desc())
-        .all(),
-      ratingSummaries(),
-      productSalesThisWeek(),
-    ]);
-    const unitsThisWeek = new Map(
-      weeklySales.map(({ productId, units }) => [productId, units]),
-    );
+  execute: async ({ category, search, maxPrice, sort, limit, productIds }) => {
+    const menu = await cachedProductList();
+    const found = productIds
+      ? menu.filter((product) => productIds.includes(product.id))
+      : search
+        ? matchProducts(menu, search)
+        : menu;
+    const matches = found
+      .filter(
+        (product) =>
+          (!category || product.category === category) &&
+          (!maxPrice || product.price <= maxPrice),
+      )
+      .sort(sort || !search ? menuOrder[sort ?? "bestSellers"] : () => 0);
 
-    return products
-      .filter((product) => !category || product.category === category)
-      .map((product) => ({
+    return {
+      total: matches.length,
+      categories: [...new Set(menu.map((product) => product.category))].map(
+        (name) => {
+          const inCategory = menu.filter((product) => product.category === name);
+          return {
+            category: name,
+            count: inCategory.length,
+            fromPrice: Math.min(...inCategory.map((product) => product.price)),
+          };
+        },
+      ),
+      products: matches.slice(0, limit ?? 10).map((product) => ({
         id: product.id,
         name: product.name,
         category: product.category,
-        description: product.description,
-        price: Number(product.price),
+        price: product.price,
         inStock: product.stock > 0,
-        rating: ratings.get(product.id) ?? { average: 0, count: 0 },
-        unitsSoldThisWeek: unitsThisWeek.get(product.id) ?? 0,
-      }));
+        rating: product.rating,
+        unitsSoldThisWeek: product.soldThisWeek,
+        ...(productIds && { description: product.description }),
+      })),
+    };
   },
 });
 
@@ -137,26 +178,19 @@ const showProducts = tool({
     productIds: z.array(productId).min(1).max(4),
   }),
   execute: async ({ productIds }) => {
-    const [products, ratings] = await Promise.all([
-      db.orm.public.Product.where({ customCake: false })
-        .orderBy((product) => product.id.desc())
-        .all(),
-      ratingSummaries(),
-    ]);
-    const chosen = productIds
-      .map((id) => products.find((product) => product.id === id))
-      .filter((product) => product !== undefined);
+    const products = await cachedProductList();
 
-    return Promise.all(
-      chosen.map(async (product) => ({
+    return productIds
+      .map((id) => products.find((product) => product.id === id))
+      .filter((product) => product !== undefined)
+      .map((product) => ({
         id: product.id,
         name: product.name,
-        price: Number(product.price),
+        price: product.price,
         inStock: product.stock > 0,
-        rating: ratings.get(product.id) ?? { average: 0, count: 0 },
-        image: await productImageUrl(product.image),
-      })),
-    );
+        rating: product.rating,
+        image: product.image,
+      }));
   },
 });
 
@@ -809,23 +843,43 @@ export const adminTools: ToolSet = {
 
   getInventory: tool({
     description:
-      'Every product with ID, stock, par stock and total units sold. The dashboard calls stock "Out of stock" at 0, "Critical" at or below a quarter of par, and "Low stock" at or below half of par.',
-    inputSchema: z.object({}),
-    execute: async () => {
+      'Products with ID, stock, par stock and total units sold, plus how many products match, are out of stock and are at Low stock or Critical. The dashboard calls stock "Out of stock" at 0, "Critical" at or below a quarter of par, and "Low stock" at or below half of par.',
+    inputSchema: z.object({
+      search: z.string().trim().max(100).nullish().describe("Words in the product's name or description"),
+      lowStockOnly: z
+        .boolean()
+        .nullish()
+        .describe("Only products at or below half of par, emptiest first"),
+      limit: z.int().min(1).max(50).nullish().describe("Default 20"),
+    }),
+    execute: async ({ search, lowStockOnly, limit }) => {
       const products = await db.orm.public.Product.where({
         customCake: false,
       })
         .orderBy((product) => product.id.desc())
         .all();
+      const found = search ? matchProducts(products, search) : products;
+      const matches = lowStockOnly
+        ? found
+            .filter((product) => product.stock <= product.parStock / 2)
+            .sort((a, b) => a.stock / a.parStock - b.stock / b.parStock)
+        : found;
 
-      return products.map((product) => ({
-        id: product.id,
-        name: product.name,
-        category: product.category,
-        stock: product.stock,
-        parStock: product.parStock,
-        totalSold: product.sold,
-      }));
+      return {
+        total: matches.length,
+        outOfStock: matches.filter((product) => product.stock === 0).length,
+        lowOrCritical: matches.filter(
+          (product) => product.stock > 0 && product.stock <= product.parStock / 2,
+        ).length,
+        products: matches.slice(0, limit ?? 20).map((product) => ({
+          id: product.id,
+          name: product.name,
+          category: product.category,
+          stock: product.stock,
+          parStock: product.parStock,
+          totalSold: product.sold,
+        })),
+      };
     },
   }),
 

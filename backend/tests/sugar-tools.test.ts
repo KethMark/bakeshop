@@ -295,7 +295,89 @@ describe("customer: checkout", () => {
   });
 });
 
+describe("menu lookups", () => {
+  test("gives 10 products, the total and a summary per category", async () => {
+    for (let i = 1; i <= 12; i++) {
+      await addProduct({ name: `Cake ${i}`, price: `${400 + i}.00`, stock: 5 });
+    }
+    await db.orm.public.Product.create({
+      name: "Egg Tart",
+      category: "Tarts",
+      price: "65.00",
+      sold: 0,
+      stock: 0,
+      image: "products/test.webp",
+      description: "Flaky crust, creamy custard",
+    });
+
+    const result = await run(customerTools(null), "getMenu", {});
+
+    assert.equal(result.total, 13);
+    assert.equal(result.products.length, 10);
+    assert.equal(result.products[0].description, undefined);
+    assert.deepEqual(result.categories, [
+      { category: "Tarts", count: 1, fromPrice: 65 },
+      { category: "Cakes", count: 12, fromPrice: 401 },
+    ]);
+  });
+
+  test("finds products by words, category and price", async () => {
+    await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    await addProduct({ name: "Ube Cupcake", price: "70.00", stock: 5 });
+    await addProduct({ name: "Chocolate Cake", price: "500.00", stock: 5 });
+
+    const ube = await run(customerTools(null), "getMenu", { search: "ube" });
+    assert.equal(ube.total, 2);
+
+    // Products with more of the words come first
+    const ubeCakes = await run(customerTools(null), "getMenu", { search: "ube cakes" });
+    assert.deepEqual(
+      ubeCakes.products.map(({ name }: { name: string }) => name),
+      ["Ube Cupcake", "Ube Cake", "Chocolate Cake"],
+    );
+
+    const cheap = await run(customerTools(null), "getMenu", { search: "ube", maxPrice: 100 });
+    assert.deepEqual(
+      cheap.products.map(({ name }: { name: string }) => name),
+      ["Ube Cupcake"],
+    );
+
+    const two = await run(customerTools(null), "getMenu", { limit: 2, sort: "priceHigh" });
+    assert.equal(two.total, 3);
+    assert.deepEqual(
+      two.products.map(({ name }: { name: string }) => name),
+      ["Chocolate Cake", "Ube Cake"],
+    );
+  });
+
+  test("gives descriptions only for the products asked about", async () => {
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    await addProduct({ name: "Chocolate Cake", price: "500.00", stock: 5 });
+
+    const result = await run(customerTools(null), "getMenu", { productIds: [cake.id] });
+
+    assert.equal(result.total, 1);
+    assert.equal(result.products[0].description, "Made for the API tests");
+  });
+});
+
 describe("admin: inventory", () => {
+  test("lists only low stock, emptiest first, with totals", async () => {
+    await addProduct({ name: "Ube Cake", price: "450.00", stock: 15 });
+    await addProduct({ name: "Egg Tart", price: "65.00", stock: 8 });
+    await addProduct({ name: "Pandan Cake", price: "480.00", stock: 0 });
+
+    const result = await run(adminTools, "getInventory", { lowStockOnly: true });
+
+    assert.equal(result.total, 2);
+    assert.equal(result.outOfStock, 1);
+    assert.equal(result.lowOrCritical, 1);
+    assert.deepEqual(
+      result.products.map(({ name }: { name: string }) => name),
+      ["Pandan Cake", "Egg Tart"],
+    );
+  });
+
   test("restocks a product", async () => {
     const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 2 });
 

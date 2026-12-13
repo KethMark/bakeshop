@@ -62,6 +62,7 @@ import { productsQueryKey } from "@/hooks/use-products";
 import Link from "next/link";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { peso, type Category } from "@/lib/products";
+import { categoryLinks } from "@/lib/product-filters";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { useQueryClient } from "@tanstack/react-query";
 import { refreshAfterOrderChange } from "@/lib/admin-orders";
@@ -145,7 +146,10 @@ export type ChatMessage = UIMessage<
   unknown,
   UIDataTypes,
   {
-    getMenu: { input: { category?: Category }; output: unknown };
+    getMenu: {
+      input: { category?: Category | null; productIds?: number[] | null };
+      output: { total: number; products: unknown[] };
+    };
     getDeliveryFee: { input: { subtotal: number }; output: unknown };
     showProducts: {
       input: { productIds: number[] };
@@ -158,7 +162,14 @@ export type ChatMessage = UIMessage<
       input: { status?: OrderStatus; search?: string };
       output: unknown;
     };
-    getInventory: { input: Record<string, never>; output: unknown };
+    getInventory: {
+      input: {
+        search?: string | null;
+        lowStockOnly?: boolean | null;
+        limit?: number | null;
+      };
+      output: unknown;
+    };
     getBakePlan: { input: Record<string, never>; output: unknown };
     getWeeklyReport: { input: Record<string, never>; output: unknown };
     updateOrderStatus: {
@@ -429,6 +440,22 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             ];
     }
   });
+  // Sugar showed only some of the menu: link to the rest, on the category
+  // the customer asked about if they named one
+  const menuLookup = message.parts
+    .flatMap((part) =>
+      part.type === "tool-getMenu" &&
+      part.state === "output-available" &&
+      !part.input.productIds &&
+      part.output.products.length < part.output.total
+        ? [part.input]
+        : [],
+    )
+    .at(-1);
+  const browseHref =
+    menuLookup &&
+    (categoryLinks.find(({ label }) => label === menuLookup.category)?.href ??
+      "/");
   const checkoutPreview = message.parts
     .flatMap((part) =>
       part.type === "tool-previewCheckout" &&
@@ -542,6 +569,11 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
               {link.label}
             </ResultLink>
           ))}
+          {browseHref && (
+            <ResultLink href={browseHref} products>
+              Browse all products
+            </ResultLink>
+          )}
           {suggested.length === 1 &&
             suggested.map((product) => (
               <div
