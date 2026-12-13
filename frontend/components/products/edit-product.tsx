@@ -113,7 +113,7 @@ export function EditProductDialog({
 
         <form
           id={`edit-product-${product.id}`}
-          className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5"
+          className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-3"
           onSubmit={(e) => {
             e.preventDefault();
             form.handleSubmit();
