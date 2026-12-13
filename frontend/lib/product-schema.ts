@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { categories } from "./products";
+import { allergens, categories, dietTags } from "./products";
 
 const formSchema = z.object({
   name: z.string().min(1, "Please enter a product name"),
@@ -30,13 +30,23 @@ const formSchema = z.object({
     .string()
     .min(1, "Please enter a product description")
     .max(500, "Description must not exceed 500 characters"),
+  // Optional: null until the shop checks them
+  allergens: z.array(z.enum(allergens)).nullable(),
+  dietTags: z.array(z.enum(dietTags)),
 });
 
 type ProductFormCreate = z.infer<typeof formSchema>;
 
 // Editing a product: the photo is optional and keeps the current one if empty
 export const editProductFormSchema = formSchema
-  .pick({ name: true, category: true, price: true, description: true })
+  .pick({
+    name: true,
+    category: true,
+    price: true,
+    description: true,
+    allergens: true,
+    dietTags: true,
+  })
   .extend({
     image: z.union([z.instanceof(File), z.undefined()]),
   });

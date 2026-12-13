@@ -32,6 +32,7 @@ import {
 import { categories, editProductFormSchema } from "@/lib/product-schema";
 import type { Product } from "@/lib/products";
 import { ProductImage } from "../bakeshop/product-image";
+import { ProductTagsFields } from "./product-tags-fields";
 
 type EditProductDialogProps = {
   product: Product;
@@ -65,6 +66,8 @@ export function EditProductDialog({
       category: product.category as string,
       price: product.price.toFixed(2),
       description: product.description,
+      allergens: product.allergens,
+      dietTags: product.dietTags,
       image: undefined as File | undefined,
     },
     validators: {
@@ -273,39 +276,56 @@ export function EditProductDialog({
               </form.Field>
             </FieldGroup>
 
-            <form.Field name="description">
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
-                return (
-                  <Field data-invalid={isInvalid} className="gap-1">
-                    <FieldLabel htmlFor={`${field.name}-${product.id}`}>
-                      Description
-                    </FieldLabel>
-                    <Textarea
-                      id={`${field.name}-${product.id}`}
-                      name={field.name}
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      maxLength={maxDescription}
-                      aria-invalid={isInvalid}
-                      className="min-h-32 resize-none rounded-md text-sm lg:min-h-72"
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      {isInvalid ? (
-                        <FieldError errors={field.state.meta.errors} />
-                      ) : (
-                        <span />
-                      )}
-                      <span className="text-xs text-muted-foreground">
-                        {field.state.value.length}/{maxDescription}
-                      </span>
-                    </div>
-                  </Field>
-                );
-              }}
-            </form.Field>
+            <FieldGroup>
+              <form.Field name="description">
+                {(field) => {
+                  const isInvalid =
+                    field.state.meta.isTouched && !field.state.meta.isValid;
+                  return (
+                    <Field data-invalid={isInvalid} className="gap-1">
+                      <FieldLabel htmlFor={`${field.name}-${product.id}`}>
+                        Description
+                      </FieldLabel>
+                      <Textarea
+                        id={`${field.name}-${product.id}`}
+                        name={field.name}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        maxLength={maxDescription}
+                        aria-invalid={isInvalid}
+                        className="min-h-32 resize-none rounded-md text-sm lg:min-h-40"
+                      />
+                      <div className="flex items-center justify-between gap-2">
+                        {isInvalid ? (
+                          <FieldError errors={field.state.meta.errors} />
+                        ) : (
+                          <span />
+                        )}
+                        <span className="text-xs text-muted-foreground">
+                          {field.state.value.length}/{maxDescription}
+                        </span>
+                      </div>
+                    </Field>
+                  );
+                }}
+              </form.Field>
+
+              <form.Field name="allergens">
+                {(allergens) => (
+                  <form.Field name="dietTags">
+                    {(dietTags) => (
+                      <ProductTagsFields
+                        allergens={allergens.state.value}
+                        dietTags={dietTags.state.value}
+                        onAllergensChange={allergens.handleChange}
+                        onDietTagsChange={dietTags.handleChange}
+                      />
+                    )}
+                  </form.Field>
+                )}
+              </form.Field>
+            </FieldGroup>
           </FieldGroup>
         </form>
 

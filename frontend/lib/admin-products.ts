@@ -35,12 +35,18 @@ export function productApiIssues(error: unknown) {
   };
 }
 
-// Saves a product's name, category, price and description, plus a new photo if chosen
+// Saves a product's name, category, price, description, allergens and diet
+// tags, plus a new photo if chosen. The tag lists go as JSON text.
 export function useUpdateProduct(id: number) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ image, ...fields }: ProductFormEdit) => {
+    mutationFn: async ({ image, ...values }: ProductFormEdit) => {
+      const fields = {
+        ...values,
+        allergens: JSON.stringify(values.allergens),
+        dietTags: JSON.stringify(values.dietTags),
+      };
       const { data } = await axios.patchForm<Product>(
         `${API_ORIGIN}/api/v1/products/${id}`,
         image ? { ...fields, image } : fields,

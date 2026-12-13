@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'26ec9cf0aaffe7888b6184be6f9b6991198481f9e191209e9588e4e5c65e7ea8'>;
+  StorageHashBase<'e37f7f93be8879b0db1f4d6f342459fd7580c16309479510608eb76b049a59ca'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -508,9 +508,11 @@ export namespace Models {
     readonly [RelationKeys]?: 'order' | 'product';
   };
   export type public_Product = {
+    allergens: FieldOutputTypes['public']['Product']['allergens'];
     category: FieldOutputTypes['public']['Product']['category'];
     customCake: FieldOutputTypes['public']['Product']['customCake'];
     description: FieldOutputTypes['public']['Product']['description'];
+    dietTags: FieldOutputTypes['public']['Product']['dietTags'];
     id: FieldOutputTypes['public']['Product']['id'];
     image: FieldOutputTypes['public']['Product']['image'];
     name: FieldOutputTypes['public']['Product']['name'];
@@ -1556,6 +1558,12 @@ type ContractBase = Omit<
             };
             readonly Product: {
               columns: {
+                readonly allergens: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly category: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1576,6 +1584,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly dietTags: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', '[]'>;
+                  };
                   readonly many: false;
                 };
                 readonly id: {
@@ -3276,6 +3294,10 @@ type ContractBase = Omit<
           };
           readonly Product: {
             readonly fields: {
+              readonly allergens: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly category: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3285,6 +3307,10 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly description: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly dietTags: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -3360,9 +3386,11 @@ type ContractBase = Omit<
               readonly table: 'Product';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly allergens: { readonly column: 'allergens' };
                 readonly category: { readonly column: 'category' };
                 readonly customCake: { readonly column: 'customCake' };
                 readonly description: { readonly column: 'description' };
+                readonly dietTags: { readonly column: 'dietTags' };
                 readonly id: { readonly column: 'id' };
                 readonly image: { readonly column: 'image' };
                 readonly name: { readonly column: 'name' };

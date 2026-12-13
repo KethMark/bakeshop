@@ -158,6 +158,13 @@ model Product {
   customCake  Boolean                          @default(false)
   image       String
   description String
+  // JSON text, allergens from the admin form's list (ALLERGENS in
+  // product.validator.ts). null until the shop fills them in; "[]" means it
+  // has none of them.
+  allergens   String?
+  // JSON text, diet tags from the admin form's list (DIET_TAGS), like
+  // "Less sugar"
+  dietTags    String                           @default("[]")
 
   cartItems   CartItem[]
   orderItems  OrderItem[]

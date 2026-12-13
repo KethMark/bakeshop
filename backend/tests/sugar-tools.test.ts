@@ -359,6 +359,88 @@ describe("menu lookups", () => {
     assert.equal(result.total, 1);
     assert.equal(result.products[0].description, "Made for the API tests");
   });
+
+  test("filters by the shop's diet and allergen tags, untagged products last", async () => {
+    await addProduct({ name: "Ube Pandan Roll", price: "450.00", stock: 5 });
+    await addProduct({
+      name: "Ube Pandan Nut Cake",
+      price: "700.00",
+      stock: 5,
+      allergens: '["Milk","Tree nuts"]',
+      dietTags: '["Less sugar"]',
+    });
+    await addProduct({
+      name: "Ube Pandan Classic",
+      price: "600.00",
+      stock: 5,
+      allergens: '["Milk","Eggs"]',
+    });
+    await addProduct({
+      name: "Ube Pandan Chiffon",
+      price: "680.00",
+      stock: 5,
+      allergens: '["Milk","Eggs"]',
+      dietTags: '["Less sugar"]',
+    });
+
+    const result = await run(customerTools(null), "getMenu", {
+      search: "ube pandan",
+      dietTags: ["Less sugar"],
+      avoidAllergens: ["Tree nuts"],
+    });
+
+    assert.deepEqual(result.products, [
+      {
+        id: result.products[0].id,
+        name: "Ube Pandan Chiffon",
+        category: "Cakes",
+        price: 680,
+        inStock: true,
+        rating: { average: 0, count: 0 },
+        unitsSoldThisWeek: 0,
+        allergens: ["Milk", "Eggs"],
+        dietTags: ["Less sugar"],
+      },
+      {
+        id: result.products[1].id,
+        name: "Ube Pandan Roll",
+        category: "Cakes",
+        price: 450,
+        inStock: true,
+        rating: { average: 0, count: 0 },
+        unitsSoldThisWeek: 0,
+        allergens: null,
+        dietTags: [],
+      },
+    ]);
+
+    // Plain lookups stay small: no tags
+    const plain = await run(customerTools(null), "getMenu", { search: "ube pandan" });
+    assert.equal(plain.total, 4);
+    assert.equal(plain.products[0].allergens, undefined);
+  });
+
+  test("product cards show the tags only when asked", async () => {
+    const cake = await addProduct({
+      name: "Ube Pandan Chiffon",
+      price: "680.00",
+      stock: 5,
+      allergens: "[]",
+      dietTags: '["Less sugar"]',
+    });
+
+    const [plain] = await run(customerTools(null), "showProducts", {
+      productIds: [cake.id],
+    });
+    assert.equal(plain.allergens, undefined);
+
+    const [tagged] = await run(customerTools(null), "showProducts", {
+      productIds: [cake.id],
+      showTags: true,
+    });
+    assert.deepEqual(tagged.allergens, []);
+    assert.deepEqual(tagged.dietTags, ["Less sugar"]);
+  });
 });
 
 describe("admin: inventory", () => {
