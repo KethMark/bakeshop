@@ -1,10 +1,16 @@
 "use client";
 
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 
-import { Button } from "@/components/ui/button";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  type CarouselApi,
+} from "@/components/ui/carousel";
 import {
   Dialog,
   DialogContent,
@@ -20,21 +26,29 @@ type ReviewPhotosProps = {
   caption?: ReactNode;
 };
 
+const arrowClass =
+  "border-none bg-white/15 text-white hover:bg-white/25 hover:text-white";
+
 // A review's photo thumbnails. Tapping one opens the full view, a carousel
-// of that review's photos only.
+// of that review's photos only (swipe, arrows or arrow keys).
 export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
+  const [api, setApi] = useState<CarouselApi>();
+
+  // Keeps the counter and dots on the photo being shown
+  useEffect(() => {
+    if (!api) return;
+    const onSelect = () => setIndex(api.selectedScrollSnap());
+    api.on("select", onSelect);
+    return () => {
+      api.off("select", onSelect);
+    };
+  }, [api]);
 
   if (photos.length === 0) return null;
 
   const count = photos.length;
-  const go = (next: number) => setIndex((next + count) % count);
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "ArrowLeft") go(index - 1);
-    if (event.key === "ArrowRight") go(index + 1);
-  }
 
   return (
     <>
@@ -64,52 +78,43 @@ export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          onKeyDown={handleKeyDown}
-          className="max-h-[calc(100dvh-1rem)] gap-3 overflow-y-auto border-none bg-black/90 p-4 text-white ring-0 sm:max-w-3xl"
+          className="max-h-[calc(100dvh-1rem)] gap-3 overflow-y-auto border-none bg-black/90 p-4 text-white ring-0 sm:max-w-3xl [&_[data-slot=dialog-close]]:text-foreground"
         >
           <DialogTitle className="text-sm font-normal text-white/80 tabular-nums">
             {index + 1} / {count}
             <span className="sr-only"> photos from {name}</span>
           </DialogTitle>
 
-          <div className="flex items-center justify-center gap-2 sm:gap-4">
+          <Carousel
+            setApi={setApi}
+            opts={{ startIndex: index, loop: true }}
+            className={cn(count > 1 && "sm:mx-12")}
+          >
+            <CarouselContent>
+              {photos.map((photo, photoIndex) => (
+                <CarouselItem
+                  key={photo}
+                  className="flex max-h-[65dvh] items-center justify-center"
+                >
+                  <Image
+                    src={photo}
+                    alt={`Photo ${photoIndex + 1} of ${count} from ${name}`}
+                    width={1000}
+                    height={1000}
+                    sizes="(min-width: 768px) 640px, 90vw"
+                    className="max-h-[65dvh] w-auto max-w-full rounded-lg object-contain"
+                  />
+                </CarouselItem>
+              ))}
+            </CarouselContent>
             {count > 1 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => go(index - 1)}
-                aria-label="Previous photo"
-                className="shrink-0 rounded-full bg-white/15 text-white hover:bg-white/25 hover:text-white"
-              >
-                <IconChevronLeft />
-              </Button>
+              <>
+                {/* On phones, swiping moves between photos */}
+                <CarouselPrevious className={cn(arrowClass, "max-sm:hidden")} />
+                <CarouselNext className={cn(arrowClass, "max-sm:hidden")} />
+              </>
             )}
-
-            <div className="flex max-h-[65dvh] min-w-0 items-center justify-center">
-              <Image
-                src={photos[index]}
-                alt={`Photo ${index + 1} of ${count} from ${name}`}
-                width={1000}
-                height={1000}
-                sizes="(min-width: 768px) 640px, 90vw"
-                className="max-h-[65dvh] w-auto max-w-full rounded-lg object-contain"
-              />
-            </div>
-
-            {count > 1 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => go(index + 1)}
-                aria-label="Next photo"
-                className="shrink-0 rounded-full bg-white/15 text-white hover:bg-white/25 hover:text-white"
-              >
-                <IconChevronRight />
-              </Button>
-            )}
-          </div>
+          </Carousel>
 
           {count > 1 && (
             <div className="flex justify-center gap-2">
@@ -117,7 +122,7 @@ export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
                 <button
                   key={photo}
                   type="button"
-                  onClick={() => setIndex(dotIndex)}
+                  onClick={() => api?.scrollTo(dotIndex)}
                   aria-label={`Show photo ${dotIndex + 1}`}
                   aria-current={dotIndex === index}
                   className={cn(
