@@ -1,13 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { IconArrowLeft, IconEdit } from "@tabler/icons-react";
+import { IconArrowLeft, IconEdit, IconSparkles } from "@tabler/icons-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-// The full-page Sugar header: Back, the same "Sugar · AI" title and New chat
-// button as the launcher, so messages no longer scroll under a floating button
+// The full-page Sugar header: Back, Sugar's icon and name in the middle, and
+// New chat, so messages no longer scroll under a floating button
 export function SugarPageHeader() {
   const router = useRouter();
 
@@ -17,34 +16,35 @@ export function SugarPageHeader() {
   }
 
   return (
-    <header className="flex shrink-0 items-center gap-2 border-b px-2 py-2 sm:px-4">
+    <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 sm:px-4">
       <Button
         type="button"
-        variant="ghost"
+        variant="outline"
         size="sm"
-        className="rounded-md"
+        className="justify-self-start rounded-md"
         onClick={goBack}
       >
         <IconArrowLeft className="size-4" stroke={1.5} />
         Back
       </Button>
-      <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+      <div className="flex items-center gap-2">
+        <span className="flex size-7 items-center justify-center rounded-full bg-brand-banner text-brand-caramel">
+          <IconSparkles className="size-4" stroke={1.5} />
+        </span>
         <h1 className="text-[15px] font-semibold">Sugar</h1>
-        <Badge variant="secondary" className="rounded-full">
-          AI
-        </Badge>
       </div>
       <Button
         type="button"
         variant="ghost"
-        size="sm"
-        className="rounded-md"
+        size="icon"
+        title="New chat"
+        aria-label="New chat"
+        className="justify-self-end"
         onClick={() =>
           import("./chat").then(({ resetSugarChat }) => resetSugarChat())
         }
       >
-        <IconEdit className="size-4" stroke={1.5} />
-        New chat
+        <IconEdit className="size-4.5" stroke={1.5} />
       </Button>
     </header>
   );
