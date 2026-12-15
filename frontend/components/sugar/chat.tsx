@@ -607,11 +607,6 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
               {link.label}
             </ResultLink>
           ))}
-          {browseHref && (
-            <ResultLink href={browseHref} products>
-              Browse all products
-            </ResultLink>
-          )}
           {suggested.length === 1 &&
             suggested.map((product) => (
               <div
@@ -650,7 +645,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                   className="flex items-center gap-3 p-3 transition-colors hover:bg-muted"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
+                    <span className="line-clamp-2 text-sm font-medium">
                       {product.name}
                     </span>
                     <span className="block text-xs text-muted-foreground">
@@ -697,7 +692,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-md outline-none hover:underline focus-visible:underline"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">
+                      <span className="line-clamp-2 text-sm font-medium">
                         {product.name}
                       </span>
                       <span className="block text-xs text-muted-foreground">
@@ -713,6 +708,12 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                 </div>
               ))}
             </div>
+          )}
+          {/* Under the products, so the picks come first */}
+          {browseHref && (
+            <ResultLink href={browseHref} products>
+              Browse all products
+            </ResultLink>
           )}
           {needsSignIn && (
             <div className="flex items-center justify-between gap-3 rounded-xl border p-3">

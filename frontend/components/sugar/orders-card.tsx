@@ -64,25 +64,26 @@ export function OrdersCard({
                 href={myOrderHref(order.orderCode)}
                 className="group flex items-start gap-3 rounded-md outline-none"
               >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium group-hover:underline group-focus-visible:underline">
+                {/* Code, items and status stack so nothing is cut off on phones */}
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                  <span className="text-sm font-medium break-all group-hover:underline group-focus-visible:underline">
                     {order.orderCode}
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <span className="line-clamp-2 text-xs text-muted-foreground">
                     {order.items
                       .map((item) => `${item.name} ×${item.quantity}`)
                       .join(", ")}{" "}
                     · {peso.format(order.total)}
                   </span>
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
-                    status.pill,
-                  )}
-                >
-                  <StatusIcon className="size-3.5" aria-hidden="true" />
-                  {status.customerLabel}
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+                      status.pill,
+                    )}
+                  >
+                    <StatusIcon className="size-3.5" aria-hidden="true" />
+                    {status.customerLabel}
+                  </span>
                 </span>
                 <IconChevronRight
                   className="mt-0.5 size-4 shrink-0 text-muted-foreground"
