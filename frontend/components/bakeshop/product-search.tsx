@@ -14,7 +14,7 @@ import {
 import { askSugar } from "@/components/sugar/sugar-launcher";
 import { ProductSearchSkeleton } from "@/components/skeletons/product-search-skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandDialog,
@@ -26,19 +26,9 @@ import {
 } from "@/components/ui/command";
 import { useProducts } from "@/hooks/use-products";
 import { aiSearchProducts } from "@/lib/get-products";
-import { categoryLinks, priceRanges, shopLinks } from "@/lib/product-filters";
 import { peso, type Product } from "@/lib/products";
-import { cn, matchEveryWord } from "@/lib/utils";
+import { matchEveryWord } from "@/lib/utils";
 import { ProductImage } from "./product-image";
-import { ProductsLink } from "./products-link";
-
-// Shortcuts to the shop filters that already live in the URL. Like the
-// menu links, they scroll down to the products.
-const quickLinks = [
-  ...categoryLinks.slice(0, 3),
-  shopLinks[0],
-  { href: `/?price=${priceRanges[1].value}`, label: priceRanges[1].label },
-];
 
 // Ideas for smart search, shown before the customer types
 const suggestions = [
@@ -155,24 +145,6 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
         placeholder="Search treats or ask anything"
         className="text-base sm:text-sm"
       />
-
-      {!query && (
-        <div className="flex flex-wrap gap-2 px-3 pt-2">
-          {quickLinks.map(({ href, label }) => (
-            <ProductsLink
-              key={href}
-              href={href}
-              onNavigate={() => onNavigate("")}
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                "rounded-full font-normal",
-              )}
-            >
-              {label}
-            </ProductsLink>
-          ))}
-        </div>
-      )}
 
       <CommandList
         label="Products"
