@@ -1055,7 +1055,7 @@ export function SugarChat() {
           </div>
         )}
 
-        <div className="mx-auto w-full max-w-175 px-4 pt-2">
+        <div className="mx-auto w-full max-w-175 px-4 pt-2 @md:px-8">
           {error && (
             <p
               role="alert"
