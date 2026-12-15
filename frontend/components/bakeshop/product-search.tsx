@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import {
   IconCake,
+  IconChevronRight,
   IconMessageChatbot,
   IconSearch,
   IconSparkles,
@@ -38,6 +39,51 @@ const quickLinks = [
   shopLinks[0],
   { href: `/?price=${priceRanges[1].value}`, label: priceRanges[1].label },
 ];
+
+// Ideas for smart search, shown before the customer types
+const suggestions = [
+  "Chocolate cake for 10 under ₱1,500",
+  "Something ube for my mom",
+  "Eggless treats for a party",
+];
+
+// A best seller as a picture card, for the grid before the customer types
+function ProductTile({
+  product,
+  onSelect,
+}: {
+  product: Product;
+  onSelect: (product: Product) => void;
+}) {
+  return (
+    <CommandItem
+      value={`product-${product.id}`}
+      keywords={[product.name, product.category]}
+      onSelect={() => onSelect(product)}
+      className="cursor-pointer flex-col items-stretch gap-2 rounded-xl p-2 data-selected:bg-accent [&>svg:last-child]:hidden"
+    >
+      <span className="relative isolate aspect-square w-full overflow-hidden rounded-lg bg-muted">
+        <ProductImage
+          src={product.image}
+          alt=""
+          sizes="140px"
+          className="p-1.5"
+        />
+      </span>
+      <span className="min-w-0 px-0.5">
+        <span className="block truncate text-sm font-medium">
+          {product.name}
+        </span>
+        <span className="block text-xs text-muted-foreground tabular-nums">
+          {peso.format(product.price)}
+          {product.stock <= 0 && (
+            <span className="text-destructive"> · Sold out</span>
+          )}
+        </span>
+      </span>
+    </CommandItem>
+  );
+}
 
 function ProductRow({
   product,
@@ -95,26 +141,30 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
     onNavigate(`/products/${product.id}`);
 
   return (
-    <Command label="Search products" filter={matchEveryWord}>
+    <Command
+      label="Search products"
+      filter={matchEveryWord}
+      className="**:data-[slot=command-input-wrapper]:p-2 **:data-[slot=command-input-wrapper]:pb-1 **:data-[slot=input-group]:h-12! **:data-[slot=input-group]:rounded-2xl **:data-[slot=input-group]:bg-muted"
+    >
       <CommandInput
         value={search}
         onValueChange={(value) => {
           setSearch(value);
           aiSearch.reset();
         }}
-        placeholder="Search treats or describe what you need"
+        placeholder="Search treats or ask anything"
         className="text-base sm:text-sm"
       />
 
       {!query && (
-        <div className="flex flex-wrap gap-2 px-3 pt-3">
+        <div className="flex flex-wrap gap-2 px-3 pt-2">
           {quickLinks.map(({ href, label }) => (
             <ProductsLink
               key={href}
               href={href}
               onNavigate={() => onNavigate("")}
               className={cn(
-                buttonVariants({ variant: "secondary", size: "sm" }),
+                buttonVariants({ variant: "outline", size: "sm" }),
                 "rounded-full font-normal",
               )}
             >
@@ -126,8 +176,30 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
 
       <CommandList
         label="Products"
-        className="mt-1 max-h-[min(26rem,55dvh)]"
+        className="mt-1 max-h-[min(30rem,62dvh)]"
       >
+        {!query && (
+          <CommandGroup
+            heading="Try asking"
+            className="**:[[cmdk-group-items]]:flex **:[[cmdk-group-items]]:flex-wrap **:[[cmdk-group-items]]:gap-2 **:[[cmdk-group-items]]:px-1"
+          >
+            {suggestions.map((suggestion) => (
+              <CommandItem
+                key={suggestion}
+                value={`suggest-${suggestion}`}
+                onSelect={() => {
+                  setSearch(suggestion);
+                  aiSearch.mutate(suggestion);
+                }}
+                className="cursor-pointer gap-1.5 rounded-full bg-brand-banner px-3 py-1.5 text-brand-caramel data-selected:bg-brand-banner data-selected:ring-2 data-selected:ring-brand-caramel/20 [&>svg:last-child]:hidden"
+              >
+                <IconSparkles className="size-4" stroke={1.5} />
+                {suggestion}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+
         {query && (
           <CommandGroup heading="Ask AI" forceMount>
             <CommandItem
@@ -135,9 +207,9 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
               forceMount
               disabled={aiSearch.isPending}
               onSelect={() => aiSearch.mutate(query)}
-              className="cursor-pointer gap-3 data-selected:bg-accent"
+              className="cursor-pointer gap-3 border border-brand-caramel/15 bg-linear-to-r from-brand-banner to-background data-selected:border-brand-caramel/30 data-selected:from-brand-banner data-selected:bg-linear-to-r"
             >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-brand-banner text-brand-caramel">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-background text-brand-caramel shadow-xs">
                 <IconSparkles className="size-5" stroke={1.5} />
               </span>
               <span className="min-w-0 flex-1">
@@ -209,8 +281,22 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
                 Could not load our treats.
               </p>
             )}
-            {sorted.length > 0 && (
-              <CommandGroup heading={query ? "Matching treats" : "Best sellers"}>
+            {sorted.length > 0 && !query && (
+              <CommandGroup
+                heading="Best sellers"
+                className="**:[[cmdk-group-items]]:grid **:[[cmdk-group-items]]:grid-cols-3 **:[[cmdk-group-items]]:gap-1 sm:**:[[cmdk-group-items]]:grid-cols-4"
+              >
+                {sorted.slice(0, 8).map((product) => (
+                  <ProductTile
+                    key={product.id}
+                    product={product}
+                    onSelect={openProduct}
+                  />
+                ))}
+              </CommandGroup>
+            )}
+            {sorted.length > 0 && query && (
+              <CommandGroup heading="Matching treats">
                 {sorted.map((product) => (
                   <ProductRow
                     key={product.id}
@@ -228,10 +314,21 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
             value="custom-cake"
             forceMount
             onSelect={() => onNavigate("/custom-cake")}
-            className="cursor-pointer gap-3 text-muted-foreground data-selected:bg-accent"
+            className="cursor-pointer gap-3 rounded-xl border p-3 data-selected:border-brand-caramel/30 data-selected:bg-accent [&>svg:last-child]:hidden"
           >
-            <IconCake className="size-5" stroke={1.5} />
-            Can’t find it? Request a custom cake
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-banner text-brand-caramel">
+              <IconCake className="size-5" stroke={1.5} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">Can’t find it?</span>
+              <span className="block text-xs text-muted-foreground">
+                Request a custom cake made just for you
+              </span>
+            </span>
+            <IconChevronRight
+              className="size-4 shrink-0 text-muted-foreground"
+              stroke={1.5}
+            />
           </CommandItem>
         </CommandGroup>
       </CommandList>
@@ -247,13 +344,22 @@ export function ProductSearch() {
     <>
       <Button
         type="button"
-        variant="secondary"
-        className="h-10 w-full justify-between rounded-full px-4 font-normal text-muted-foreground"
+        variant="outline"
+        className="h-11 w-full justify-start gap-2.5 rounded-full bg-background pr-1.5 pl-4 font-normal text-muted-foreground shadow-[0_6px_20px_-12px_rgb(59_29_22/0.35)] hover:border-brand-caramel/30 hover:bg-background"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        Search treats
-        <IconSearch className="size-4.5" stroke={1.5} />
+        <IconSearch
+          className="size-4.5 shrink-0 text-foreground/70"
+          stroke={1.75}
+        />
+        <span className="flex-1 truncate text-left">
+          Search treats or ask Sugar
+        </span>
+        <span className="flex items-center gap-1 rounded-full bg-brand-banner px-2.5 py-1 text-xs font-medium text-brand-caramel">
+          <IconSparkles className="size-3.5" stroke={1.75} />
+          AI
+        </span>
       </Button>
 
       <CommandDialog
@@ -261,7 +367,7 @@ export function ProductSearch() {
         onOpenChange={setOpen}
         title="Search products"
         description="Find a treat by name, or describe what you need."
-        className="top-4 sm:top-24 sm:max-w-lg"
+        className="top-4 sm:top-24 sm:max-w-xl"
       >
         <SearchResults
           onNavigate={(href) => {
