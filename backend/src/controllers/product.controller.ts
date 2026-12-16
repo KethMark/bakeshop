@@ -82,6 +82,7 @@ export async function createProduct(req: Request, res: Response) {
     product = await db.orm.public.Product.create({
       ...fields.data,
       image: object.Key,
+      createdAt: new Date(),
     });
   } catch (error) {
     const sqlState =

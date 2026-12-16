@@ -1,29 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
+import {
+  IconCheck,
+  IconHeart,
+  IconHeartFilled,
+  IconShoppingBagPlus,
+} from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
 import { toggleFavorite, useFavoriteIds } from "@/hooks/use-stored-ids";
-import { peso, type Product } from "@/lib/products";
+import { isNewProduct, peso, type Product } from "@/lib/products";
 import { cn } from "@/lib/utils";
 import { ProductImage } from "./product-image";
 import { StarRating } from "./star-rating";
 
-export function Price({ value }: { value: number }) {
+// Whole amounts drop the ".00" (₱100); others keep the centavos (₱99.50)
+export function formatPrice(value: number) {
+  return Number.isInteger(value)
+    ? peso.format(value).replace(/\.00$/, "")
+    : peso.format(value);
+}
+
+export function Price({
+  value,
+  className,
+}: {
+  value: number;
+  className?: string;
+}) {
   return (
-    <p className="shrink-0 tabular-nums text-lg">
-      {peso.formatToParts(value).map(({ type, value: part }, index) => (
-        <span
-          key={index}
-          className={cn(
-            ["currency", "decimal", "fraction"].includes(type) &&
-              "align-super text-[0.65em]",
-          )}
-        >
-          {part}
-        </span>
-      ))}
+    <p className={cn("shrink-0 text-lg font-semibold tabular-nums", className)}>
+      {formatPrice(value)}
     </p>
   );
 }
@@ -71,6 +79,8 @@ export function ProductCard({
   onAddToCart,
 }: ProductCardProps) {
   const isSoldOut = product.stock <= 0;
+  const isNew = !isSoldOut && isNewProduct(product);
+  const inCart = quantityInCart > 0;
 
   return (
     <article className="group relative flex w-full min-w-0 flex-col">
@@ -78,21 +88,26 @@ export function ProductCard({
         href={`/products/${product.id}`}
         className="flex flex-1 flex-col rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <div className="relative isolate aspect-square overflow-hidden rounded-lg bg-muted">
+        <div className="relative isolate aspect-square overflow-hidden rounded-xl bg-muted">
           <ProductImage
             src={product.image}
             loading="eager"
             alt=""
             sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw"
             className={cn(
-              "p-[12%] transition-transform duration-500 ease-out motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:scale-105",
+              "p-[17%] transition-transform duration-500 ease-out motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:scale-105",
               isSoldOut && "opacity-70",
             )}
           />
 
           {isSoldOut && (
-            <span className="absolute top-3 left-3 rounded-full bg-destructive px-2 py-0.5 text-[10px] leading-4 font-medium text-white">
+            <span className="absolute top-3 left-3 rounded-full bg-destructive px-2.5 py-0.5 text-[11px] leading-5 font-medium text-white">
               Sold out
+            </span>
+          )}
+          {isNew && (
+            <span className="absolute top-3 left-3 rounded-full bg-background px-2.5 py-0.5 text-[11px] leading-5 font-semibold text-primary shadow-sm">
+              New
             </span>
           )}
         </div>
@@ -103,27 +118,57 @@ export function ProductCard({
         >
           {product.name}
         </h3>
-        <Price value={product.price} />
 
-        <div className="mt-2">
-          <StarRating
-            average={product.rating.average}
-            count={product.rating.count}
-          />
+        <div className="mt-1 min-h-5">
+          {product.rating.count > 0 ? (
+            <StarRating
+              average={product.rating.average}
+              count={product.rating.count}
+            />
+          ) : (
+            <p className="text-xs text-muted-foreground">No reviews yet</p>
+          )}
         </div>
       </Link>
 
-      <div className="pt-3">
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <Price value={product.price} className="text-base sm:text-lg" />
+
         <Button
           type="button"
-          variant="outline"
           size="lg"
-          className="h-10 rounded-full border-foreground px-5 font-semibold hover:border-primary hover:bg-primary hover:text-primary-foreground"
-          aria-label={`Add ${product.name} to cart`}
+          className={cn(
+            "h-9 shrink-0 rounded-full font-semibold sm:h-10",
+            // Icon only on phones, icon and label from sm up
+            "w-9 px-0 sm:w-auto sm:px-4",
+            inCart
+              ? "bg-primary text-primary-foreground hover:bg-primary/90"
+              : "bg-accent text-primary hover:bg-primary hover:text-primary-foreground",
+          )}
+          aria-label={
+            isSoldOut
+              ? `${product.name} is sold out`
+              : inCart
+                ? `Add another ${product.name} to cart, ${quantityInCart} in cart`
+                : `Add ${product.name} to cart`
+          }
           disabled={quantityInCart >= product.stock}
           onClick={() => onAddToCart(product)}
         >
-          {isSoldOut ? "Sold out" : "Add to Cart"}
+          {isSoldOut ? (
+            <span className="text-xs sm:text-sm">Sold out</span>
+          ) : inCart ? (
+            <>
+              <IconCheck className="hidden size-4 sm:block" stroke={2} />
+              <span className="sm:hidden">{quantityInCart}</span>
+              <span className="hidden sm:inline">In cart · {quantityInCart}</span>
+            </>
+          ) : (
+            <>
+              <IconShoppingBagPlus className="size-4.5" stroke={1.7} />
+              <span className="hidden sm:inline">Add</span>
+            </>
+          )}
         </Button>
       </div>
 

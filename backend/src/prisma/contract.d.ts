@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'e37f7f93be8879b0db1f4d6f342459fd7580c16309479510608eb76b049a59ca'>;
+  StorageHashBase<'243f6e606719eec2eb45ab028772016c0f9597739036046161edead82f5ad264'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -510,6 +510,7 @@ export namespace Models {
   export type public_Product = {
     allergens: FieldOutputTypes['public']['Product']['allergens'];
     category: FieldOutputTypes['public']['Product']['category'];
+    createdAt: FieldOutputTypes['public']['Product']['createdAt'];
     customCake: FieldOutputTypes['public']['Product']['customCake'];
     description: FieldOutputTypes['public']['Product']['description'];
     dietTags: FieldOutputTypes['public']['Product']['dietTags'];
@@ -1568,6 +1569,13 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly customCake: {
@@ -3302,6 +3310,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly createdAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly customCake: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
@@ -3388,6 +3404,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly allergens: { readonly column: 'allergens' };
                 readonly category: { readonly column: 'category' };
+                readonly createdAt: { readonly column: 'createdAt' };
                 readonly customCake: { readonly column: 'customCake' };
                 readonly description: { readonly column: 'description' };
                 readonly dietTags: { readonly column: 'dietTags' };

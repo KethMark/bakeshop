@@ -33,7 +33,7 @@ export const UserProfile = () => {
   const queryClient = useQueryClient();
 
   if (isPending) {
-    return <Skeleton className="h-9 w-9 rounded-full sm:w-24" />;
+    return <Skeleton className="size-10 rounded-full" />;
   }
 
   if (!session) {
@@ -69,9 +69,10 @@ export const UserProfile = () => {
         render={
           <Button
             variant="ghost"
-            size="lg"
-            className="rounded-full px-2 sm:px-3"
+            size="icon-lg"
+            className="size-10 rounded-full"
             aria-label="Account menu"
+            title="Account"
           >
             <Avatar size="sm">
               <AvatarImage
@@ -82,7 +83,6 @@ export const UserProfile = () => {
               <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
               <AvatarBadge className="bg-green-600 dark:bg-green-800" />
             </Avatar>
-            <span className="hidden sm:inline">Account</span>
           </Button>
         }
       />

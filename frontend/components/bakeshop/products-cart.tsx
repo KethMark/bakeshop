@@ -72,11 +72,12 @@ export function ProductCart({
           <Button
             type="button"
             variant="ghost"
-            size="lg"
-            className="relative rounded-full px-2 sm:px-3"
+            size="icon-lg"
+            className="relative size-10 rounded-full"
             aria-label={`Open cart, ${itemCount} ${
               itemCount === 1 ? "item" : "items"
             }`}
+            title={`Cart (${itemCount} ${itemCount === 1 ? "item" : "items"})`}
           >
             <span className="relative">
               <IconShoppingBag className="size-5.5!" stroke={1.5} />
@@ -84,13 +85,12 @@ export function ProductCart({
               {itemCount > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-2 -right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+                  className="absolute -top-2 -right-2.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground ring-2 ring-background"
                 >
                   {itemCount > 99 ? "99+" : itemCount}
                 </span>
               )}
             </span>
-            <span className="hidden sm:inline">Cart</span>
           </Button>
         }
       />

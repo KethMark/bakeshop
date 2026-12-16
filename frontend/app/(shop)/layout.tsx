@@ -12,7 +12,7 @@ export default function ShopLayout({
   return (
     <>
       <SiteNav />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-16 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-24 sm:px-6">
         {children}
       </main>
       <SiteFooter />

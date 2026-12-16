@@ -83,7 +83,8 @@ function CartButton() {
   );
 }
 
-// Pages with their own link, like "My Orders"
+// Pages with their own link, like "My Orders". On desktop, My Orders lives in
+// the account menu instead, to keep the header uncluttered.
 const pageLinks = [
   { href: "/orders", label: "My Orders", icon: IconReceipt },
   { href: "/custom-cake", label: "Custom cake", icon: IconCake },
@@ -145,14 +146,16 @@ function DesktopLinks() {
         </ProductsLink>
       ))}
 
-      {pageLinks.map(({ href, label }) => (
+      {pageLinks
+        .filter(({ href }) => href !== "/orders")
+        .map(({ href, label }) => (
         <Suspense
           key={href}
           fallback={<PageLink href={href} label={label} current={false} />}
         >
           <CurrentPageLink href={href} label={label} />
         </Suspense>
-      ))}
+        ))}
     </nav>
   );
 }
@@ -230,8 +233,9 @@ export function SiteNav() {
       </div>
 
       <header className="sticky top-0 z-40 border-b bg-background">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:flex-nowrap">
-          <div className="flex items-center gap-1">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:flex-nowrap lg:gap-x-6">
+          {/* shrink-0 so the logo never gets squeezed under the links */}
+          <div className="flex shrink-0 items-center gap-1">
             <MobileMenu />
             <Link href="/" className="shrink-0">
               <BrandLogo className="h-9 lg:h-10" />
@@ -244,7 +248,7 @@ export function SiteNav() {
             <ProductSearch />
           </div>
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             <UserProfile />
             <Suspense fallback={null}>
               <CartButton />

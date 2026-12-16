@@ -31,8 +31,10 @@ function FilterSelect({
   options,
   onChange,
   className,
+  prefix,
 }: {
   label: string;
+  prefix?: string;
   value: string;
   options: Option[];
   onChange: (value: string) => void;
@@ -51,6 +53,9 @@ function FilterSelect({
           className,
         )}
       >
+        {prefix && (
+          <span className="font-normal text-muted-foreground">{prefix}</span>
+        )}
         <SelectValue />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} align="start">
@@ -85,7 +90,8 @@ export function ProductFilters() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+    // Phones scroll the filters sideways; larger screens wrap them
+    <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 sm:gap-3 [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">
       <FilterSelect
         label="Category"
         value={params.get("category") ?? ALL}
@@ -104,7 +110,7 @@ export function ProductFilters() {
         label="Availability"
         value={params.get("stock") ?? ALL}
         options={[
-          { value: ALL, label: "All items" },
+          { value: ALL, label: "Availability" },
           { value: "in", label: "In stock only" },
         ]}
         onChange={(value) => setFilter("stock", value)}
@@ -138,6 +144,7 @@ export function ProductFilters() {
         label="Sort by"
         value={params.get("sort") ?? DEFAULT_SORT}
         options={sortOptions}
+        prefix="Sort:"
         onChange={(value) => setParam("sort", value)}
         className="border-border bg-background sm:ml-auto"
       />
