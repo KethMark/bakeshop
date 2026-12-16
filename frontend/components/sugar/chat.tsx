@@ -327,9 +327,12 @@ export function sendToSugar(text: string) {
   void sugarChat.sendMessage({ text });
 }
 
-export function resetSugarChat() {
-  void sugarChat.stop();
+// Starts over: waits for any reply in progress to stop, then clears the
+// messages and any error left from the last request
+export async function resetSugarChat() {
+  await sugarChat.stop();
   sugarChat.messages = [];
+  sugarChat.clearError();
 }
 
 type PreviewImage = { url: string; filename: string };
@@ -607,11 +610,6 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
               {link.label}
             </ResultLink>
           ))}
-          {browseHref && (
-            <ResultLink href={browseHref} products>
-              Browse all products
-            </ResultLink>
-          )}
           {suggested.length === 1 &&
             suggested.map((product) => (
               <div
@@ -650,7 +648,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                   className="flex items-center gap-3 p-3 transition-colors hover:bg-muted"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
+                    <span className="line-clamp-2 text-sm font-medium">
                       {product.name}
                     </span>
                     <span className="block text-xs text-muted-foreground">
@@ -697,7 +695,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-md outline-none hover:underline focus-visible:underline"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">
+                      <span className="line-clamp-2 text-sm font-medium">
                         {product.name}
                       </span>
                       <span className="block text-xs text-muted-foreground">
@@ -713,6 +711,12 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                 </div>
               ))}
             </div>
+          )}
+          {/* Under the products, so the picks come first */}
+          {browseHref && (
+            <ResultLink href={browseHref} products>
+              Browse all products
+            </ResultLink>
           )}
           {needsSignIn && (
             <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
@@ -1054,7 +1058,7 @@ export function SugarChat() {
           </div>
         )}
 
-        <div className="mx-auto w-full max-w-175 px-4 pt-2">
+        <div className="mx-auto w-full max-w-175 px-4 pt-2 @md:px-8">
           {error && (
             <p
               role="alert"

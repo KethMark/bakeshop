@@ -3,12 +3,7 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import {
-  IconCake,
-  IconChevronDown,
-  IconMenu2,
-  IconReceipt,
-} from "@tabler/icons-react";
+import { IconChevronDown, IconMenu2 } from "@tabler/icons-react";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -85,8 +80,8 @@ function CartButton() {
 
 // Pages with their own link, like "My Orders"
 const pageLinks = [
-  { href: "/orders", label: "My Orders", icon: IconReceipt },
-  { href: "/custom-cake", label: "Custom cake", icon: IconCake },
+  { href: "/orders", label: "My Orders" },
+  { href: "/custom-cake", label: "Custom cake" },
 ] as const;
 
 type PageLinkProps = { href: string; label: string; current: boolean };
@@ -196,14 +191,13 @@ function MobileMenu() {
               {label}
             </ProductsLink>
           ))}
-          {pageLinks.map(({ href, label, icon: Icon }) => (
+          {pageLinks.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
               onNavigate={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-base font-medium hover:bg-muted"
+              className="rounded-xl px-3 py-2.5 text-base font-medium hover:bg-muted"
             >
-              <Icon className="size-5" stroke={1.5} aria-hidden="true" />
               {label}
             </Link>
           ))}

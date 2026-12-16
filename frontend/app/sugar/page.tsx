@@ -1,11 +1,13 @@
-import { SugarBackButton } from "@/components/sugar/back-button";
+import { SugarPageHeader } from "@/components/sugar/page-header";
 import { SugarChat } from "@/components/sugar/chat";
 
 export default function Page() {
   return (
-    <div className="relative h-dvh w-full pt-16 lg:pt-0">
-      <SugarBackButton />
-      <SugarChat />
+    <div className="flex h-dvh w-full flex-col">
+      <SugarPageHeader />
+      <div className="min-h-0 flex-1">
+        <SugarChat />
+      </div>
     </div>
   );
 }
