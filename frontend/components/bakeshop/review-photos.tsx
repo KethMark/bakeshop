@@ -69,6 +69,7 @@ export function ReviewPhotos({
             >
               <Image
                 src={photo}
+                unoptimized
                 alt=""
                 fill
                 sizes="64px"
@@ -111,6 +112,7 @@ export function ReviewPhotos({
                 >
                   <Image
                     src={photo}
+                    unoptimized
                     alt={`Photo ${photoIndex + 1} of ${count} from ${name}`}
                     width={1000}
                     height={1000}

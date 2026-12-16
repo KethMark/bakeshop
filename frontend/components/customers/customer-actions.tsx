@@ -228,6 +228,7 @@ export function RemoveReviewDialog({
               <div className="relative h-40 overflow-hidden rounded-lg bg-muted">
                 <Image
                   src={target.review.photos[photo] ?? ""}
+                  unoptimized
                   alt=""
                   fill
                   sizes="400px"

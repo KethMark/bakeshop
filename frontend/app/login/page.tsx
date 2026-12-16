@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/input-group";
 import { emailOtp, signIn } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { toast } from "@/components/ui/toast";
+import { drawerToast } from "@/components/ui/toast";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { SHOP_EMAIL } from "@/lib/concerns";
 
@@ -50,7 +50,7 @@ export default function LoginPage() {
     const url = new URL(window.location.href);
     const error = url.searchParams.get("error");
     if (!error) return;
-    toast.add(
+    drawerToast.add(
       error === "ACCOUNT_BLOCKED"
         ? {
             title: blockedMessage,
@@ -85,7 +85,7 @@ export default function LoginPage() {
       // The shop's server couldn't be reached
     }
     setGooglePending(false);
-    toast.add({
+    drawerToast.add({
       title: "Could not sign in with Google. Please try again.",
       type: "error",
     });
@@ -105,13 +105,18 @@ export default function LoginPage() {
       setResendIn(RESEND_WAIT);
       return true;
     } catch (error) {
-      const tooMany = (error as { status?: number })?.status === 429;
-      toast.add({
-        title: tooMany
-          ? "Too many codes asked for. Please wait a minute and try again."
-          : "Could not send the code. Please try again.",
-        type: "error",
-      });
+      const { status, code } = (error ?? {}) as { status?: number; code?: string };
+      drawerToast.add(
+        code === "ACCOUNT_BLOCKED"
+          ? { title: blockedMessage, type: "error", timeout: 0 }
+          : {
+              title:
+                status === 429
+                  ? "Too many codes asked for. Please wait a minute and try again."
+                  : "Could not send the code. Please try again.",
+              type: "error",
+            },
+      );
       return false;
     } finally {
       setSending(false);
@@ -132,7 +137,7 @@ export default function LoginPage() {
   const resend = async () => {
     if (!sentTo || resendIn > 0) return;
     if (await sendCode(sentTo)) {
-      toast.add({ title: `New code sent to ${sentTo}`, type: "success" });
+      drawerToast.add({ title: `New code sent to ${sentTo}`, type: "success" });
       codeInput.current?.focus();
     }
   };

@@ -37,7 +37,16 @@ export function useCart() {
 
   const { data: items = [] } = useQuery({
     queryKey: cartQueryKey,
-    queryFn: async () => (await cartApi.get<CartItem[]>("/")).data,
+    queryFn: async () => {
+      try {
+        return (await cartApi.get<CartItem[]>("/")).data;
+      } catch (error) {
+        // Signed out, including when the session ended elsewhere (such as an
+        // admin blocking the account): the cart is empty, not the last one seen
+        if (isAxiosError(error) && error.response?.status === 401) return [];
+        throw error;
+      }
+    },
     retry: false,
   });
 

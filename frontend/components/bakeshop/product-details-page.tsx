@@ -174,6 +174,7 @@ function ProductInfo({ product }: { product: Product }) {
               <div className="relative h-[60dvh] w-[calc(100vw-3.5rem)] max-w-3xl">
                 <Image
                   src={product.image}
+                  unoptimized
                   alt={product.name}
                   fill
                   sizes="(min-width: 800px) 768px, 100vw"

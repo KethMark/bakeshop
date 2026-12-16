@@ -59,6 +59,7 @@ export function CakeRequestCard({ request }: { request: SentCakeRequest }) {
           {request.photo ? (
             <Image
               src={request.photo}
+              unoptimized
               alt=""
               fill
               sizes="80px"

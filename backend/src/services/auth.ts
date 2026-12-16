@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { betterAuth } from "better-auth";
 import { Pool } from "pg";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
 import { db } from "../prisma/db.js";
 import { sendEmail, signInCodeEmail } from "./email.service.js";
@@ -10,6 +10,13 @@ const databaseUrl = process.env["DATABASE_URL"];
 
 if (!databaseUrl) {
   throw new Error("DATABASE_URL is not set");
+}
+
+function blockedError() {
+  return new APIError("FORBIDDEN", {
+    code: "ACCOUNT_BLOCKED",
+    message: "This account is blocked.",
+  });
 }
 
 export const auth = betterAuth({
@@ -40,22 +47,30 @@ export const auth = betterAuth({
       },
     }),
   ],
+  hooks: {
+    // A blocked account gets no sign-in code, and the sign-in page says why.
+    // Checked here because an error thrown while sending the code is only
+    // logged, and the page would wait for an email that never comes.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/email-otp/send-verification-otp") return;
+      const email = String(ctx.body?.email ?? "").toLowerCase();
+      const user = await db.orm.public.User.where({ email })
+        .include("block")
+        .first();
+      if (user?.block) throw blockedError();
+    }),
+  },
   databaseHooks: {
     session: {
       create: {
         // A blocked account can't sign in. Google sends the code to the
         // login page as ?error=ACCOUNT_BLOCKED; the email code sign-in
-        // answers with it.
+        // answers with it (normally already when the code is asked for).
         async before(session) {
           const block = await db.orm.public.AccountBlock.where({
             userId: session.userId,
           }).first();
-          if (block) {
-            throw new APIError("FORBIDDEN", {
-              code: "ACCOUNT_BLOCKED",
-              message: "This account is blocked.",
-            });
-          }
+          if (block) throw blockedError();
         },
       },
     },
