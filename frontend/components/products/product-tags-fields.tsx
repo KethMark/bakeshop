@@ -7,7 +7,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   allergens,
   dietTags,
@@ -118,20 +118,17 @@ function TagCheckbox({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant={checked ? "default" : "outline"}
+      size="sm"
       aria-pressed={checked}
       onClick={() => onCheckedChange(!checked)}
-      className={cn(
-        "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-[13px] transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
-        checked
-          ? "border-primary bg-primary text-primary-foreground"
-          : "bg-background text-foreground hover:bg-muted",
-      )}
+      className="h-8 rounded-full px-3 text-[13px] font-normal"
     >
-      {checked && <IconCheck className="size-3.5" stroke={2} />}
+      {checked && <IconCheck data-icon="inline-start" stroke={2} />}
       {label}
-    </button>
+    </Button>
   );
 }
 
