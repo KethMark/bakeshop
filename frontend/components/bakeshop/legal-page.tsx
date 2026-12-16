@@ -19,7 +19,7 @@ export function LegalPage({
           This is placeholder text. Have it reviewed before the shop goes live.
         </p>
       </header>
-      <div className="space-y-6 leading-relaxed text-foreground/90 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-primary [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
+      <div className="space-y-6 leading-relaxed text-foreground/90 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-primary [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_ul+p]:mt-3 [&_p+ul]:mt-2 [&_ul_ul]:mt-1">
         {children}
       </div>
     </article>
