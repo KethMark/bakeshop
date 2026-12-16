@@ -27,7 +27,8 @@ const MAX_STEPS = 15;
 const shopFacts = `Shop facts
 - Orders are delivered to the customer's address. Use getDeliveryFee for the fee.
 - Payment is cash on delivery only. GCash and card payments are not available yet.
-- Prices are in Philippine pesos (₱).`;
+- Prices are in Philippine pesos (₱).
+- The shop's email is aseronberou@gmail.com. Customers can also use the Contact us form in the page footer.`;
 
 const reviewsRule = `Reviews
 - For what customers think of a product, use getProductReviews. Summarize the main points in a sentence or two, and mention the rating and number of reviews.
@@ -86,6 +87,10 @@ Custom cakes
 - When they want it sent and the flavor and date are known, call sendCustomCakeRequest with the draft's code and the final details. Dates must be on or after the earliest date in the tool's description.
 - After sending, say the shop will reply with the final price on My Orders, and that nothing is ordered or paid until they accept it.
 - The estimate isn't the final price. Custom cakes need at least ${LEAD_DAYS} days.
+
+Contacting the shop
+- For an order problem or refund, a review to report, a privacy request, an account question, or anything else the shop needs to handle, call draftConcern with the topic, the order code if it's about an order (use getMyOrders to find it), and their message written in their own words. "Suggest contacting the shop" means this too.
+- The app shows the contact form filled in. In one sentence, ask them to check it and tap Send. For an order problem they must add a photo first. You can't send it for them, and the shop replies by email.
 
 Allergies and diets
 - For allergy, health or diet asks (less sugar, diabetes, nut allergy, gluten-free, eggless), call getMenu with dietTags and/or avoidAllergens, plus search for any flavour they named. Then call showProducts with showTags true. The cards show the shop's tags, so don't list every allergen again.

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
+import { IconX } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -12,11 +13,7 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from "@/components/ui/carousel";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 type ReviewPhotosProps = {
@@ -25,11 +22,18 @@ type ReviewPhotosProps = {
   name: string;
   // Shown under the photo in the full view: the name, stars and comment
   caption?: ReactNode;
+  // Admins: an ✕ on each thumbnail to remove that photo
+  onRemove?: (index: number) => void;
 };
 
 // A review's photo thumbnails. Tapping one opens the full view, a carousel
 // of that review's photos only (swipe, arrows or arrow keys).
-export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
+export function ReviewPhotos({
+  photos,
+  name,
+  caption,
+  onRemove,
+}: ReviewPhotosProps) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [api, setApi] = useState<CarouselApi>();
@@ -52,33 +56,43 @@ export function ReviewPhotos({ photos, name, caption }: ReviewPhotosProps) {
     <>
       <div className="mt-2 flex gap-2">
         {photos.map((photo, photoIndex) => (
-          <Button
-            key={photo}
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setIndex(photoIndex);
-              setOpen(true);
-            }}
-            aria-label={`Open photo ${photoIndex + 1} of ${count} from ${name}`}
-            className="relative size-16 cursor-zoom-in overflow-hidden rounded-md bg-muted p-0"
-          >
-            <Image
-              src={photo}
-              alt=""
-              fill
-              sizes="64px"
-              loading="lazy"
-              className="object-cover"
-            />
-          </Button>
+          <div key={photo} className="relative">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIndex(photoIndex);
+                setOpen(true);
+              }}
+              aria-label={`Open photo ${photoIndex + 1} of ${count} from ${name}`}
+              className="relative size-16 cursor-zoom-in overflow-hidden rounded-md bg-muted p-0"
+            >
+              <Image
+                src={photo}
+                alt=""
+                fill
+                sizes="64px"
+                loading="lazy"
+                className="object-cover"
+              />
+            </Button>
+            {onRemove && (
+              <Button
+                type="button"
+                size="icon-xs"
+                onClick={() => onRemove(photoIndex)}
+                aria-label={`Remove photo ${photoIndex + 1}`}
+                className="absolute -top-1.5 -right-1.5 size-5.5 rounded-full border-2 border-background"
+              >
+                <IconX />
+              </Button>
+            )}
+          </div>
         ))}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          className="max-h-[calc(100dvh-1rem)] gap-3 overflow-y-auto p-4 sm:max-w-3xl"
-        >
+        <DialogContent className="max-h-[calc(100dvh-1rem)] gap-3 overflow-y-auto p-4 sm:max-w-3xl">
           <DialogTitle className="text-sm font-normal text-muted-foreground tabular-nums">
             {index + 1} / {count}
             <span className="sr-only"> photos from {name}</span>

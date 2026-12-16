@@ -1,0 +1,175 @@
+import { randomUUID } from "node:crypto";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+
+import {
+  productImageBucket,
+  productStorage,
+} from "../config/product-storage.js";
+import { db } from "../prisma/db.js";
+import { findCustomer } from "./cart.service.js";
+import { productImageUrl, toProductWebp } from "./product-image.service.js";
+
+// The ConcernTopic and ConcernStatus enums in prisma/contract.prisma; keep
+// frontend/lib/concerns.ts in sync
+export const ORDER_PROBLEM = "Order problem or refund";
+export const CONCERN_TOPICS = [
+  ORDER_PROBLEM,
+  "Report a review",
+  "Privacy request",
+  "Account",
+  "Other",
+] as const;
+export const CONCERN_STATUSES = ["New", "In progress", "Resolved"] as const;
+
+export type ConcernInput = {
+  topic: (typeof CONCERN_TOPICS)[number];
+  // The order code, e.g. ORD-2026-AB12
+  order: string | null;
+  reviewId: number | null;
+  message: string;
+  source: "form" | "sugar";
+};
+
+export class ConcernError extends Error {
+  readonly status: 404 | 415 | 422;
+
+  constructor(status: 404 | 415 | 422, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// Saves a customer's concern for the admin Concerns page. Order problems
+// need one of their own orders and a photo.
+export async function createConcern(
+  userId: string,
+  input: ConcernInput,
+  photo: Buffer | null,
+) {
+  const user = await db.orm.public.User.where({ id: userId }).first();
+  if (!user) throw new ConcernError(404, "Please sign in again.");
+
+  const customer = input.order ? await findCustomer(userId) : null;
+  const order =
+    input.order && customer
+      ? await db.orm.public.CustomerOrder.where({
+          orderId: input.order,
+          customerId: customer.id,
+        }).first()
+      : null;
+
+  if (input.order && !order) {
+    throw new ConcernError(404, "Pick one of your orders.");
+  }
+  if (input.topic === ORDER_PROBLEM && (!order || !photo)) {
+    throw new ConcernError(
+      422,
+      "For an order problem, pick the order and add a photo.",
+    );
+  }
+
+  let photoKey: string | null = null;
+  if (photo) {
+    const image = await toProductWebp(photo, 1600);
+    if ("status" in image) throw new ConcernError(image.status, image.message);
+    photoKey = `concerns/${userId}/${randomUUID()}.webp`;
+    await productStorage.send(
+      new PutObjectCommand({
+        Bucket: productImageBucket,
+        Key: photoKey,
+        Body: image.bytes,
+        ContentType: "image/webp",
+      }),
+    );
+  }
+
+  const concern = await db.orm.public.Concern.create({
+    userId,
+    topic: input.topic,
+    orderId: order?.id ?? null,
+    reviewId: input.reviewId,
+    message: input.message,
+    photoKey,
+    replyEmail: user.email,
+    source: input.source,
+  });
+  return { id: concern.id, code: concernCode(concern.id) };
+}
+
+export function concernCode(id: number) {
+  return `C-${1000 + id}`;
+}
+
+// Every concern, newest first, for the admin Concerns page (it filters by
+// status in the browser). Photo links work for an hour.
+export async function listConcerns() {
+  const concerns = await db.orm.public.Concern.include("user")
+    .include("order")
+    .orderBy((concern) => concern.id.desc())
+    .all();
+
+  // Reported reviews, with who wrote them, so the admin can open the
+  // writer's page and remove it there
+  const reviewIds = concerns.flatMap((concern) =>
+    concern.reviewId ? [concern.reviewId] : [],
+  );
+  const reviews = reviewIds.length
+    ? await db.orm.public.ProductReview.where((review) =>
+        review.id.in(reviewIds),
+      )
+        .include("customer", (customer) => customer.include("user"))
+        .include("product")
+        .all()
+    : [];
+
+  // null once the review is removed
+  function reviewSummary(id: number | null) {
+    const review = reviews.find((r) => r.id === id);
+    const writer = review?.customer?.user;
+    return review && writer
+      ? {
+          id: review.id,
+          product: review.product?.name ?? "",
+          comment: review.comment,
+          writer: { id: writer.id, name: writer.name },
+        }
+      : null;
+  }
+
+  return Promise.all(
+    concerns.map(async (concern) => ({
+      id: concern.id,
+      code: concernCode(concern.id),
+      topic: concern.topic,
+      status: concern.status,
+      message: concern.message,
+      source: concern.source,
+      createdAt: concern.createdAt,
+      resolvedAt: concern.resolvedAt,
+      customer: {
+        id: concern.user.id,
+        name: concern.user.name,
+        email: concern.replyEmail,
+      },
+      order: concern.order?.orderId ?? null,
+      review: reviewSummary(concern.reviewId),
+      photo: concern.photoKey ? await productImageUrl(concern.photoKey) : null,
+    })),
+  );
+}
+
+// Moves a concern to another status. Resolving records who and when;
+// reopening clears it.
+export async function setConcernStatus(
+  id: number,
+  status: (typeof CONCERN_STATUSES)[number],
+  adminId: string,
+) {
+  const resolved = status === "Resolved";
+  const updated = await db.orm.public.Concern.where({ id }).update({
+    status,
+    resolvedAt: resolved ? new Date() : null,
+    resolvedById: resolved ? adminId : null,
+  });
+  if (!updated) throw new ConcernError(404, "Concern not found.");
+}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { LegalPage } from "@/components/bakeshop/legal-page";
+import { LegalContact, LegalPage } from "@/components/bakeshop/legal-page";
 
 export const metadata: Metadata = {
   title: "Privacy Policy · Whiskly Bakeshop",
@@ -48,6 +48,15 @@ export default function PrivacyPage() {
           <li>
             <strong>Reviews:</strong> your rating, what you write, and any
             photos you add. Reviews are shown publicly on the product.
+          </li>
+          <li>
+            <strong>Messages to the shop:</strong> what you send through our
+            contact form or Sugar, with your account email for the reply, the
+            order it&apos;s about, and any photo you add.
+          </li>
+          <li>
+            <strong>Account blocks:</strong> if we block an account for misuse,
+            we record the reason, a staff note, and when it happened.
           </li>
           <li>
             <strong>Your cart</strong>, so it&apos;s still there when you come
@@ -181,6 +190,10 @@ export default function PrivacyPage() {
             Orders and custom cake records: as long as tax and accounting rules
             require. After that we delete or anonymize them.
           </li>
+          <li>
+            Messages to the shop and account blocks: while you have an account,
+            and deleted with it.
+          </li>
           <li>Sign-in codes: 5 minutes.</li>
           <li>Rider route history: 30 days.</li>
           <li>Sugar chats: not kept by us.</li>
@@ -202,10 +215,11 @@ export default function PrivacyPage() {
           You can ask to see, correct, download, or delete your personal
           information, or object to how we use it, including its use with AI.
           You can delete your saved addresses and your reviews yourself at any
-          time. For anything else, contact Whiskly Bakeshop and we&apos;ll
-          respond within a reasonable time. If you aren&apos;t satisfied, you
-          can complain to the National Privacy Commission.
+          time. For anything else, contact us and we&apos;ll respond within a
+          reasonable time. If you aren&apos;t satisfied, you can complain to the
+          National Privacy Commission.
         </p>
+        <LegalContact>To make a privacy request</LegalContact>
       </section>
 
       <section>

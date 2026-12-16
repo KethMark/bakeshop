@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'243f6e606719eec2eb45ab028772016c0f9597739036046161edead82f5ad264'>;
+  StorageHashBase<'0afb85789c3eacc76aa6fe9f722cbf767c48855a8396c4f99dfeb8c091ed835d'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -277,6 +277,18 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly Concern: {
+        readonly status: {
+          readonly output: 'New' | 'In progress' | 'Resolved';
+          readonly input: 'New' | 'In progress' | 'Resolved';
+        };
+        readonly topic: {
+          readonly output:
+            'Order problem or refund' | 'Report a review' | 'Privacy request' | 'Account' | 'Other';
+          readonly input:
+            'Order problem or refund' | 'Report a review' | 'Privacy request' | 'Account' | 'Other';
+        };
+      };
       readonly CustomCakeRequest: {
         readonly status: {
           readonly output: 'Draft' | 'New' | 'Price sent' | 'Accepted' | 'Declined' | 'Cancelled';
@@ -326,6 +338,18 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly Concern: {
+      readonly status: {
+        readonly output: 'New' | 'In progress' | 'Resolved';
+        readonly input: 'New' | 'In progress' | 'Resolved';
+      };
+      readonly topic: {
+        readonly output:
+          'Order problem or refund' | 'Report a review' | 'Privacy request' | 'Account' | 'Other';
+        readonly input:
+          'Order problem or refund' | 'Report a review' | 'Privacy request' | 'Account' | 'Other';
+      };
+    };
     readonly CustomCakeRequest: {
       readonly status: {
         readonly output: 'Draft' | 'New' | 'Price sent' | 'Accepted' | 'Declined' | 'Cancelled';
@@ -389,6 +413,15 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_AccountBlock = {
+    blockedAt: FieldOutputTypes['public']['AccountBlock']['blockedAt'];
+    blockedById: FieldOutputTypes['public']['AccountBlock']['blockedById'];
+    note: FieldOutputTypes['public']['AccountBlock']['note'];
+    reason: FieldOutputTypes['public']['AccountBlock']['reason'];
+    userId: FieldOutputTypes['public']['AccountBlock']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_BakePlanNote = {
     createdAt: FieldOutputTypes['public']['BakePlanNote']['createdAt'];
     day: FieldOutputTypes['public']['BakePlanNote']['day'];
@@ -403,6 +436,24 @@ export namespace Models {
     customer: public_Customer;
     product: public_Product;
     readonly [RelationKeys]?: 'customer' | 'product';
+  };
+  export type public_Concern = {
+    createdAt: FieldOutputTypes['public']['Concern']['createdAt'];
+    id: FieldOutputTypes['public']['Concern']['id'];
+    message: FieldOutputTypes['public']['Concern']['message'];
+    orderId: FieldOutputTypes['public']['Concern']['orderId'];
+    photoKey: FieldOutputTypes['public']['Concern']['photoKey'];
+    replyEmail: FieldOutputTypes['public']['Concern']['replyEmail'];
+    resolvedAt: FieldOutputTypes['public']['Concern']['resolvedAt'];
+    resolvedById: FieldOutputTypes['public']['Concern']['resolvedById'];
+    reviewId: FieldOutputTypes['public']['Concern']['reviewId'];
+    source: FieldOutputTypes['public']['Concern']['source'];
+    status: FieldOutputTypes['public']['Concern']['status'];
+    topic: FieldOutputTypes['public']['Concern']['topic'];
+    userId: FieldOutputTypes['public']['Concern']['userId'];
+    order: public_CustomerOrder | null;
+    user: public_User;
+    readonly [RelationKeys]?: 'order' | 'user';
   };
   export type public_CustomCakeRequest = {
     code: FieldOutputTypes['public']['CustomCakeRequest']['code'];
@@ -466,10 +517,11 @@ export namespace Models {
     shippingFee: FieldOutputTypes['public']['CustomerOrder']['shippingFee'];
     status: FieldOutputTypes['public']['CustomerOrder']['status'];
     cakeRequest: public_CustomCakeRequest | null;
+    concerns: public_Concern[];
     customer: public_Customer;
     delivery: public_OrderDelivery | null;
     items: public_OrderItem[];
-    readonly [RelationKeys]?: 'cakeRequest' | 'customer' | 'delivery' | 'items';
+    readonly [RelationKeys]?: 'cakeRequest' | 'concerns' | 'customer' | 'delivery' | 'items';
   };
   export type public_DeliverySettings = {
     dropOffRange: FieldOutputTypes['public']['DeliverySettings']['dropOffRange'];
@@ -613,6 +665,8 @@ export namespace Models {
     role: FieldOutputTypes['public']['User']['role'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     accounts: public_Account[];
+    block: public_AccountBlock | null;
+    concerns: public_Concern[];
     customer: public_Customer | null;
     deliveries: public_OrderDelivery[];
     riderLocation: public_RiderLocation | null;
@@ -621,6 +675,8 @@ export namespace Models {
     sessions: public_Session[];
     readonly [RelationKeys]?:
       | 'accounts'
+      | 'block'
+      | 'concerns'
       | 'customer'
       | 'deliveries'
       | 'riderLocation'
@@ -654,8 +710,10 @@ export namespace Models {
 export declare const models: {
   public: {
     Account: Models.public_Account;
+    AccountBlock: Models.public_AccountBlock;
     BakePlanNote: Models.public_BakePlanNote;
     CartItem: Models.public_CartItem;
+    Concern: Models.public_Concern;
     CustomCakeRequest: Models.public_CustomCakeRequest;
     Customer: Models.public_Customer;
     CustomerAddress: Models.public_CustomerAddress;
@@ -800,6 +858,59 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly AccountBlock: {
+              columns: {
+                readonly blockedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly blockedById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly note: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AccountBlock';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly BakePlanNote: {
               columns: {
                 readonly createdAt: {
@@ -893,6 +1004,147 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Product';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Concern: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly message: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly orderId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly photoKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly replyEmail: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly resolvedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly resolvedById: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly reviewId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly source: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'New'>;
+                  };
+                  readonly many: false;
+                };
+                readonly topic: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Concern_orderId_idx_d284871b';
+                  readonly prefix: 'Concern_orderId_idx';
+                  readonly columns: readonly ['orderId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Concern_status_id_idx_49836d5f';
+                  readonly prefix: 'Concern_status_id_idx';
+                  readonly columns: readonly ['status', 'id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Concern_userId_idx_a489d58a';
+                  readonly prefix: 'Concern_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Concern';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Concern';
+                    readonly columns: readonly ['orderId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CustomerOrder';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -2365,6 +2617,20 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['Cakes', 'Cupcakes', 'Tarts', 'Seasonal'];
             };
+            readonly ConcernStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['New', 'In progress', 'Resolved'];
+            };
+            readonly ConcernTopic: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'Order problem or refund',
+                'Report a review',
+                'Privacy request',
+                'Account',
+                'Other',
+              ];
+            };
             readonly CustomCakeStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly [
@@ -2401,11 +2667,16 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly AccountBlock: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AccountBlock';
+    };
     readonly BakePlanNote: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'BakePlanNote';
     };
     readonly CartItem: { readonly namespace: 'public' & NamespaceId; readonly model: 'CartItem' };
+    readonly Concern: { readonly namespace: 'public' & NamespaceId; readonly model: 'Concern' };
     readonly CustomCakeRequest: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'CustomCakeRequest';
@@ -2571,6 +2842,56 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly AccountBlock: {
+            readonly fields: {
+              readonly blockedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly blockedById: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly note: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reason: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'AccountBlock';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly blockedAt: { readonly column: 'blockedAt' };
+                readonly blockedById: { readonly column: 'blockedById' };
+                readonly note: { readonly column: 'note' };
+                readonly reason: { readonly column: 'reason' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly BakePlanNote: {
             readonly fields: {
               readonly createdAt: {
@@ -2654,6 +2975,112 @@ type ContractBase = Omit<
                 readonly productId: { readonly column: 'productId' };
                 readonly quantity: { readonly column: 'quantity' };
                 readonly selected: { readonly column: 'selected' };
+              };
+            };
+          };
+          readonly Concern: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly message: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly orderId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly photoKey: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly replyEmail: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly resolvedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly resolvedById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly reviewId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly source: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly topic: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly order: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CustomerOrder';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['orderId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Concern';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly message: { readonly column: 'message' };
+                readonly orderId: { readonly column: 'orderId' };
+                readonly photoKey: { readonly column: 'photoKey' };
+                readonly replyEmail: { readonly column: 'replyEmail' };
+                readonly resolvedAt: { readonly column: 'resolvedAt' };
+                readonly resolvedById: { readonly column: 'resolvedById' };
+                readonly reviewId: { readonly column: 'reviewId' };
+                readonly source: { readonly column: 'source' };
+                readonly status: { readonly column: 'status' };
+                readonly topic: { readonly column: 'topic' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -3034,6 +3461,17 @@ type ContractBase = Omit<
                 };
                 readonly cardinality: '1:1';
                 readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['orderId'];
+                };
+              };
+              readonly concerns: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Concern';
+                };
+                readonly cardinality: '1:N';
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['orderId'];
@@ -3929,6 +4367,29 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['userId'];
                 };
               };
+              readonly block: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AccountBlock';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly concerns: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Concern';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly customer: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4146,6 +4607,24 @@ type ContractBase = Omit<
               { readonly name: 'Seasonal'; readonly value: 'Seasonal' },
             ];
           };
+          readonly ConcernStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'New'; readonly value: 'New' },
+              { readonly name: 'InProgress'; readonly value: 'In progress' },
+              { readonly name: 'Resolved'; readonly value: 'Resolved' },
+            ];
+          };
+          readonly ConcernTopic: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Order'; readonly value: 'Order problem or refund' },
+              { readonly name: 'Review'; readonly value: 'Report a review' },
+              { readonly name: 'Privacy'; readonly value: 'Privacy request' },
+              { readonly name: 'Account'; readonly value: 'Account' },
+              { readonly name: 'Other'; readonly value: 'Other' },
+            ];
+          };
           readonly CustomCakeStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -4187,6 +4666,18 @@ type ContractBase = Omit<
             { readonly name: 'Cupcakes'; readonly value: 'Cupcakes' },
             { readonly name: 'Tarts'; readonly value: 'Tarts' },
             { readonly name: 'Seasonal'; readonly value: 'Seasonal' },
+          ];
+          readonly ConcernStatus: readonly [
+            { readonly name: 'New'; readonly value: 'New' },
+            { readonly name: 'InProgress'; readonly value: 'In progress' },
+            { readonly name: 'Resolved'; readonly value: 'Resolved' },
+          ];
+          readonly ConcernTopic: readonly [
+            { readonly name: 'Order'; readonly value: 'Order problem or refund' },
+            { readonly name: 'Review'; readonly value: 'Report a review' },
+            { readonly name: 'Privacy'; readonly value: 'Privacy request' },
+            { readonly name: 'Account'; readonly value: 'Account' },
+            { readonly name: 'Other'; readonly value: 'Other' },
           ];
           readonly CustomCakeStatus: readonly [
             { readonly name: 'Draft'; readonly value: 'Draft' },

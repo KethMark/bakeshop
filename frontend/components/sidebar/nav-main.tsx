@@ -5,6 +5,7 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "../ui/sidebar";
@@ -25,6 +26,8 @@ export function NavMain({
     title: string;
     url: string;
     icon?: Icon;
+    // A count shown on the right, like new concerns
+    badge?: number;
   }[];
 }) {
   const pathname = usePathname();
@@ -49,6 +52,11 @@ export function NavMain({
                 {item.icon && <item.icon stroke={1.5} />}
                 <span>{item.title}</span>
               </SidebarMenuButton>
+              {!!item.badge && (
+                <SidebarMenuBadge className="top-1/2! right-3 -translate-y-1/2 bg-destructive text-white!">
+                  {item.badge}
+                </SidebarMenuBadge>
+              )}
             </SidebarMenuItem>
           );
         })}

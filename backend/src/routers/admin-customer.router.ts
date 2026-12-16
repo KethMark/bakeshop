@@ -1,8 +1,11 @@
 import { Router, type ErrorRequestHandler } from "express";
 
 import {
+  blockCustomer,
   getCustomer,
   getCustomers,
+  removeReview,
+  unblockCustomer,
 } from "../controllers/admin-customer.controller.js";
 import { requireRole } from "../middlewares/require-role.js";
 
@@ -12,10 +15,14 @@ adminCustomerRouter.use(requireRole("ADMIN"));
 
 adminCustomerRouter.get("/", getCustomers);
 adminCustomerRouter.get("/:id", getCustomer);
+adminCustomerRouter.post("/:id/block", blockCustomer);
+adminCustomerRouter.delete("/:id/block", unblockCustomer);
+adminCustomerRouter.delete("/:id/reviews/:reviewId", removeReview);
+adminCustomerRouter.delete("/:id/reviews/:reviewId/photos/:index", removeReview);
 
 const handleAdminCustomerError: ErrorRequestHandler = (
   error,
-  _req,
+  req,
   res,
   next,
 ) => {
@@ -24,8 +31,13 @@ const handleAdminCustomerError: ErrorRequestHandler = (
     return;
   }
 
-  console.error("Could not load customers.", error);
-  res.status(500).json({ message: "Could not load customers." });
+  const message =
+    req.method === "GET"
+      ? "Could not load customers."
+      : "Could not save the change.";
+
+  console.error(message, error);
+  res.status(500).json({ message });
 };
 
 adminCustomerRouter.use(handleAdminCustomerError);

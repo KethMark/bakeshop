@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { cacheLife } from "next/cache";
-import { IconArrowUpRight } from "@tabler/icons-react";
+import { IconArrowUpRight, IconMail } from "@tabler/icons-react";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { SHOP_EMAIL } from "@/lib/concerns";
 import { paymentMethods } from "@/lib/payment-methods";
 import { categoryLinks, shopLinks } from "@/lib/product-filters";
 import { cn } from "@/lib/utils";
+import { ContactDialog } from "./contact-form";
 import { ProductsLink } from "./products-link";
 
 const linkStyles =
@@ -47,7 +50,7 @@ export function SiteFooter() {
   return (
     <footer className="bg-brand-banner text-sm text-primary/80">
       <div className="mx-auto max-w-7xl px-4 pt-10 pb-4 sm:px-6 sm:pt-12">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1.5fr_1.5fr]">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.3fr_1.5fr_1.4fr]">
           <div>
             <BrandLogo className="h-12" />
             <p className="mt-4 max-w-64 text-balance">
@@ -88,6 +91,32 @@ export function SiteFooter() {
               Sugar is AI and can make mistakes. Orders and cancellations
               always wait for your OK.
             </p>
+          </FooterColumn>
+
+          <FooterColumn title="Contact us">
+            <ul className="flex flex-col items-start gap-3">
+              <li>
+                <a
+                  href={`mailto:${SHOP_EMAIL}`}
+                  className={cn(linkStyles, "inline-flex items-center gap-1.5")}
+                >
+                  <IconMail className="size-4 shrink-0" stroke={1.5} />
+                  {SHOP_EMAIL}
+                </a>
+              </li>
+              <li>Guindulman, Bohol</li>
+            </ul>
+            <ContactDialog
+              trigger={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-4 bg-transparent"
+                />
+              }
+            >
+              Send us a message
+            </ContactDialog>
           </FooterColumn>
         </div>
 

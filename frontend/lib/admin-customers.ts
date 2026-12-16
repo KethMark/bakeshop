@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 
 import type { Customer, CustomerDetail } from "@/components/customers/schema";
@@ -33,6 +33,51 @@ export function useAdminCustomer(id: string) {
       return data;
     },
     retry: false,
+  });
+}
+
+export const blockReasons = [
+  "Fake orders",
+  "Offensive behaviour",
+  "Misusing Sugar",
+  "Other",
+] as const;
+
+// Blocking signs the customer out everywhere and stops them signing in
+export function useBlockCustomer(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (block: { reason: string; note: string } | null) => {
+      const url = `${adminCustomersUrl}/${encodeURIComponent(id)}/block`;
+      if (block) await axios.post(url, block, { withCredentials: true });
+      else await axios.delete(url, { withCredentials: true });
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: adminCustomersQueryKey }),
+  });
+}
+
+// Removes a review with its photos, or only one photo when index is given
+export function useRemoveReview(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      reviewId,
+      index,
+    }: {
+      reviewId: number;
+      index?: number;
+    }) => {
+      const photo = index === undefined ? "" : `/photos/${index}`;
+      await axios.delete(
+        `${adminCustomersUrl}/${encodeURIComponent(id)}/reviews/${reviewId}${photo}`,
+        { withCredentials: true },
+      );
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: adminCustomersQueryKey }),
   });
 }
 

@@ -5,11 +5,17 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { IconArrowRight } from "@tabler/icons-react";
-import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { emailOtp, signIn } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/toast";
 import { API_ORIGIN } from "@/lib/api-urls";
+import { SHOP_EMAIL } from "@/lib/concerns";
 
 const linkStyles =
   "rounded-sm text-primary underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -21,6 +27,9 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Where a signed-in person goes next: the server sends them on by role
 const afterSignIn = `${API_ORIGIN}/post-login`;
+
+// When an admin has blocked the account
+const blockedMessage = `This account is blocked. If you think this is a mistake, email ${SHOP_EMAIL}.`;
 
 export default function LoginPage() {
   const [googlePending, setGooglePending] = useState(false);
@@ -39,11 +48,18 @@ export default function LoginPage() {
   // A sign-in that fails on Google's side comes back as ?error=
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("error")) return;
-    toast.add({
-      title: "Sign-in didn't finish. Please try again.",
-      type: "error",
-    });
+    const error = url.searchParams.get("error");
+    if (!error) return;
+    toast.add(
+      error === "ACCOUNT_BLOCKED"
+        ? {
+            title: blockedMessage,
+            type: "error",
+            // Stays until closed
+            timeout: 0,
+          }
+        : { title: "Sign-in didn't finish. Please try again.", type: "error" },
+    );
     url.searchParams.delete("error");
     window.history.replaceState(null, "", url);
   }, []);
@@ -134,9 +150,11 @@ export default function LoginPage() {
         return;
       }
       setCodeError(
-        error.code === "TOO_MANY_ATTEMPTS"
-          ? "Too many tries. Get a new code."
-          : "That code is wrong or has expired.",
+        error.code === "ACCOUNT_BLOCKED"
+          ? blockedMessage
+          : error.code === "TOO_MANY_ATTEMPTS"
+            ? "Too many tries. Get a new code."
+            : "That code is wrong or has expired.",
       );
     } catch {
       setCodeError("Could not check the code. Please try again.");
@@ -171,8 +189,8 @@ export default function LoginPage() {
               </p>
 
               <form onSubmit={submitEmail} noValidate className="space-y-2">
-                <div className="relative">
-                  <Input
+                <InputGroup className="h-11">
+                  <InputGroupInput
                     type="email"
                     inputMode="email"
                     autoComplete="email"
@@ -185,18 +203,20 @@ export default function LoginPage() {
                     }}
                     aria-invalid={emailError !== null}
                     aria-describedby={emailError ? "email-error" : undefined}
-                    className="h-11 pr-13"
+                    className="pl-3"
                   />
-                  <Button
-                    type="submit"
-                    size="icon"
-                    aria-label="Send sign-in code"
-                    disabled={sending}
-                    className="absolute top-1/2 right-1.5 size-8.5 -translate-y-1/2 rounded-xl"
-                  >
-                    <IconArrowRight />
-                  </Button>
-                </div>
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      type="submit"
+                      variant="default"
+                      size="icon-sm"
+                      aria-label="Send sign-in code"
+                      disabled={sending}
+                    >
+                      <IconArrowRight />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
                 {emailError && (
                   <p id="email-error" className="text-destructive text-sm">
                     {emailError}
@@ -209,7 +229,7 @@ export default function LoginPage() {
               </div>
 
               <Button
-                className="w-full rounded-md py-4"
+                className="h-11 w-full"
                 disabled={googlePending}
                 onClick={signInWithGoogle}
               >
@@ -320,7 +340,7 @@ export default function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="w-full rounded-md py-4"
+                  className="h-11 w-full"
                   disabled={code.length !== CODE_LENGTH || verifying}
                 >
                   {verifying ? "Signing in…" : "Verify and sign in"}
@@ -330,7 +350,7 @@ export default function LoginPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full rounded-md py-4"
+                    className="h-11 w-full"
                     disabled={resendIn > 0 || sending}
                     onClick={resend}
                   >

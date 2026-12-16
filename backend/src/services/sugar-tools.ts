@@ -26,6 +26,7 @@ import {
 import { getOverview } from "./admin-overview.service.js";
 import { listAddresses } from "./address.service.js";
 import * as cartService from "./cart.service.js";
+import { CONCERN_TOPICS } from "./concern.service.js";
 import * as customCakeService from "./custom-cake.service.js";
 import { isDeliveryLocation } from "./delivery-locations.js";
 import { restockProduct, setParStock } from "./inventory.service.js";
@@ -674,6 +675,23 @@ export function customerTools(userId: string | null): ToolSet {
             return { signedIn: true as const, error: error.message };
           throw error;
         }
+      },
+    }),
+
+    draftConcern: tool({
+      description:
+        "Fill in the shop's contact form for the customer. The app shows it as a card; the customer checks it, adds a photo if needed and taps Send. Nothing is sent by this tool.",
+      inputSchema: z.object({
+        topic: z.enum(CONCERN_TOPICS),
+        order: orderCode.nullable().describe("The order it's about, or null"),
+        message: z
+          .string()
+          .max(1000)
+          .describe("The concern in the customer's own words, as they'd write it"),
+      }),
+      execute: async (draft) => {
+        if (!userId) return signedOut;
+        return { signedIn: true as const, ...draft };
       },
     }),
 

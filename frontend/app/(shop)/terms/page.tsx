@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LegalPage } from "@/components/bakeshop/legal-page";
+import { LegalContact, LegalPage } from "@/components/bakeshop/legal-page";
 
 export const metadata: Metadata = {
   title: "Terms of Service · Whiskly Bakeshop",
@@ -132,7 +132,8 @@ export default function TermsPage() {
           Reviews must be about a product you ordered, honest, and free of
           offensive content and other people&apos;s personal information. By
           posting a review, you let us show it and its photos in the shop. We
-          may remove reviews that break these rules.
+          may remove reviews, or single photos, that break these rules. To
+          report a review, use our contact form.
         </p>
       </section>
 
@@ -140,7 +141,10 @@ export default function TermsPage() {
         <h2>9. Fair use</h2>
         <p>
           Don&apos;t misuse the shop, place fake orders, or try to get into
-          parts of it you aren&apos;t meant to. We may close accounts that do.
+          parts of it you aren&apos;t meant to. Be respectful to our staff,
+          riders, and Sugar. We may block accounts that do these things. A
+          blocked account is signed out and can&apos;t sign in. If you think we
+          made a mistake, contact us.
         </p>
       </section>
 
@@ -159,9 +163,11 @@ export default function TermsPage() {
         <h2>11. Changes and contact</h2>
         <p>
           We may update these terms. The date at the top shows the latest
-          version. These terms follow the laws of the Philippines. For
-          questions, contact Whiskly Bakeshop in Guindulman, Bohol.
+          version. These terms follow the laws of the Philippines.
         </p>
+        <LegalContact>
+          For questions, refunds, or to delete your account
+        </LegalContact>
       </section>
     </LegalPage>
   );

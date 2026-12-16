@@ -25,14 +25,15 @@ export default async function Admin({
           } as React.CSSProperties
         }
       >
-        <AppSidebar />
-        <SidebarInset>
-          <SiteHeader />
-          <AdminQueryProvider>
+        {/* Around the sidebar too, so its Concerns count updates with the page */}
+        <AdminQueryProvider>
+          <AppSidebar />
+          <SidebarInset>
+            <SiteHeader />
             <TooltipProvider>{children}</TooltipProvider>
             <SugarLauncher />
-          </AdminQueryProvider>
-        </SidebarInset>
+          </SidebarInset>
+        </AdminQueryProvider>
       </SidebarProvider>
     </div>
   );

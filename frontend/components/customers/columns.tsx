@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { IconDotsVertical, IconEye, IconTrash } from "@tabler/icons-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -52,6 +53,11 @@ export const customerColumns = columnHelper.columns([
         >
           {row.original.name}
         </Link>
+        {row.original.blocked && (
+          <Badge variant="destructive" className="ml-2">
+            Blocked
+          </Badge>
+        )}
         <p className="truncate text-xs text-muted-foreground">
           {row.original.email}
         </p>

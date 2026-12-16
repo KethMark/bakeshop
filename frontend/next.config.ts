@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
   images: {
     // Product, custom cake and review photos are signed URLs from our storage bucket
     remotePatterns: storageEndpoint
-      ? ["/image/products/**", "/image/custom-cakes/**", "/image/reviews/**"].map((pathname) => ({
+      ? ["/image/products/**", "/image/custom-cakes/**", "/image/reviews/**", "/image/concerns/**"].map((pathname) => ({
           protocol: "https" as const,
           hostname: new URL(storageEndpoint).hostname,
           port: "",

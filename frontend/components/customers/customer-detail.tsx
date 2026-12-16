@@ -1,15 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   IconArrowLeft,
+  IconBan,
   IconMapPin,
   IconReceipt,
   IconShoppingBag,
   IconStar,
-  IconTrash,
 } from "@tabler/icons-react";
 
 import { ReviewPhotos } from "@/components/bakeshop/review-photos";
@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, useAdminCustomer } from "@/lib/admin-customers";
 import { peso } from "@/lib/products";
 
+import { BlockButton, RemoveReviewDialog } from "./customer-actions";
 import { Paged } from "./paged-list";
 import type { CustomerDetail } from "./schema";
 
@@ -77,6 +78,11 @@ export function CustomerDetailPage() {
 
 function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
   const { stats } = customer;
+  // The review (or one of its photos) the admin is about to remove
+  const [removing, setRemoving] = useState<{
+    review: CustomerDetail["reviews"][number];
+    index?: number;
+  } | null>(null);
 
   return (
     <>
@@ -85,17 +91,43 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
           <AvatarFallback>{initials(customer.name)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
-          <h1 className="font-serif text-3xl wrap-anywhere">{customer.name}</h1>
+          <h1 className="font-serif text-3xl wrap-anywhere">
+            {customer.name}{" "}
+            {customer.block && (
+              <Badge variant="destructive" className="align-middle font-sans">
+                Blocked
+              </Badge>
+            )}
+          </h1>
           <p className="text-xs text-muted-foreground">
             {customer.email} · Joined {formatDate(customer.joinedAt)}
           </p>
         </div>
-        {/* Deleting customers isn't available yet */}
-        <Button variant="outline" className="text-destructive" disabled>
-          <IconTrash aria-hidden="true" />
-          Delete
-        </Button>
+        <BlockButton customer={customer} />
       </header>
+
+      {customer.block && (
+        <p
+          role="status"
+          className="flex gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+        >
+          <IconBan
+            className="mt-0.5 size-5 shrink-0 text-destructive"
+            aria-hidden="true"
+          />
+          <span>
+            <span className="font-semibold">
+              Blocked on {formatDate(customer.block.blockedAt)}
+            </span>{" "}
+            · {customer.block.reason}
+            {customer.block.note && (
+              <span className="block text-xs text-muted-foreground wrap-anywhere">
+                Note: {customer.block.note}
+              </span>
+            )}
+          </span>
+        </p>
+      )}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Stat label="Orders" value={stats.orders} />
@@ -198,7 +230,11 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
               {(reviews) => (
                 <ul className="divide-y">
                   {reviews.map((review) => (
-                    <li key={review.id} className="px-4 py-3">
+                    <li
+                      key={review.id}
+                      id={`review-${review.id}`}
+                      className="scroll-mt-20 px-4 py-3 target:bg-brand-banner"
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <Link
                           href={`/products/${review.productId}`}
@@ -222,6 +258,7 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
                       <ReviewPhotos
                         photos={review.photos}
                         name={customer.name}
+                        onRemove={(index) => setRemoving({ review, index })}
                         caption={
                           <>
                             <span className="font-semibold">
@@ -235,9 +272,19 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
                           </>
                         }
                       />
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formatDate(review.createdAt)}
-                      </p>
+                      <div className="mt-0.5 flex items-center justify-between gap-2">
+                        <p className="text-xs text-muted-foreground">
+                          {formatDate(review.createdAt)}
+                        </p>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          className="text-destructive"
+                          onClick={() => setRemoving({ review })}
+                        >
+                          Remove review
+                        </Button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -280,6 +327,12 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
           )}
         </Section>
       </div>
+
+      <RemoveReviewDialog
+        customer={customer}
+        target={removing}
+        onClose={() => setRemoving(null)}
+      />
     </>
   );
 }
