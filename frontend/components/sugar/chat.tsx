@@ -327,9 +327,12 @@ export function sendToSugar(text: string) {
   void sugarChat.sendMessage({ text });
 }
 
-export function resetSugarChat() {
-  void sugarChat.stop();
+// Starts over: waits for any reply in progress to stop, then clears the
+// messages and any error left from the last request
+export async function resetSugarChat() {
+  await sugarChat.stop();
   sugarChat.messages = [];
+  sugarChat.clearError();
 }
 
 type PreviewImage = { url: string; filename: string };
