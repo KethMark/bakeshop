@@ -68,11 +68,18 @@ export function Storefront() {
         aria-label="Products"
         className="flex min-h-[calc(100dvh-8.5rem)] scroll-mt-34 flex-col gap-8 lg:min-h-[calc(100dvh-5.5rem)] lg:scroll-mt-22"
       >
-        <ProductFilters />
+        <div className="flex flex-col gap-4">
+          <div className="flex items-baseline gap-3">
+            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+              {category?.label ?? "Treats"} for you
+            </h2>
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {visible.length} {visible.length === 1 ? "item" : "items"}
+            </p>
+          </div>
 
-        <h2 className="text-xl font-bold sm:text-2xl">
-          {category?.label ?? "Treats"} For You!
-        </h2>
+          <ProductFilters />
+        </div>
 
         {visible.length === 0 ? (
           <EmptyState
@@ -93,7 +100,7 @@ export function Storefront() {
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8">
               {visible.slice(0, count).map((product) => (
                 <ProductCard
                   key={product.id}

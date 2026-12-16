@@ -1570,6 +1570,16 @@
                   "plane": "domain"
                 }
               },
+              "createdAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "customCake": {
                 "nullable": false,
                 "type": {
@@ -1699,6 +1709,9 @@
                 },
                 "category": {
                   "column": "category"
+                },
+                "createdAt": {
+                  "column": "createdAt"
                 },
                 "customCake": {
                   "column": "customCake"
@@ -3818,6 +3831,14 @@
                     "plane": "storage"
                   }
                 },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "customCake": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
@@ -4901,7 +4922,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e37f7f93be8879b0db1f4d6f342459fd7580c16309479510608eb76b049a59ca"
+    "storageHash": "243f6e606719eec2eb45ab028772016c0f9597739036046161edead82f5ad264"
   },
   "capabilities": {
     "postgres": {

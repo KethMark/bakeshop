@@ -55,7 +55,19 @@ export type Product = {
   dietTags: DietTag[];
   // From the product's reviews; { average: 0, count: 0 } when there are none
   rating: { average: number; count: number };
+  // When the product was added (ISO date); null for older products
+  createdAt?: string | null;
 };
+
+// How long a newly added product shows the "New" badge
+export const NEW_PRODUCT_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function isNewProduct(product: Pick<Product, "createdAt">) {
+  if (!product.createdAt) return false;
+  const added = new Date(product.createdAt).getTime();
+  return Date.now() - added < NEW_PRODUCT_DAYS * DAY_MS;
+}
 
 export const peso = new Intl.NumberFormat("en-PH", {
   style: "currency",

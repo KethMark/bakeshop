@@ -13,7 +13,9 @@ export function StorefrontProductsSkeleton() {
         data-products
         className="flex min-h-[calc(100dvh-8.5rem)] scroll-mt-34 flex-col gap-8 lg:min-h-[calc(100dvh-5.5rem)] lg:scroll-mt-22"
       >
-        <div className="flex flex-wrap gap-3">
+        <Skeleton className="h-8 w-56" />
+
+        <div className="-mt-4 flex flex-wrap gap-3">
           {[1, 2, 3, 4].map((pill) => (
             <Skeleton key={pill} className="h-9 w-28 rounded-full" />
           ))}
@@ -25,8 +27,10 @@ export function StorefrontProductsSkeleton() {
               <Skeleton className="aspect-square w-full rounded-xl" />
               <Skeleton className="h-5 w-3/4" />
               <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-24" />
-              <Skeleton className="h-9 w-28 rounded-full" />
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-5 w-16" />
+                <Skeleton className="size-9 rounded-full sm:h-10 sm:w-20" />
+              </div>
             </div>
           ))}
         </div>

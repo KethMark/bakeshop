@@ -165,6 +165,9 @@ model Product {
   // JSON text, diet tags from the admin form's list (DIET_TAGS), like
   // "Less sugar"
   dietTags    String                           @default("[]")
+  // When the product was added, for the shop's "New" badge. null for
+  // products added before this column existed, so they don't show as new.
+  createdAt   DateTime?
 
   cartItems   CartItem[]
   orderItems  OrderItem[]
