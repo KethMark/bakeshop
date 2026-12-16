@@ -30,11 +30,11 @@ export const auth = betterAuth({
       storeOTP: "hashed",
       async sendVerificationOTP({ email, otp, type }) {
         if (type !== "sign-in") return;
-        // Not awaited, so the response time doesn't show whether the email
-        // has an account
-        void sendEmail(signInCodeEmail(email, otp)).catch((error) =>
-          console.error("Could not send the sign-in code email.", error),
-        );
+        // Awaited: on Vercel the server is paused as soon as the response is
+        // sent, so an email still sending then would wait for the next
+        // request. A failed send answers with an error, and the sign-in page
+        // asks the person to try again.
+        await sendEmail(signInCodeEmail(email, otp));
       },
     }),
   ],
