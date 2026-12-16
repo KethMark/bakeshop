@@ -12,6 +12,7 @@ export type Customer = {
   lastOrderAt: string | null;
   // Default address, or null when none is saved yet
   address: string | null;
+  blocked: boolean;
 };
 
 // GET /api/v1/admin/customers/:id
@@ -20,6 +21,8 @@ export type CustomerDetail = {
   name: string;
   email: string;
   joinedAt: string;
+  // Set while the account is blocked
+  block: { reason: string; note: string | null; blockedAt: string } | null;
   stats: {
     orders: number;
     totalSpent: number;

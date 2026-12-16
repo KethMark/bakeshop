@@ -277,16 +277,48 @@ export async function saveMyReview(
 
 export async function deleteMyReview(userId: string, productId: number) {
   const customer = await findCustomer(userId);
+  if (!customer) throw new ReviewError(404, "Review not found.");
+  await deleteReviewWhere({ customerId: customer.id, productId });
+}
 
-  const removed =
-    customer &&
-    (await db.orm.public.ProductReview.where({
-      customerId: customer.id,
-      productId,
-    }).delete());
+// Admins: removes a customer's review (found by its id) and its photos
+export async function removeReview(userId: string, reviewId: number) {
+  const customer = await findCustomer(userId);
+  if (!customer) throw new ReviewError(404, "Review not found.");
+  await deleteReviewWhere({ customerId: customer.id, id: reviewId });
+}
 
+async function deleteReviewWhere(
+  where: { customerId: number } & ({ productId: number } | { id: number }),
+) {
+  const removed = await db.orm.public.ProductReview.where(where).delete();
   if (!removed) throw new ReviewError(404, "Review not found.");
 
   const keys: string[] = JSON.parse(removed.photoKeys);
   await Promise.all(keys.map((key) => deleteProductImage(key)));
+}
+
+// Admins: removes one photo (by its place in the list) and keeps the review
+export async function removeReviewPhoto(
+  userId: string,
+  reviewId: number,
+  index: number,
+) {
+  const customer = await findCustomer(userId);
+  const review =
+    customer &&
+    (await db.orm.public.ProductReview.where({
+      customerId: customer.id,
+      id: reviewId,
+    }).first());
+  if (!review) throw new ReviewError(404, "Review not found.");
+
+  const keys: string[] = JSON.parse(review.photoKeys);
+  const key = keys[index];
+  if (!key) throw new ReviewError(404, "Photo not found.");
+
+  await db.orm.public.ProductReview.where({ id: review.id }).update({
+    photoKeys: JSON.stringify(keys.filter((_, i) => i !== index)),
+  });
+  await deleteProductImage(key);
 }

@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
+import { SHOP_EMAIL } from "@/lib/concerns";
+import { ContactDialog } from "./contact-form";
+
 // Shared layout for the Terms of Service and Privacy Policy pages
 export function LegalPage({
   title,
@@ -23,5 +27,29 @@ export function LegalPage({
         {children}
       </div>
     </article>
+  );
+}
+
+// The contact line at the end of both pages
+export function LegalContact({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-3">
+      {children}, email{" "}
+      <a href={`mailto:${SHOP_EMAIL}`} className="underline underline-offset-4">
+        {SHOP_EMAIL}
+      </a>{" "}
+      or{" "}
+      <ContactDialog
+        trigger={
+          <Button
+            variant="link"
+            className="h-auto p-0 text-base text-foreground underline"
+          />
+        }
+      >
+        use our contact form
+      </ContactDialog>
+      .
+    </p>
   );
 }

@@ -39,6 +39,7 @@ function formatAddress(address: {
 // have no Customer row, so they show with zero orders.
 export async function listCustomers() {
   const users = await db.orm.public.User.where({ role: "USER" })
+    .include("block")
     .include("customer", (customer) =>
       customer
         .include("orders", (orders) => orders.include("items"))
@@ -64,6 +65,7 @@ export async function listCustomers() {
       totalSpent: spentCents(orders) / 100,
       lastOrderAt: latest(orders.map((order) => order.createdAt)),
       address: address ? formatAddress(address) : null,
+      blocked: user.block !== null,
     };
   });
 }
@@ -71,6 +73,7 @@ export async function listCustomers() {
 // Everything about one customer, for the "View customer" page
 export async function getCustomer(userId: string) {
   const user = await db.orm.public.User.where({ id: userId, role: "USER" })
+    .include("block")
     .include("customer", (customer) =>
       customer
         .include("addresses")
@@ -96,6 +99,11 @@ export async function getCustomer(userId: string) {
     name: user.name,
     email: user.email,
     joinedAt: user.createdAt,
+    block: user.block && {
+      reason: user.block.reason,
+      note: user.block.note,
+      blockedAt: user.block.blockedAt,
+    },
 
     stats: {
       orders: orders.length,
@@ -157,4 +165,27 @@ export async function getCustomer(userId: string) {
       price: Number(item.product.price),
     })),
   };
+}
+
+// Blocks a customer: they're signed out everywhere, and the sign-in check in
+// auth.ts stops them signing in again until they're unblocked
+export async function blockCustomer(
+  userId: string,
+  block: { reason: string; note: string | null; blockedById: string },
+) {
+  const user = await db.orm.public.User.where({ id: userId, role: "USER" }).first();
+  if (!user) throw new AdminCustomerError("Customer not found.");
+
+  await db.transaction(async (tx) => {
+    await tx.orm.public.AccountBlock.upsert({
+      create: { userId, ...block },
+      update: { ...block, blockedAt: new Date() },
+      conflictOn: { userId },
+    });
+    await tx.orm.public.Session.where({ userId }).deleteAll();
+  });
+}
+
+export async function unblockCustomer(userId: string) {
+  await db.orm.public.AccountBlock.where({ userId }).deleteAll();
 }

@@ -20,6 +20,7 @@ import {
   type PublicReview,
 } from "@/lib/reviews";
 
+import { ContactDialog } from "./contact-form";
 import { ReviewForm } from "./review-dialog";
 import { ReviewPhotos } from "./review-photos";
 import { StarRating, Stars } from "./star-rating";
@@ -150,7 +151,18 @@ function ReviewItem({ review }: { review: PublicReview }) {
         </span>
         <span className="text-xs text-muted-foreground">
           · <time dateTime={review.createdAt}>{timeAgo(review.createdAt)}</time>
-          {edited && " · edited"}
+          {edited && " · edited"} ·{" "}
+          <ContactDialog
+            trigger={
+              <button
+                type="button"
+                className="rounded-sm underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              />
+            }
+            draft={{ topic: "Report a review", reviewId: review.id }}
+          >
+            Report
+          </ContactDialog>
         </span>
       </div>
       {review.comment && (

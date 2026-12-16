@@ -40,6 +40,21 @@ enum PaymentMethod {
   card
 }
 
+// What a customer contacts the shop about
+enum ConcernTopic {
+  Order   = "Order problem or refund"
+  Review  = "Report a review"
+  Privacy = "Privacy request"
+  Account
+  Other
+}
+
+enum ConcernStatus {
+  New
+  InProgress = "In progress"
+  Resolved
+}
+
 // ---- Sign-in tables ----
 model User {
   id            String                 @id(map: "user_pkey")
@@ -58,6 +73,9 @@ model User {
   riderLocation RiderLocation?
   riderProfile  RiderProfile?
   riderTrail    RiderTrailPoint[]
+  // Set while an admin has blocked this account
+  block         AccountBlock?
+  concerns      Concern[]
 
   @@map("user")
 }
@@ -218,6 +236,7 @@ model CustomerOrder {
   delivery      OrderDelivery?
   items         OrderItem[]
   cakeRequest   CustomCakeRequest?
+  concerns      Concern[]
 
   // Sales and the Overview read orders placed in a recent date range
   @@index([createdAt])
@@ -404,4 +423,45 @@ model OrderItem {
   product   Product                          @relation(fields: [productId], references: [id])
 
   @@id([orderId, productId])
+}
+
+// An account an admin blocked for misuse. While the row exists the person
+// can't sign in; deleting it unblocks them.
+model AccountBlock {
+  userId      String   @id
+  reason      String
+  // For admins only
+  note        String?
+  blockedAt   DateTime @default(now())
+  blockedById String
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// A message from a customer to the shop, sent from the Contact form or from
+// Sugar. Admins answer by email and track it on the Concerns page.
+model Concern {
+  id           Int            @id @default(autoincrement())
+  userId       String
+  topic        ConcernTopic
+  // Required for order problems: the customer's own order
+  orderId      Int?
+  // The review being reported, if any (kept even if the review is removed)
+  reviewId     Int?
+  message      String
+  // Private image bucket key; required for order problems
+  photoKey     String?
+  replyEmail   String
+  // "form" or "sugar"
+  source       String
+  status       ConcernStatus  @default(New)
+  createdAt    DateTime       @default(now())
+  resolvedAt   DateTime?
+  resolvedById String?
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order        CustomerOrder? @relation(fields: [orderId], references: [id])
+
+  // The Concerns page lists one status at a time, newest first
+  @@index([status, id])
 }

@@ -49,6 +49,7 @@ import { StepRow } from "./step-row";
 import { ApprovalCard, isApprovalPart } from "./approval-card";
 import { CheckoutPreviewCard } from "./checkout-preview";
 import { CakeDraftCard } from "./cake-draft-card";
+import { ContactForm } from "@/components/bakeshop/contact-form";
 import { AddAddressCard } from "./add-address-card";
 import {
   OrdersCard,
@@ -58,6 +59,7 @@ import {
 } from "./orders-card";
 import { myOrdersQueryKey } from "@/lib/my-orders";
 import { customCakesQueryKey, type CakeRequest } from "@/lib/custom-cakes";
+import type { ConcernTopic } from "@/lib/concerns";
 import { productsQueryKey } from "@/hooks/use-products";
 import Link from "next/link";
 import { ProductImage } from "@/components/bakeshop/product-image";
@@ -274,6 +276,12 @@ export type ChatMessage = UIMessage<
       output:
         | SignedOut
         | ({ signedIn: true } & (ToolError | (CakeRequest & { link: string })));
+    };
+    draftConcern: {
+      input: { topic: ConcernTopic; order: string | null; message: string };
+      output:
+        | SignedOut
+        | { signedIn: true; topic: ConcernTopic; order: string | null; message: string };
     };
     sendCustomCakeRequest: {
       input: { code: string | null; details: CakeDetailsInput };
@@ -525,6 +533,15 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         : [],
     )
     .at(-1);
+  const concernDraft = message.parts
+    .flatMap((part) =>
+      part.type === "tool-draftConcern" &&
+      part.state === "output-available" &&
+      part.output.signedIn
+        ? [part.output]
+        : [],
+    )
+    .at(-1);
   const suggested = message.parts.flatMap((part) =>
     part.type === "tool-showProducts" && part.state === "output-available"
       ? part.output
@@ -549,6 +566,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         part.type === "tool-previewCheckout" ||
         part.type === "tool-placeOrder" ||
         part.type === "tool-draftCustomCake" ||
+        part.type === "tool-draftConcern" ||
         part.type === "tool-sendCustomCakeRequest") &&
       part.state === "output-available" &&
       !part.output.signedIn,
@@ -598,6 +616,12 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             />
           )}
           {cakeDraft && <CakeDraftCard draft={cakeDraft} />}
+          {concernDraft && (
+            <div className="flex flex-col gap-3 rounded-xl border p-3">
+              <p className="text-sm font-medium">Contact Whiskly</p>
+              <ContactForm inChat draft={concernDraft} />
+            </div>
+          )}
           {pendingApprovals.map((part) => (
             <ApprovalCard
               key={part.toolCallId}

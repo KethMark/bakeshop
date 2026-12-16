@@ -69,6 +69,10 @@ const toolTitles = {
     running: "Filling in your custom cake request",
     done: "Filled in your custom cake request",
   },
+  "tool-draftConcern": {
+    running: "Filling in the contact form",
+    done: "Filled in the contact form",
+  },
 } as const;
 
 type ToolPart = Extract<ChatPart, { type: keyof typeof toolTitles }>;

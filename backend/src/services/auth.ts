@@ -1,7 +1,9 @@
 import "dotenv/config";
 import { betterAuth } from "better-auth";
 import { Pool } from "pg";
+import { APIError } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
+import { db } from "../prisma/db.js";
 import { sendEmail, signInCodeEmail } from "./email.service.js";
 
 const databaseUrl = process.env["DATABASE_URL"];
@@ -38,6 +40,26 @@ export const auth = betterAuth({
       },
     }),
   ],
+  databaseHooks: {
+    session: {
+      create: {
+        // A blocked account can't sign in. Google sends the code to the
+        // login page as ?error=ACCOUNT_BLOCKED; the email code sign-in
+        // answers with it.
+        async before(session) {
+          const block = await db.orm.public.AccountBlock.where({
+            userId: session.userId,
+          }).first();
+          if (block) {
+            throw new APIError("FORBIDDEN", {
+              code: "ACCOUNT_BLOCKED",
+              message: "This account is blocked.",
+            });
+          }
+        },
+      },
+    },
+  },
   user: {
     additionalFields: {
       role: {
