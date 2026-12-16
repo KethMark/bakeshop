@@ -127,22 +127,21 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
     onSubmit: async ({ value, formApi }) => {
       if (mutation.isPending || !value.image) return;
 
-      await drawerToast.promise(
-        mutation.mutateAsync({ ...value, image: value.image }),
-        {
-          loading: "Saving product…",
-          success: `${value.name} added successfully.`,
-          error: (error: unknown) => {
-            if (axios.isAxiosError<{ message?: string }>(error)) {
-              return (
-                error.response?.data?.message || "Could not save the product."
-              );
-            }
-
-            return "Could not save the product.";
+      try {
+        await drawerToast.promise(
+          mutation.mutateAsync({ ...value, image: value.image }),
+          {
+            loading: "Saving product…",
+            success: `${value.name} added successfully.`,
+            // The one error toast; onError below only marks the fields
+            error: (error: unknown) =>
+              productApiIssues(error).message ?? "Could not save the product.",
           },
-        },
-      );
+        );
+      } catch {
+        // The error toast and field errors already show; keep what was typed
+        return;
+      }
 
       formApi.reset();
       setStep(0);
@@ -178,7 +177,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
     },
 
     onError: (error) => {
-      const { issues, fields, message } = productApiIssues(error);
+      const { issues, fields } = productApiIssues(error);
       const first = issues[0];
 
       if (first) {
@@ -186,10 +185,6 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
         setStep(stepOf(first.field));
       }
 
-      drawerToast.add({
-        type: "error",
-        title: message ?? error.message,
-      });
     },
   });
 

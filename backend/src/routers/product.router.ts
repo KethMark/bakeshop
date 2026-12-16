@@ -20,7 +20,9 @@ const readProductForm = multer({
   storage: multer.memoryStorage(),
   limits: {
     files: 1,
-    fields: 7,
+    // name, category, price, sold, stock, parStock, description, allergens
+    // and dietTags
+    fields: 9,
     fileSize: 5 * 1024 * 1024,
     fieldSize: 8 * 1024,
   },
@@ -37,7 +39,7 @@ productRouter.post(
   requireRole("ADMIN"),
   multipartForm(
     readProductForm,
-    "Send seven text fields and one file with the field name image.",
+    "Send the product's text fields and one file with the field name image.",
   ),
   createProduct,
 );
