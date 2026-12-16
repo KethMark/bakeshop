@@ -1,13 +1,13 @@
 "use client";
 
-import { IconSparkles } from "@tabler/icons-react";
+import { IconCheck, IconSparkles } from "@tabler/icons-react";
 
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   FieldDescription,
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
+import { Button } from "@/components/ui/button";
 import {
   allergens,
   dietTags,
@@ -16,7 +16,7 @@ import {
   type DietTag,
 } from "@/lib/products";
 
-// The allergen and diet tag checkboxes of the add and edit product forms,
+// The allergen and diet tag chips of the add and edit product forms,
 // each with a line saying what Sugar will tell customers
 
 // value is null until the shop checks the allergens, [] for "None of these"
@@ -33,10 +33,10 @@ export function AllergensField({
         Allergens
       </FieldLegend>
       <FieldDescription className="text-xs">
-        Tick what this product contains. Tick &ldquo;None of these&rdquo; only
+        Tap what this product contains. Tap &ldquo;None of these&rdquo; only
         after checking every ingredient.
       </FieldDescription>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-wrap gap-2">
         {allergens.map((name) => (
           <TagCheckbox
             key={name}
@@ -79,9 +79,10 @@ export function DietTagsField({
   return (
     <FieldSet className="gap-2">
       <FieldLegend variant="label" className="mb-0">
-        Diet tags
+        Diet{" "}
+        <span className="font-normal text-muted-foreground">· optional</span>
       </FieldLegend>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-wrap gap-2">
         {dietTags.map((name) => (
           <TagCheckbox
             key={name}
@@ -106,6 +107,7 @@ export function DietTagsField({
   );
 }
 
+// A chip that toggles on tap
 function TagCheckbox({
   label,
   checked,
@@ -116,13 +118,17 @@ function TagCheckbox({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-[13px] hover:bg-muted">
-      <Checkbox
-        checked={checked}
-        onCheckedChange={(next) => onCheckedChange(next === true)}
-      />
+    <Button
+      type="button"
+      variant={checked ? "default" : "outline"}
+      size="sm"
+      aria-pressed={checked}
+      onClick={() => onCheckedChange(!checked)}
+      className="h-8 rounded-full px-3 text-[13px] font-normal"
+    >
+      {checked && <IconCheck data-icon="inline-start" stroke={2} />}
       {label}
-    </label>
+    </Button>
   );
 }
 

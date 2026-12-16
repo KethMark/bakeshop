@@ -41,12 +41,13 @@ export const UserProfile = () => {
       <Link
         href="/login"
         className={cn(
-          buttonVariants({ variant: "ghost", size: "lg" }),
-          "rounded-full px-2 sm:px-3",
+          buttonVariants({ variant: "ghost", size: "icon-lg" }),
+          "size-10 rounded-full",
         )}
+        aria-label="Sign in"
+        title="Sign in"
       >
         <IconUser className="size-5.5" stroke={1.5} />
-        Sign in
       </Link>
     );
   }
