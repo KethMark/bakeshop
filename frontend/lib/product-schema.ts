@@ -3,24 +3,24 @@ import { z } from "zod";
 import { allergens, categories, dietTags } from "./products";
 
 const formSchema = z.object({
-  name: z.string().min(1, "Please enter a product name"),
-  category: z.string().min(1, "Please select a category"),
+  name: z.string().min(1, { message: "Please enter a product name", abort: true }),
+  category: z.string().min(1, { message: "Please select a category", abort: true }),
   price: z
     .string()
-    .min(1, "Please enter a price")
-    .regex(/^\d+(\.\d{1,2})?$/, "Enter a valid price, e.g. 48 or 48.00"),
+    .min(1, { message: "Please enter a price", abort: true })
+    .regex(/^\d+(\.\d{1,2})?$/, { message: "Enter a valid price, e.g. 48 or 48.00", abort: true }),
   sold: z
     .string()
-    .min(1, "Please enter the number sold")
-    .regex(/^\d+$/, "Sold must be a whole number, 0 or more"),
+    .min(1, { message: "Please enter the number sold", abort: true })
+    .regex(/^\d+$/, { message: "Sold must be a whole number, 0 or more", abort: true }),
   stock: z
     .string()
-    .min(1, "Please enter the stock quantity")
-    .regex(/^\d+$/, "Stock must be a whole number, 0 or more"),
+    .min(1, { message: "Please enter the stock quantity", abort: true })
+    .regex(/^\d+$/, { message: "Stock must be a whole number, 0 or more", abort: true }),
   parStock: z
     .string()
-    .min(1, "Please enter the par level")
-    .regex(/^\d+$/, "Par level must be a whole number")
+    .min(1, { message: "Please enter the par level", abort: true })
+    .regex(/^\d+$/, { message: "Par level must be a whole number", abort: true })
     .refine(
       (value) => Number(value) >= 1 && Number(value) <= 10000,
       "Par level must be from 1 to 10000",
@@ -28,7 +28,7 @@ const formSchema = z.object({
   image: z.instanceof(File, { message: "Please upload an image" }),
   description: z
     .string()
-    .min(1, "Please enter a product description")
+    .min(1, { message: "Please enter a product description", abort: true })
     .max(500, "Description must not exceed 500 characters"),
   // Optional: null until the shop checks them
   allergens: z.array(z.enum(allergens)).nullable(),
@@ -56,8 +56,8 @@ export type ProductFormEdit = z.infer<typeof editProductFormSchema>;
 export const restockFormSchema = z.object({
   quantity: z
     .string()
-    .min(1, "Enter a quantity.")
-    .regex(/^\d+$/, "Enter a whole number.")
+    .min(1, { message: "Enter a quantity.", abort: true })
+    .regex(/^\d+$/, { message: "Enter a whole number.", abort: true })
     .refine(
       (value) => Number(value) >= 1 && Number(value) <= 1000,
       "Enter a number from 1 to 1000.",
