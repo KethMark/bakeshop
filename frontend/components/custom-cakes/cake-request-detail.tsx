@@ -75,6 +75,7 @@ export function CakeRequestDetail({ request }: { request: AdminCakeRequest }) {
               <a href={request.photo} target="_blank" rel="noreferrer">
                 <Image
                   src={request.photo}
+                  unoptimized
                   alt={`${request.customer.name}'s cake photo`}
                   fill
                   sizes="160px"

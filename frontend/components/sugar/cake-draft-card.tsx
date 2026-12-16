@@ -39,6 +39,7 @@ export function CakeDraftCard({
           {draft.photo ? (
             <Image
               src={draft.photo}
+              unoptimized
               alt=""
               fill
               sizes="80px"

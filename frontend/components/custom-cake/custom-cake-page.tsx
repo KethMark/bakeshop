@@ -151,6 +151,7 @@ function CakePhoto({ draft, signedIn, onRead }: CakePhotoProps) {
           <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
             <Image
               src={draft.photo}
+              unoptimized
               alt="Your cake photo"
               fill
               sizes="(min-width: 1024px) 40vw, 100vw"

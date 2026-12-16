@@ -260,7 +260,7 @@ export function ReviewForm({
                     alt={`Photo ${index + 1}`}
                     fill
                     sizes="76px"
-                    unoptimized={photo.url.startsWith("blob:")}
+                    unoptimized
                     className="object-cover"
                   />
                 </div>

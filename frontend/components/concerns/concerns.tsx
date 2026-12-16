@@ -279,6 +279,7 @@ function ConcernDetail({ concern }: { concern: AdminConcern }) {
           >
             <Image
               src={concern.photo}
+              unoptimized
               alt={`Photo from ${concern.customer.name}`}
               fill
               sizes="160px"
