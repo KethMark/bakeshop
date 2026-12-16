@@ -317,7 +317,7 @@ export function ProductSearch() {
       <Button
         type="button"
         variant="outline"
-        className="h-11 w-full justify-start gap-2.5 rounded-full bg-background pr-1.5 pl-4 font-normal text-muted-foreground shadow-[0_6px_20px_-12px_rgb(59_29_22/0.35)] hover:border-brand-caramel/30 hover:bg-background"
+        className="h-11 w-full justify-start gap-2.5 rounded-full bg-background pr-1.5 pl-4 font-normal text-muted-foreground hover:border-brand-caramel/30 hover:bg-background"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
