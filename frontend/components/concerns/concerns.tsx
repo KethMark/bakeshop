@@ -99,9 +99,13 @@ export function Concerns() {
               <TableRow>
                 <TableHead className="pl-4">#</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead>Topic</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="pr-4">Received</TableHead>
+                <TableHead className="hidden @2xl/main:table-cell">
+                  Topic
+                </TableHead>
+                <TableHead className="pr-4 @2xl/main:pr-2">Status</TableHead>
+                <TableHead className="hidden pr-4 @2xl/main:table-cell">
+                  Received
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -151,11 +155,17 @@ export function Concerns() {
                         {concern.code}
                       </button>
                     </TableCell>
-                    <TableCell>{concern.customer.name}</TableCell>
-                    <TableCell className="max-w-40 truncate text-muted-foreground">
+                    <TableCell className="max-w-48 whitespace-normal">
+                      {concern.customer.name}
+                      {/* On narrow screens the topic and time sit here */}
+                      <span className="block truncate text-xs text-muted-foreground @2xl/main:hidden">
+                        {concern.topic} · {timeAgo(concern.createdAt)}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden max-w-40 truncate text-muted-foreground @2xl/main:table-cell">
                       {concern.topic}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="pr-4 @2xl/main:pr-2">
                       <Badge
                         variant="outline"
                         className={concernStatusPill[concern.status]}
@@ -163,7 +173,7 @@ export function Concerns() {
                         {concern.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="pr-4 text-muted-foreground">
+                    <TableCell className="hidden pr-4 text-muted-foreground @2xl/main:table-cell">
                       {timeAgo(concern.createdAt)}
                     </TableCell>
                   </TableRow>
