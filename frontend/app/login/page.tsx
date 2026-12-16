@@ -1,28 +1,42 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
-import { signIn } from "@/lib/auth";
+import { IconArrowRight } from "@tabler/icons-react";
+import { Input } from "@/components/ui/input";
+import { emailOtp, signIn } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/toast";
 import { API_ORIGIN } from "@/lib/api-urls";
-
-type Provider = "google" | "apple";
-
-const providerNames: Record<Provider, string> = {
-  google: "Google",
-  apple: "Apple",
-};
 
 const linkStyles =
   "rounded-sm text-primary underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export default function LoginPage() {
-  // The provider whose sign-in is starting, so both buttons wait for it
-  const [pending, setPending] = useState<Provider | null>(null);
+// How long before "Resend code" works again, in seconds
+const RESEND_WAIT = 60;
+const CODE_LENGTH = 6;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  // A sign-in that fails on Google's or Apple's side comes back as ?error=
+// Where a signed-in person goes next: the server sends them on by role
+const afterSignIn = `${API_ORIGIN}/post-login`;
+
+export default function LoginPage() {
+  const [googlePending, setGooglePending] = useState(false);
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  // Set once a code was sent; the page then asks for the code
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+  const codeInput = useRef<HTMLInputElement>(null);
+  const [codeFocused, setCodeFocused] = useState(false);
+
+  // A sign-in that fails on Google's side comes back as ?error=
   useEffect(() => {
     const url = new URL(window.location.href);
     if (!url.searchParams.has("error")) return;
@@ -34,24 +48,114 @@ export default function LoginPage() {
     window.history.replaceState(null, "", url);
   }, []);
 
-  const signInWith = async (provider: Provider) => {
-    setPending(provider);
+  // Counts down the wait before another code can be sent
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn(resendIn - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  const signInWithGoogle = async () => {
+    setGooglePending(true);
     try {
       const { error } = await signIn.social({
-        provider,
-        callbackURL: `${API_ORIGIN}/post-login`,
+        provider: "google",
+        callbackURL: afterSignIn,
         errorCallbackURL: `${window.location.origin}/login`,
       });
-      // On success the browser is already leaving for the provider's page
+      // On success the browser is already leaving for Google's page
       if (!error) return;
     } catch {
       // The shop's server couldn't be reached
     }
-    setPending(null);
+    setGooglePending(false);
     toast.add({
-      title: `Could not sign in with ${providerNames[provider]}. Please try again.`,
+      title: "Could not sign in with Google. Please try again.",
       type: "error",
     });
+  };
+
+  const sendCode = async (to: string) => {
+    setSending(true);
+    try {
+      const { error } = await emailOtp.sendVerificationOtp({
+        email: to,
+        type: "sign-in",
+      });
+      if (error) throw error;
+      setSentTo(to);
+      setCode("");
+      setCodeError(null);
+      setResendIn(RESEND_WAIT);
+      return true;
+    } catch (error) {
+      const tooMany = (error as { status?: number })?.status === 429;
+      toast.add({
+        title: tooMany
+          ? "Too many codes asked for. Please wait a minute and try again."
+          : "Could not send the code. Please try again.",
+        type: "error",
+      });
+      return false;
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const submitEmail = async (event: FormEvent) => {
+    event.preventDefault();
+    const to = email.trim().toLowerCase();
+    if (!emailPattern.test(to)) {
+      setEmailError("Enter a valid email address.");
+      return;
+    }
+    setEmailError(null);
+    await sendCode(to);
+  };
+
+  const resend = async () => {
+    if (!sentTo || resendIn > 0) return;
+    if (await sendCode(sentTo)) {
+      toast.add({ title: `New code sent to ${sentTo}`, type: "success" });
+      codeInput.current?.focus();
+    }
+  };
+
+  const verify = async (otp: string) => {
+    if (!sentTo || otp.length !== CODE_LENGTH || verifying) return;
+    setVerifying(true);
+    setCodeError(null);
+    try {
+      const { error } = await signIn.emailOtp({ email: sentTo, otp });
+      if (!error) {
+        // The shop's server, not a Next.js page
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign(afterSignIn);
+        return;
+      }
+      setCodeError(
+        error.code === "TOO_MANY_ATTEMPTS"
+          ? "Too many tries. Get a new code."
+          : "That code is wrong or has expired.",
+      );
+    } catch {
+      setCodeError("Could not check the code. Please try again.");
+    }
+    setVerifying(false);
+  };
+
+  const changeCode = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, CODE_LENGTH);
+    setCode(digits);
+    setCodeError(null);
+    // A full code, typed, pasted or filled in from the email, signs in at once
+    if (digits.length === CODE_LENGTH) void verify(digits);
+  };
+
+  const changeEmail = () => {
+    setSentTo(null);
+    setCode("");
+    setCodeError(null);
   };
 
   return (
@@ -60,54 +164,210 @@ export default function LoginPage() {
         <div className="mx-auto w-full max-w-xs space-y-8 ">
           <BrandLogo className="mx-auto h-16" />
 
-          <p className="text-muted-foreground text-center">
-            To Get Started <br /> Sign In Below To Continue{" "}
-          </p>
+          {sentTo === null ? (
+            <>
+              <p className="text-muted-foreground text-center">
+                To Get Started <br /> Sign In Below To Continue
+              </p>
 
-          <div className="space-y-3">
-            <Button
-              className="w-full rounded-md py-4"
-              disabled={pending !== null}
-              onClick={() => signInWith("google")}
-            >
-              <Image
-                src="/brand/google.svg"
-                alt=""
-                width={14}
-                height={14}
-                className="size-3.5 object-contain"
-              />
-              Sign in with Google
-            </Button>
+              <form onSubmit={submitEmail} noValidate className="space-y-2">
+                <div className="relative">
+                  <Input
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    aria-label="Email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      setEmailError(null);
+                    }}
+                    aria-invalid={emailError !== null}
+                    aria-describedby={emailError ? "email-error" : undefined}
+                    className="h-11 pr-13"
+                  />
+                  <Button
+                    type="submit"
+                    size="icon"
+                    aria-label="Send sign-in code"
+                    disabled={sending}
+                    className="absolute top-1/2 right-1.5 size-8.5 -translate-y-1/2 rounded-xl"
+                  >
+                    <IconArrowRight />
+                  </Button>
+                </div>
+                {emailError && (
+                  <p id="email-error" className="text-destructive text-sm">
+                    {emailError}
+                  </p>
+                )}
+              </form>
 
-            <Button
-              className="w-full rounded-md py-4"
-              // disabled={pending !== null}
-              disabled={true}
-              onClick={() => signInWith("apple")}
-            >
-              <Image
-                src="/brand/Apple_dark.svg"
-                alt=""
-                width={14}
-                height={14}
-                className="size-3.5 object-contain"
-              />
-              Sign in with Apple
-            </Button>
-          </div>
+              <div className="text-muted-foreground flex items-center gap-3 text-xs before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+                or
+              </div>
 
-          <p className="text-muted-foreground text-center text-xs text-balance">
-            By continuing, you agree to our{" "}
-            <Link href="/terms" className={linkStyles}>
-              Terms of Service
-            </Link>{" "}
-            and{" "}
-            <Link href="/privacy" className={linkStyles}>
-              Privacy Policy
-            </Link>
-            .
-          </p>
+              <Button
+                className="w-full rounded-md py-4"
+                disabled={googlePending}
+                onClick={signInWithGoogle}
+              >
+                <Image
+                  src="/brand/google.svg"
+                  alt=""
+                  width={14}
+                  height={14}
+                  className="size-3.5 object-contain"
+                />
+                Sign in with Google
+              </Button>
+
+              <p className="text-muted-foreground text-center text-xs text-balance">
+                By continuing, you agree to our{" "}
+                <Link href="/terms" className={linkStyles}>
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link href="/privacy" className={linkStyles}>
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="space-y-2 text-center">
+                <h1 className="text-primary text-xl font-semibold">
+                  Check your email
+                </h1>
+                <p className="text-muted-foreground text-sm">
+                  We sent a 6-digit code to
+                  <br />
+                  <span className="text-foreground font-medium">
+                    {sentTo}
+                  </span>{" "}
+                  ·{" "}
+                  <button
+                    type="button"
+                    onClick={changeEmail}
+                    className={linkStyles}
+                  >
+                    Change
+                  </button>
+                </p>
+              </div>
+
+              <form
+                className="space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void verify(code);
+                }}
+              >
+                {/* One real input over six boxes, so paste and the phone's
+                    "from Messages/Mail" code suggestion both work */}
+                <div className="relative mx-auto w-fit">
+                  <div aria-hidden className="flex gap-2">
+                    {Array.from({ length: CODE_LENGTH }, (_, index) => {
+                      const active =
+                        index === Math.min(code.length, CODE_LENGTH - 1);
+                      return (
+                        <div
+                          key={index}
+                          className={cn(
+                            "bg-input/50 flex h-13 w-11 items-center justify-center rounded-xl border border-transparent text-xl font-semibold",
+                            codeError
+                              ? "border-destructive ring-destructive/20 ring-3"
+                              : active &&
+                                  codeFocused &&
+                                  "border-ring ring-ring/30 ring-3",
+                          )}
+                        >
+                          {code[index] ?? ""}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <input
+                    ref={codeInput}
+                    autoFocus
+                    value={code}
+                    onChange={(event) => changeCode(event.target.value)}
+                    onFocus={() => setCodeFocused(true)}
+                    onBlur={() => setCodeFocused(false)}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]*"
+                    maxLength={CODE_LENGTH}
+                    aria-label="6-digit code"
+                    aria-invalid={codeError !== null}
+                    aria-describedby={codeError ? "code-error" : undefined}
+                    disabled={verifying}
+                    className="absolute inset-0 rounded-xl text-transparent caret-transparent opacity-0 outline-none"
+                  />
+                </div>
+
+                {codeError && (
+                  <p
+                    id="code-error"
+                    role="alert"
+                    className="text-destructive text-center text-sm"
+                  >
+                    {codeError}
+                  </p>
+                )}
+
+                <Button
+                  type="submit"
+                  className="w-full rounded-md py-4"
+                  disabled={code.length !== CODE_LENGTH || verifying}
+                >
+                  {verifying ? "Signing in…" : "Verify and sign in"}
+                </Button>
+
+                {codeError ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full rounded-md py-4"
+                    disabled={resendIn > 0 || sending}
+                    onClick={resend}
+                  >
+                    {resendIn > 0
+                      ? `Resend code in ${resendIn}s`
+                      : "Resend code"}
+                  </Button>
+                ) : (
+                  <p className="text-muted-foreground text-center text-xs">
+                    Didn&apos;t get it? Check spam, or{" "}
+                    {resendIn > 0 ? (
+                      <>
+                        resend in{" "}
+                        <span className="text-foreground font-medium tabular-nums">
+                          {Math.floor(resendIn / 60)}:
+                          {String(resendIn % 60).padStart(2, "0")}
+                        </span>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={resend}
+                        disabled={sending}
+                        className={linkStyles}
+                      >
+                        resend the code
+                      </button>
+                    )}
+                  </p>
+                )}
+              </form>
+
+              <p className="text-muted-foreground text-center text-xs">
+                The code expires in 5 minutes.
+              </p>
+            </>
+          )}
         </div>
       </section>
       <section className="hidden flex-col items-center justify-center gap-2 bg-muted p-10 lg:flex">
@@ -122,7 +382,7 @@ export default function LoginPage() {
           Your neighborhood bakeshop in Bohol
         </h2>
         <p className="text-muted-foreground max-w-sm text-center text-balance">
-          From our kitchen near the Chocolate Hills to your door.
+          Baked fresh in Guindulman and brought to your door.
         </p>
       </section>
     </main>

@@ -13,24 +13,27 @@ export default function TermsPage() {
         <h2>1. Using Whiskly</h2>
         <p>
           These terms apply when you browse, sign in to, or order from Whiskly
-          Bakeshop. By signing in with Google or Apple, you agree to them. If
-          you don&apos;t agree, please don&apos;t use the shop.
+          Bakeshop. By signing in, you agree to them. If you don&apos;t agree,
+          please don&apos;t use the shop.
         </p>
       </section>
 
       <section>
         <h2>2. Your account</h2>
         <p>
-          You sign in with your Google or Apple account. Keep that account
-          secure, because anyone who can sign in to it can order from Whiskly as
-          you. Tell us right away if you think someone else has used it.
+          You sign in with your Google account or with a code we email you. Keep
+          that account and email secure, because anyone who can sign in to them
+          can order from Whiskly as you. Tell us right away if you think someone
+          else has used it.
         </p>
       </section>
 
       <section>
         <h2>3. Orders and custom cakes</h2>
         <ul>
-          <li>Prices are in Philippine pesos and can change before you order.</li>
+          <li>
+            Prices are in Philippine pesos and can change before you order.
+          </li>
           <li>
             An order is confirmed once we accept it. We may decline or cancel an
             order, for example when an item is sold out, and we&apos;ll refund
@@ -87,8 +90,8 @@ export default function TermsPage() {
         <h2>8. Changes and contact</h2>
         <p>
           We may update these terms. The date at the top shows the latest
-          version. These terms follow the laws of the Philippines. For questions,
-          contact Whiskly Bakeshop in Bohol.
+          version. These terms follow the laws of the Philippines. For
+          questions, contact Whiskly Bakeshop in Bohol.
         </p>
       </section>
     </LegalPage>

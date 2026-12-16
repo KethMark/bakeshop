@@ -23,9 +23,8 @@ export default function PrivacyPage() {
         <h2>2. What we collect</h2>
         <ul>
           <li>
-            <strong>From Google or Apple when you sign in:</strong> your name,
-            email address, and profile photo. If you choose Apple&apos;s
-            &quot;Hide My Email&quot;, we receive a relay address instead.
+            <strong>When you sign in:</strong> your email address, and from
+            Google also your name and profile photo.
           </li>
           <li>
             <strong>When you order:</strong> your delivery address and map pin,
@@ -69,8 +68,8 @@ export default function PrivacyPage() {
         <h2>5. How long we keep it</h2>
         <p>
           We keep your account while you use it, and order records for as long
-          as tax and accounting rules require. After that we delete or
-          anonymize them.
+          as tax and accounting rules require. After that we delete or anonymize
+          them.
         </p>
       </section>
 
