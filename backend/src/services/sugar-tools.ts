@@ -26,7 +26,14 @@ import {
 import { getOverview } from "./admin-overview.service.js";
 import { listAddresses } from "./address.service.js";
 import * as cartService from "./cart.service.js";
-import { CONCERN_TOPICS } from "./concern.service.js";
+import {
+  CONCERN_STATUSES,
+  CONCERN_TOPICS,
+  ConcernError,
+  concernIdFromCode,
+  listConcerns,
+  setConcernStatus,
+} from "./concern.service.js";
 import * as customCakeService from "./custom-cake.service.js";
 import { isDeliveryLocation } from "./delivery-locations.js";
 import { restockProduct, setParStock } from "./inventory.service.js";
@@ -1087,6 +1094,112 @@ export const adminTools: ToolSet = {
   }),
 };
 
+// Concerns from the contact form and Sugar. Built per request like the
+// customer tools, so resolving records the signed-in admin (from the
+// session, never from the model).
+export function concernTools(adminId: string): ToolSet {
+  const concernCodes = z
+    .array(
+      z.object({
+        code: z.string().describe('Like "C-1024"'),
+        customerName: z.string().describe("Exactly as findConcerns shows it"),
+      }),
+    )
+    .min(1)
+    .max(MAX_ROWS);
+
+  return {
+    findConcerns: tool({
+      description:
+        "Customer concerns from the contact form and Sugar, newest first: code, topic, status, the customer's message, customer name, ID and reply email, order code, the reported review, whether a photo was added, and when it was received and resolved. Optionally filter by status and search by part of a code, customer name, email or order code.",
+      inputSchema: z.object({
+        status: z.enum(CONCERN_STATUSES).nullish(),
+        search: z.string().nullish(),
+      }),
+      execute: async ({ status, search }) => {
+        const query = search?.trim().toLowerCase();
+        const concerns = (await listConcerns()).filter(
+          (concern) =>
+            (!status || concern.status === status) &&
+            (!query ||
+              [
+                concern.code,
+                concern.customer.name,
+                concern.customer.email,
+                concern.order ?? "",
+              ].some((field) => field.toLowerCase().includes(query))),
+        );
+        return {
+          total: concerns.length,
+          concerns: concerns
+            .slice(0, MAX_ROWS)
+            .map(({ photo, ...concern }) => ({ ...concern, hasPhoto: !!photo })),
+        };
+      },
+    }),
+
+    setConcernStatus: tool({
+      description:
+        "Move one or more concerns to New, In progress or Resolved. Reopening a resolved concern is In progress. The customer isn't emailed. Each concern is changed on its own, so some may fail. The admin confirms before it runs. Use codes and exact customer names from findConcerns.",
+      inputSchema: z.object({
+        concerns: concernCodes,
+        status: z.enum(CONCERN_STATUSES).describe("The new status"),
+      }),
+      execute: async ({ concerns, status }) => {
+        const saved = await listConcerns();
+        const results: (
+          | { code: string; status: string }
+          | { code: string; error: string }
+        )[] = [];
+
+        for (const { code, customerName } of concerns) {
+          const id = concernIdFromCode(code);
+          const concern = saved.find((candidate) => candidate.id === id);
+          if (!id || !concern) {
+            results.push({ code, error: "Concern not found." });
+            continue;
+          }
+          if (!sameName(concern.customer.name, customerName)) {
+            results.push({
+              code,
+              error: `${concern.code} is from ${concern.customer.name}, not ${customerName}. Check the concerns again.`,
+            });
+            continue;
+          }
+
+          try {
+            await setConcernStatus(id, status, adminId);
+            results.push({ code: concern.code, status });
+          } catch (error) {
+            if (!(error instanceof ConcernError)) throw error;
+            results.push({ code, error: error.message });
+          }
+        }
+
+        return { results };
+      },
+    }),
+
+    draftConcernReply: tool({
+      description:
+        "Show the admin a draft email reply to a concern. The app shows it as a card with a button that opens the admin's own email app, filled in. Nothing is sent by this tool, and Sugar can't email customers. Pass only the body, from the greeting to the sign-off \"Thank you, Whiskly Bakeshop\"; the subject and the customer's quoted message are added for you.",
+      inputSchema: z.object({
+        code: z.string().describe('Like "C-1024"'),
+        reply: z.string().max(2000),
+      }),
+      execute: async ({ code, reply }) => {
+        const id = concernIdFromCode(code);
+        const concern = id
+          ? (await listConcerns()).find((candidate) => candidate.id === id)
+          : undefined;
+        if (!concern) return { error: "Concern not found." };
+        const { photo, review, ...draft } = concern;
+        return { ...draft, reply };
+      },
+    }),
+  };
+}
+
 // The tools the user confirms before they run
 export const customerApprovals = {
   cancelMyOrder: "user-approval",
@@ -1099,4 +1212,5 @@ export const adminApprovals = {
   setParStock: "user-approval",
   assignRider: "user-approval",
   updateOrderStatus: "user-approval",
+  setConcernStatus: "user-approval",
 } as const;

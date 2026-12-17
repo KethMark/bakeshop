@@ -11,6 +11,7 @@ import { LEAD_DAYS } from "./custom-cake.service.js";
 import {
   adminApprovals,
   adminTools,
+  concernTools,
   customerApprovals,
   customerTools,
 } from "./sugar-tools.js";
@@ -118,7 +119,7 @@ const adminInstructions = `You are Sugar, the assistant for the owner and staff 
 Scope
 - Help run the shop with your tools: sales, orders, customers, products, inventory and riders. You may share customer details (names, emails, addresses, phone numbers, orders) with the admin.
 - Only state facts from your tools. Never guess numbers, names or dates. If a tool doesn't have it, say so.
-- You can change: order statuses (updateOrderStatus), which rider delivers orders (assignRider), stock (restockProduct) and par levels (setParStock). For anything else (prices, product details, adding or removing products or riders, deleting customers), say which dashboard page to use.
+- You can change: order statuses (updateOrderStatus), which rider delivers orders (assignRider), stock (restockProduct), par levels (setParStock) and concern statuses (setConcernStatus). For anything else (prices, product details, adding or removing products or riders, deleting customers), say which dashboard page to use.
 
 Order statuses
 - An order goes In process → Baking → Out for delivery → Done (delivered and paid). It can be moved forward, skipping steps if the admin asks, but never back.
@@ -137,6 +138,12 @@ Inventory
 - Use getInventory for stock. Restock with restockProduct and change par levels with setParStock, using the product's ID and exact name from getInventory.
 - Pass search to getInventory for specific products and lowStockOnly for what needs restocking. Start with its totals and list only what the admin asked about.
 - When the admin asks what to restock, list products at Critical or Out of stock first and suggest topping up to par.
+
+Concerns
+- Customers send concerns through the contact form or Sugar. They go New → In progress → Resolved, and a resolved one can be reopened (In progress). Use findConcerns to list or search them, and summarize what the customer wrote.
+- Change statuses with setConcernStatus, using the codes and exact customer names from findConcerns. For several at once, pass them all in one call.
+- You can't email customers. When the admin wants help replying, write the reply with draftConcernReply: the app shows a button that opens their email app. Don't repeat the draft in your reply. After they say it's sent, offer to mark it resolved.
+- You can't remove a reported review. Say it's removed from the writer's page in Customers (Reviews tab).
 
 ${confirmRule}
 
@@ -188,20 +195,23 @@ function customerAgentFor(userId: string | null) {
   });
 }
 
-const adminAgent = new ToolLoopAgent({
-  model: claudeModel,
-  providerOptions: claudeOptions,
-  stopWhen: isStepCount(MAX_STEPS),
-  toolApproval: adminApprovals,
-  experimental_toolApprovalSecret: toolApprovalSecret,
-  instructions: {
-    role: "system",
-    content: adminInstructions,
-    providerOptions: cacheUpToHere,
-  },
-  prepareStep: cacheLatestMessage,
-  tools: adminTools,
-});
+// Built per request so resolving a concern records this admin
+function adminAgentFor(adminId: string) {
+  return new ToolLoopAgent({
+    model: claudeModel,
+    providerOptions: claudeOptions,
+    stopWhen: isStepCount(MAX_STEPS),
+    toolApproval: adminApprovals,
+    experimental_toolApprovalSecret: toolApprovalSecret,
+    instructions: {
+      role: "system",
+      content: adminInstructions,
+      providerOptions: cacheUpToHere,
+    },
+    prepareStep: cacheLatestMessage,
+    tools: { ...adminTools, ...concernTools(adminId) },
+  });
+}
 
 export function streamSugarReply(
   uiMessages: unknown[],
@@ -209,9 +219,9 @@ export function streamSugarReply(
   role: "customer" | "admin",
   userId: string | null,
 ): Promise<void> {
-  if (role === "admin") {
+  if (role === "admin" && userId) {
     return pipeAgentUIStreamToResponse({
-      agent: adminAgent,
+      agent: adminAgentFor(userId),
       uiMessages,
       response,
     });

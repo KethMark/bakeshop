@@ -69,6 +69,14 @@ const toolTitles = {
     running: "Filling in your custom cake request",
     done: "Filled in your custom cake request",
   },
+  "tool-findConcerns": {
+    running: "Checking concerns",
+    done: "Checked concerns",
+  },
+  "tool-draftConcernReply": {
+    running: "Writing a reply",
+    done: "Wrote a reply",
+  },
   "tool-draftConcern": {
     running: "Filling in the contact form",
     done: "Filled in the contact form",
@@ -230,6 +238,17 @@ function changeTitles(part: ApprovalPart) {
             done: `Took the rider off ${what}`,
             failed: `Couldn't change the rider of ${what}`,
           };
+    }
+    case "tool-setConcernStatus": {
+      const codes = part.input?.concerns?.map((concern) => concern?.code);
+      const what =
+        codes?.length === 1 ? codes[0] : `${codes?.length ?? ""} concerns`;
+      const status = part.input?.status;
+      return {
+        running: `Moving ${what} to ${status ?? "a new status"}`,
+        done: `Moved ${what} to ${status}`,
+        failed: `Couldn't move ${what} to ${status ?? "the new status"}`,
+      };
     }
     case "tool-cancelMyOrder": {
       const code = ordersLabel(part.input?.orderCodes);

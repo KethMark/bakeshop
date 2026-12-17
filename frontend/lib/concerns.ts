@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 
+import { adminCustomersQueryKey } from "@/lib/admin-customers";
 import { API_ORIGIN } from "@/lib/api-urls";
 
 // The shop's contact email, shown beside the contact form and on the legal
@@ -136,8 +137,12 @@ export function useSetConcernStatus() {
         { withCredentials: true },
       );
     },
+    // The customer page lists their resolved concerns too
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: adminConcernsQueryKey }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminConcernsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: adminCustomersQueryKey }),
+      ]),
   });
 }
 
@@ -151,17 +156,20 @@ export function formatConcernDate(iso: string) {
 }
 
 // Opens the admin's own email app with the reply filled in, quoting what the
-// customer wrote. The photo isn't attached.
-export function replyMailto(concern: AdminConcern) {
+// customer wrote. The photo isn't attached. Without a reply (one Sugar
+// drafted), it starts from a greeting and sign-off to write between.
+export function replyMailto(
+  concern: Pick<
+    AdminConcern,
+    "code" | "topic" | "message" | "createdAt" | "order" | "customer"
+  >,
+  reply?: string,
+) {
   const firstName = concern.customer.name.split(" ")[0] || "there";
   const subject = `Re: Whiskly concern ${concern.code} · ${concern.topic}`;
   const body = [
-    `Hi ${firstName},`,
-    "",
-    "[Your reply here]",
-    "",
-    "Thank you,",
-    "Whiskly Bakeshop",
+    reply ??
+      [`Hi ${firstName},`, "", "[Your reply here]", "", "Thank you,", "Whiskly Bakeshop"].join("\n"),
     "",
     `On ${formatConcernDate(concern.createdAt)} you wrote (concern ${concern.code}):`,
     `Topic: ${concern.topic}`,

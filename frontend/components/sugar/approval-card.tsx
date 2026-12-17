@@ -18,6 +18,7 @@ export const approvalTools = [
   "tool-restockProduct",
   "tool-setParStock",
   "tool-assignRider",
+  "tool-setConcernStatus",
   "tool-cancelMyOrder",
   "tool-placeOrder",
   "tool-sendCustomCakeRequest",
@@ -85,6 +86,28 @@ function Question({ part }: { part: ApprovalPart }) {
       ) : (
         <>Take the rider off {ordersLabel(part.input.orderCodes)}?</>
       );
+    case "tool-setConcernStatus": {
+      const { concerns, status } = part.input;
+      const what =
+        concerns.length === 1 ? (
+          <>
+            <Strong>{concerns[0]!.code}</Strong> from{" "}
+            <Strong>{concerns[0]!.customerName}</Strong>
+          </>
+        ) : (
+          <Strong>{concerns.length} concerns</Strong>
+        );
+      return (
+        <span className="flex flex-col gap-1">
+          <span>
+            Move {what} to <Strong>{status}</Strong>?
+          </span>
+          <span className="text-muted-foreground">
+            The customer isn&apos;t emailed.
+          </span>
+        </span>
+      );
+    }
     case "tool-cancelMyOrder":
       return part.input.orderCodes.length === 1 ? (
         <>
@@ -179,6 +202,17 @@ function OrderList({ part }: { part: ApprovalPart }) {
     part.type === "tool-assignRider"
   )
     return <AdminOrderList codes={part.input.orderCodes} />;
+  if (part.type === "tool-setConcernStatus" && part.input.concerns.length > 1)
+    return (
+      <ul className="divide-y rounded-lg border bg-background text-xs">
+        {part.input.concerns.map((concern) => (
+          <li key={concern.code} className="flex gap-2 px-2.5 py-2">
+            <span className="font-medium">{concern.code}</span>
+            <span className="text-muted-foreground">{concern.customerName}</span>
+          </li>
+        ))}
+      </ul>
+    );
   if (part.type === "tool-cancelMyOrder" && part.input.orderCodes.length > 2)
     return (
       <p className="text-muted-foreground">

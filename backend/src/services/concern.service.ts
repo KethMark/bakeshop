@@ -100,10 +100,21 @@ export function concernCode(id: number) {
   return `C-${1000 + id}`;
 }
 
+// "C-1024" → 24, or null for anything else
+export function concernIdFromCode(code: string) {
+  const match = /^C-(\d+)$/i.exec(code.trim());
+  const id = match ? Number(match[1]) - 1000 : 0;
+  return id > 0 ? id : null;
+}
+
 // Every concern, newest first, for the admin Concerns page (it filters by
-// status in the browser). Photo links work for an hour.
-export async function listConcerns() {
-  const concerns = await db.orm.public.Concern.include("user")
+// status in the browser), or only one customer's. Photo links work for an
+// hour.
+export async function listConcerns(userId?: string) {
+  const concerns = await (
+    userId ? db.orm.public.Concern.where({ userId }) : db.orm.public.Concern
+  )
+    .include("user")
     .include("order")
     .orderBy((concern) => concern.id.desc())
     .all();
