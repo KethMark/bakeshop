@@ -1,4 +1,5 @@
 import type { Order } from "@/components/orders/schema";
+import type { AdminConcern } from "@/lib/concerns";
 
 // One row of GET /api/v1/admin/customers
 export type Customer = {
@@ -53,6 +54,8 @@ export type CustomerDetail = {
     photos: string[];
     createdAt: string;
   }[];
+  // Resolved concerns only, newest first
+  concerns: AdminConcern[];
   cart: {
     productId: number;
     name: string;

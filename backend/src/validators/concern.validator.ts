@@ -30,3 +30,8 @@ export const concernSchema = z.strictObject({
 export const concernStatusSchema = z.strictObject({
   status: z.enum(CONCERN_STATUSES),
 });
+
+export const followUpSchema = z.strictObject({
+  message: z.string().trim().min(10).max(1000),
+  source: z.enum(["form", "sugar"]).default("form"),
+});

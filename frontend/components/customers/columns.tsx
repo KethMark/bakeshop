@@ -21,8 +21,9 @@ import { type Customer } from "./schema";
 
 const columnHelper = createColumnHelper<DataTableFeatures, Customer>();
 
-export function customerHref(id: string) {
-  return `/admin/customers/${encodeURIComponent(id)}`;
+// tab opens one of the customer page's tabs, e.g. "concerns"
+export function customerHref(id: string, tab?: string) {
+  return `/admin/customers/${encodeURIComponent(id)}${tab ? `?tab=${tab}` : ""}`;
 }
 
 // The table's search box filters the Name column; it matches the name or email

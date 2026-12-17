@@ -5,6 +5,7 @@ import {
   concernIdParamSchema,
   concernSchema,
   concernStatusSchema,
+  followUpSchema,
 } from "../validators/concern.validator.js";
 
 function sendConcernError(res: Response, error: unknown) {
@@ -33,6 +34,38 @@ export async function sendConcern(req: Request, res: Response) {
           res.locals["userId"],
           body.data,
           req.file?.buffer ?? null,
+        ),
+      );
+  } catch (error) {
+    if (!sendConcernError(res, error)) throw error;
+  }
+}
+
+export async function getMyConcerns(_req: Request, res: Response) {
+  res.json(await concernService.listMyConcerns(res.locals["userId"]));
+}
+
+export async function sendFollowUp(req: Request, res: Response) {
+  const id = concernIdParamSchema.safeParse(req.params["id"]);
+  if (!id.success) {
+    res.status(404).json({ message: "Concern not found." });
+    return;
+  }
+
+  const body = followUpSchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(422).json({ message: "Write 10 to 1,000 characters." });
+    return;
+  }
+
+  try {
+    res
+      .status(201)
+      .json(
+        await concernService.followUpConcern(
+          res.locals["userId"],
+          id.data,
+          body.data,
         ),
       );
   } catch (error) {

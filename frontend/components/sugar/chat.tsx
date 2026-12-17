@@ -4,6 +4,7 @@ import { Chat, useChat } from "@ai-sdk/react";
 import {
   IconArrowUp,
   IconDownload,
+  IconMail,
   IconMaximize,
   IconPlus,
   IconShoppingBag,
@@ -59,7 +60,16 @@ import {
 } from "./orders-card";
 import { myOrdersQueryKey } from "@/lib/my-orders";
 import { customCakesQueryKey, type CakeRequest } from "@/lib/custom-cakes";
-import type { ConcernTopic } from "@/lib/concerns";
+import {
+  adminConcernsQueryKey,
+  replyMailto,
+  type AdminConcern,
+  concernStatusPill,
+  formatConcernDate,
+  type ConcernStatus,
+  type ConcernTopic,
+  type MyConcern,
+} from "@/lib/concerns";
 import { productsQueryKey } from "@/hooks/use-products";
 import Link from "next/link";
 import { ProductImage } from "@/components/bakeshop/product-image";
@@ -133,6 +143,13 @@ type ToolError = { error: string };
 export type OrderStatusResult =
   | { orderCode: string; status: OrderStatus }
   | { orderCode: string; error: string };
+export type ConcernStatusResult =
+  | { code: string; status: ConcernStatus }
+  | { code: string; error: string };
+// A reply Sugar wrote for the admin to send from their own email app
+type ConcernReplyDraft = Omit<AdminConcern, "photo" | "review"> & {
+  reply: string;
+};
 export type CheckoutPreview = {
   items: {
     productId: number;
@@ -283,11 +300,52 @@ export type ChatMessage = UIMessage<
         | SignedOut
         | { signedIn: true; topic: ConcernTopic; order: string | null; message: string };
     };
+    getMyConcerns: {
+      input: Record<string, never>;
+      output: SignedOut | { signedIn: true; concerns: MyConcern[] };
+    };
+    draftFollowUp: {
+      input: { code: string; message: string };
+      output:
+        | SignedOut
+        | ({ signedIn: true } & (
+            | ToolError
+            | {
+                tooSoon: true;
+                code: string;
+                lastSentAt: string;
+                followUpFrom: string;
+              }
+            | {
+                id: number;
+                code: string;
+                topic: ConcernTopic;
+                order: string | null;
+                sentAt: string;
+                message: string;
+              }
+          ));
+    };
     sendCustomCakeRequest: {
       input: { code: string | null; details: CakeDetailsInput };
       output: SignedOut | ({ signedIn: true } & (ToolError | { code: string }));
     };
     getProductReviews: { input: { productId: number }; output: unknown };
+    findConcerns: {
+      input: { status?: ConcernStatus | null; search?: string | null };
+      output: unknown;
+    };
+    setConcernStatus: {
+      input: {
+        concerns: { code: string; customerName: string }[];
+        status: ConcernStatus;
+      };
+      output: { results: ConcernStatusResult[] };
+    };
+    draftConcernReply: {
+      input: { code: string; reply: string };
+      output: ToolError | ConcernReplyDraft;
+    };
     viewCart: { input: Record<string, never>; output: CartView };
     addToCart: {
       input: { productId: number; quantity: number };
@@ -476,6 +534,10 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         return "error" in part.output
           ? []
           : [{ key, href: "/admin/orders", label: "Open the Orders page" }];
+      case "tool-setConcernStatus":
+        return part.output.results.some((result) => "status" in result)
+          ? [{ key, href: "/admin/concerns", label: "Open the Concerns page" }]
+          : [];
       case "tool-restockProduct":
       case "tool-setParStock":
         return "error" in part.output
@@ -542,6 +604,34 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         : [],
     )
     .at(-1);
+  const replyDraft = message.parts
+    .flatMap((part) =>
+      part.type === "tool-draftConcernReply" &&
+      part.state === "output-available" &&
+      !("error" in part.output)
+        ? [part.output]
+        : [],
+    )
+    .at(-1);
+  const myConcerns = message.parts
+    .flatMap((part) =>
+      part.type === "tool-getMyConcerns" &&
+      part.state === "output-available" &&
+      part.output.signedIn
+        ? [part.output.concerns]
+        : [],
+    )
+    .at(-1);
+  const followUp = message.parts
+    .flatMap((part) =>
+      part.type === "tool-draftFollowUp" &&
+      part.state === "output-available" &&
+      part.output.signedIn &&
+      !("error" in part.output)
+        ? [part.output]
+        : [],
+    )
+    .at(-1);
   const suggested = message.parts.flatMap((part) =>
     part.type === "tool-showProducts" && part.state === "output-available"
       ? part.output
@@ -567,6 +657,8 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         part.type === "tool-placeOrder" ||
         part.type === "tool-draftCustomCake" ||
         part.type === "tool-draftConcern" ||
+        part.type === "tool-getMyConcerns" ||
+        part.type === "tool-draftFollowUp" ||
         part.type === "tool-sendCustomCakeRequest") &&
       part.state === "output-available" &&
       !part.output.signedIn,
@@ -620,6 +712,80 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             <div className="flex flex-col gap-3 rounded-xl border p-3">
               <p className="text-sm font-medium">Contact Whiskly</p>
               <ContactForm inChat draft={concernDraft} />
+            </div>
+          )}
+          {myConcerns && myConcerns.length > 0 && (
+            <ul className="divide-y rounded-xl border text-sm">
+              {myConcerns.slice(0, 5).map((concern) => (
+                <li
+                  key={concern.id}
+                  className="flex items-center justify-between gap-2 px-3 py-2"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate">
+                      <span className="font-medium">{concern.code}</span> ·{" "}
+                      {concern.topic}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      Sent {formatConcernDate(concern.createdAt)}
+                      {concern.resolvedAt
+                        ? ` · Resolved ${formatConcernDate(concern.resolvedAt)}`
+                        : concern.order && ` · ${concern.order}`}
+                    </span>
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className={concernStatusPill[concern.status]}
+                  >
+                    {concern.status}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+          {followUp &&
+            ("tooSoon" in followUp ? (
+              <p className="rounded-xl bg-muted p-3 text-sm">
+                You can send a follow-up on {followUp.code} from{" "}
+                <span className="font-medium">
+                  {formatConcernDate(followUp.followUpFrom)}
+                </span>
+                , 5 days after you last wrote.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-3 rounded-xl border p-3">
+                <p className="text-sm font-medium">Contact Whiskly</p>
+                <ContactForm
+                  inChat
+                  draft={{
+                    topic: followUp.topic,
+                    order: followUp.order,
+                    message: followUp.message,
+                    followUp: {
+                      id: followUp.id,
+                      code: followUp.code,
+                      sentAt: followUp.sentAt,
+                    },
+                  }}
+                />
+              </div>
+            ))}
+          {replyDraft && (
+            <div className="flex flex-col gap-3 rounded-xl border p-3">
+              <p className="text-sm font-medium">
+                Reply to {replyDraft.customer.name} · {replyDraft.code}
+              </p>
+              <p className="text-sm whitespace-pre-line text-foreground/80">
+                {replyDraft.reply}
+              </p>
+              {/* Sugar can't email: this fills in the admin's own email app */}
+              <a
+                href={replyMailto(replyDraft, replyDraft.reply)}
+                className={cn(buttonVariants({ size: "sm" }), "w-fit")}
+              >
+                <IconMail aria-hidden="true" />
+                Open in email app
+              </a>
             </div>
           )}
           {pendingApprovals.map((part) => (
@@ -880,6 +1046,12 @@ export function SugarChat() {
       part.state === "output-available" &&
       !("error" in part.output),
   ).length;
+  const concernsChanged = lastParts.filter(
+    (part) =>
+      part.type === "tool-setConcernStatus" &&
+      part.state === "output-available" &&
+      part.output.results.some((result) => "status" in result),
+  ).length;
   const myOrdersChanged = lastParts.filter(
     (part) =>
       (part.type === "tool-placeOrder" || part.type === "tool-cancelMyOrder") &&
@@ -908,6 +1080,11 @@ export function SugarChat() {
   React.useEffect(() => {
     if (ordersChanged > 0) void refreshAfterOrderChange(queryClient);
   }, [ordersChanged, queryClient]);
+
+  React.useEffect(() => {
+    if (concernsChanged > 0)
+      void queryClient.invalidateQueries({ queryKey: adminConcernsQueryKey });
+  }, [concernsChanged, queryClient]);
 
   React.useEffect(() => {
     if (stockChanged > 0)

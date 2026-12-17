@@ -21,6 +21,11 @@ export const CONCERN_TOPICS = [
 ] as const;
 export const CONCERN_STATUSES = ["New", "In progress", "Resolved"] as const;
 
+// A customer can follow up on an open concern this many days after they
+// sent it (or their last follow-up)
+export const FOLLOW_UP_DAYS = 5;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export type ConcernInput = {
   topic: (typeof CONCERN_TOPICS)[number];
   // The order code, e.g. ORD-2026-AB12
@@ -61,6 +66,18 @@ export async function createConcern(
   if (input.order && !order) {
     throw new ConcernError(404, "Pick one of your orders.");
   }
+  // One open concern per order: more goes in a follow-up on that one
+  if (order) {
+    const open = (await listMyConcerns(userId)).find(
+      (concern) => concern.order === order.orderId && concern.status !== "Resolved",
+    );
+    if (open) {
+      throw new ConcernError(
+        422,
+        `You already sent ${open.code} about this order. ${followUpNote(open.followUpFrom!)}`,
+      );
+    }
+  }
   if (input.topic === ORDER_PROBLEM && (!order || !photo)) {
     throw new ConcernError(
       422,
@@ -100,11 +117,23 @@ export function concernCode(id: number) {
   return `C-${1000 + id}`;
 }
 
+// "C-1024" → 24, or null for anything else
+export function concernIdFromCode(code: string) {
+  const match = /^C-(\d+)$/i.exec(code.trim());
+  const id = match ? Number(match[1]) - 1000 : 0;
+  return id > 0 ? id : null;
+}
+
 // Every concern, newest first, for the admin Concerns page (it filters by
-// status in the browser). Photo links work for an hour.
-export async function listConcerns() {
-  const concerns = await db.orm.public.Concern.include("user")
+// status in the browser), or only one customer's. Photo links work for an
+// hour.
+export async function listConcerns(userId?: string) {
+  const concerns = await (
+    userId ? db.orm.public.Concern.where({ userId }) : db.orm.public.Concern
+  )
+    .include("user")
     .include("order")
+    .include("followUps")
     .orderBy((concern) => concern.id.desc())
     .all();
 
@@ -154,8 +183,85 @@ export async function listConcerns() {
       order: concern.order?.orderId ?? null,
       review: reviewSummary(concern.reviewId),
       photo: concern.photoKey ? await productImageUrl(concern.photoKey) : null,
+      // Oldest first, shown under the first message
+      followUps: concern.followUps
+        .toSorted((a, b) => a.id - b.id)
+        .map(({ message, source, createdAt }) => ({ message, source, createdAt })),
     })),
   );
+}
+
+// "You can follow up from Dec 22." or "You can follow up now."
+function followUpNote(from: Date) {
+  return from.getTime() <= Date.now()
+    ? "You can follow up on it now."
+    : `You can follow up from ${from.toLocaleDateString("en-PH", { month: "short", day: "numeric", timeZone: "Asia/Manila" })}.`;
+}
+
+// A customer's own concerns, newest first, with what they may see: the
+// status, and when they can follow up on one that's still open
+export async function listMyConcerns(userId: string) {
+  const concerns = await db.orm.public.Concern.where({ userId })
+    .include("order")
+    .include("followUps")
+    .orderBy((concern) => concern.id.desc())
+    .all();
+
+  return concerns.map((concern) => {
+    const lastSentAt = new Date(
+      Math.max(
+        new Date(concern.createdAt).getTime(),
+        ...concern.followUps.map((f) => new Date(f.createdAt).getTime()),
+      ),
+    );
+    return {
+      id: concern.id,
+      code: concernCode(concern.id),
+      topic: concern.topic,
+      status: concern.status,
+      message: concern.message,
+      order: concern.order?.orderId ?? null,
+      createdAt: concern.createdAt,
+      resolvedAt: concern.resolvedAt,
+      followUps: concern.followUps.length,
+      lastSentAt,
+      // null once it's resolved: a new concern is sent instead
+      followUpFrom:
+        concern.status === "Resolved"
+          ? null
+          : new Date(lastSentAt.getTime() + FOLLOW_UP_DAYS * DAY_MS),
+    };
+  });
+}
+
+// Adds a customer's follow-up to their open concern, at least 5 days after
+// they last wrote, and moves it back to New so the shop sees it again
+export async function followUpConcern(
+  userId: string,
+  id: number,
+  input: { message: string; source: "form" | "sugar" },
+) {
+  const concern = (await listMyConcerns(userId)).find((c) => c.id === id);
+  if (!concern) throw new ConcernError(404, "Concern not found.");
+  if (!concern.followUpFrom) {
+    throw new ConcernError(
+      422,
+      `${concern.code} is resolved. Send a new message if you need more help.`,
+    );
+  }
+  if (concern.followUpFrom.getTime() > Date.now()) {
+    throw new ConcernError(422, followUpNote(concern.followUpFrom));
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.orm.public.ConcernFollowUp.create({ concernId: id, ...input });
+    await tx.orm.public.Concern.where({ id }).update({
+      status: "New",
+      resolvedAt: null,
+      resolvedById: null,
+    });
+  });
+  return { code: concern.code };
 }
 
 // Moves a concern to another status. Resolving records who and when;

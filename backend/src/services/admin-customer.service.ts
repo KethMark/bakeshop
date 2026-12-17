@@ -1,4 +1,5 @@
 import { db } from "../prisma/db.js";
+import { listConcerns } from "./concern.service.js";
 import { ORDER_DONE } from "./order-status.js";
 import { orderTotalCents, type PricedOrder } from "./order.service.js";
 import { reviewPhotoUrls } from "./review.service.js";
@@ -155,6 +156,11 @@ export async function getCustomer(userId: string) {
           photos: await reviewPhotoUrls(review.photoKeys),
           createdAt: review.createdAt,
         })),
+    ),
+
+    // Resolved only: open ones are handled on the Concerns page
+    concerns: (await listConcerns(user.id)).filter(
+      (concern) => concern.status === "Resolved",
     ),
 
     // Today's price, since nothing has been ordered yet

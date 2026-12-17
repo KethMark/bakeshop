@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0afb85789c3eacc76aa6fe9f722cbf767c48855a8396c4f99dfeb8c091ed835d'>;
+  StorageHashBase<'101ba330584372dab6fe220a2616e3d1345ce2e1683d99034ea6e7e4dd0acae6'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -451,9 +451,19 @@ export namespace Models {
     status: FieldOutputTypes['public']['Concern']['status'];
     topic: FieldOutputTypes['public']['Concern']['topic'];
     userId: FieldOutputTypes['public']['Concern']['userId'];
+    followUps: public_ConcernFollowUp[];
     order: public_CustomerOrder | null;
     user: public_User;
-    readonly [RelationKeys]?: 'order' | 'user';
+    readonly [RelationKeys]?: 'followUps' | 'order' | 'user';
+  };
+  export type public_ConcernFollowUp = {
+    concernId: FieldOutputTypes['public']['ConcernFollowUp']['concernId'];
+    createdAt: FieldOutputTypes['public']['ConcernFollowUp']['createdAt'];
+    id: FieldOutputTypes['public']['ConcernFollowUp']['id'];
+    message: FieldOutputTypes['public']['ConcernFollowUp']['message'];
+    source: FieldOutputTypes['public']['ConcernFollowUp']['source'];
+    concern: public_Concern;
+    readonly [RelationKeys]?: 'concern';
   };
   export type public_CustomCakeRequest = {
     code: FieldOutputTypes['public']['CustomCakeRequest']['code'];
@@ -714,6 +724,7 @@ export declare const models: {
     BakePlanNote: Models.public_BakePlanNote;
     CartItem: Models.public_CartItem;
     Concern: Models.public_Concern;
+    ConcernFollowUp: Models.public_ConcernFollowUp;
     CustomCakeRequest: Models.public_CustomCakeRequest;
     Customer: Models.public_Customer;
     CustomerAddress: Models.public_CustomerAddress;
@@ -1145,6 +1156,70 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'CustomerOrder';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ConcernFollowUp: {
+              columns: {
+                readonly concernId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly message: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly source: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ConcernFollowUp_concernId_idx_f117aa3f';
+                  readonly prefix: 'ConcernFollowUp_concernId_idx';
+                  readonly columns: readonly ['concernId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ConcernFollowUp';
+                    readonly columns: readonly ['concernId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Concern';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -2677,6 +2752,10 @@ type ContractBase = Omit<
     };
     readonly CartItem: { readonly namespace: 'public' & NamespaceId; readonly model: 'CartItem' };
     readonly Concern: { readonly namespace: 'public' & NamespaceId; readonly model: 'Concern' };
+    readonly ConcernFollowUp: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ConcernFollowUp';
+    };
     readonly CustomCakeRequest: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'CustomCakeRequest';
@@ -3042,6 +3121,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly followUps: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ConcernFollowUp';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['concernId'];
+                };
+              };
               readonly order: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3081,6 +3171,59 @@ type ContractBase = Omit<
                 readonly status: { readonly column: 'status' };
                 readonly topic: { readonly column: 'topic' };
                 readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly ConcernFollowUp: {
+            readonly fields: {
+              readonly concernId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly message: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly source: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly concern: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Concern';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['concernId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ConcernFollowUp';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly concernId: { readonly column: 'concernId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly message: { readonly column: 'message' };
+                readonly source: { readonly column: 'source' };
               };
             };
           };

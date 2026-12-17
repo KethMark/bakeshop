@@ -461,7 +461,24 @@ model Concern {
 
   user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   order        CustomerOrder? @relation(fields: [orderId], references: [id])
+  followUps    ConcernFollowUp[]
 
   // The Concerns page lists one status at a time, newest first
   @@index([status, id])
+}
+
+// A customer's follow-up on a concern that got no reply, sent 5 or more days
+// after the concern (or their last follow-up). It moves the concern back to
+// New.
+model ConcernFollowUp {
+  id        Int      @id @default(autoincrement())
+  concernId Int
+  message   String
+  // "form" or "sugar"
+  source    String
+  createdAt DateTime @default(now())
+
+  concern   Concern  @relation(fields: [concernId], references: [id], onDelete: Cascade)
+
+  @@index([concernId])
 }
