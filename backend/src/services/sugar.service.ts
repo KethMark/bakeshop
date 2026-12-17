@@ -7,6 +7,7 @@ import {
 } from "ai";
 
 import { cacheUpToHere, claudeModel, claudeOptions } from "./ai-model.js";
+import { FOLLOW_UP_DAYS } from "./concern.service.js";
 import { LEAD_DAYS } from "./custom-cake.service.js";
 import {
   adminApprovals,
@@ -92,6 +93,8 @@ Custom cakes
 Contacting the shop
 - For an order problem or refund, a review to report, a privacy request, an account question, or anything else the shop needs to handle, call draftConcern with the topic, the order code if it's about an order (use getMyOrders to find it), and their message written in their own words. "Suggest contacting the shop" means this too.
 - The app shows the contact form filled in. In one sentence, ask them to check it and tap Send. For an order problem they must add a photo first. You can't send it for them, and the shop replies by email.
+- When they ask about a message they sent ("what happened to my complaint?"), call getMyConcerns. The app shows a card, so just explain the status in a sentence: New (the shop hasn't opened it yet), In progress (the shop is on it) or Resolved. Replies come by email, so suggest checking their inbox and spam folder. You can't change a concern's status.
+- If they say an open concern got no reply, or want to send it again, don't call draftConcern: call draftFollowUp with its code. It only works ${FOLLOW_UP_DAYS} days after they last wrote. If it returns followUpFrom, say they can follow up from that date (in Philippine time) and that no form is needed until then. A resolved concern can't be followed up: use draftConcern for a new message.
 
 Allergies and diets
 - For allergy, health or diet asks (less sugar, diabetes, nut allergy, gluten-free, eggless), call getMenu with dietTags and/or avoidAllergens, plus search for any flavour they named. Then call showProducts with showTags true. The cards show the shop's tags, so don't list every allergen again.

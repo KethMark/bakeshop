@@ -20,6 +20,10 @@
       "model": "Concern",
       "namespace": "public"
     },
+    "ConcernFollowUp": {
+      "model": "ConcernFollowUp",
+      "namespace": "public"
+    },
     "CustomCakeRequest": {
       "model": "CustomCakeRequest",
       "namespace": "public"
@@ -746,6 +750,21 @@
               }
             },
             "relations": {
+              "followUps": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "concernId"
+                  ]
+                },
+                "to": {
+                  "model": "ConcernFollowUp",
+                  "namespace": "public"
+                }
+              },
               "order": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -823,6 +842,87 @@
               },
               "namespaceId": "public",
               "table": "Concern"
+            }
+          },
+          "ConcernFollowUp": {
+            "fields": {
+              "concernId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "message": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "source": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "concern": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "concernId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Concern",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "concernId": {
+                  "column": "concernId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "message": {
+                  "column": "message"
+                },
+                "source": {
+                  "column": "source"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ConcernFollowUp"
             }
           },
           "CustomCakeRequest": {
@@ -3621,6 +3721,84 @@
               },
               "uniques": []
             },
+            "ConcernFollowUp": {
+              "columns": {
+                "concernId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "message": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "source": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ConcernFollowUp_concernId_idx_f117aa3f"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "concernId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ConcernFollowUp"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Concern"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "concernId"
+                  ],
+                  "name": "ConcernFollowUp_concernId_idx_f117aa3f",
+                  "prefix": "ConcernFollowUp_concernId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "CustomCakeRequest": {
               "checks": [
                 {
@@ -5559,7 +5737,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0afb85789c3eacc76aa6fe9f722cbf767c48855a8396c4f99dfeb8c091ed835d"
+    "storageHash": "101ba330584372dab6fe220a2616e3d1345ce2e1683d99034ea6e7e4dd0acae6"
   },
   "capabilities": {
     "postgres": {

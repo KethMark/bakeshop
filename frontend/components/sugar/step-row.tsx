@@ -69,6 +69,14 @@ const toolTitles = {
     running: "Filling in your custom cake request",
     done: "Filled in your custom cake request",
   },
+  "tool-getMyConcerns": {
+    running: "Checking your messages to the shop",
+    done: "Checked your messages to the shop",
+  },
+  "tool-draftFollowUp": {
+    running: "Filling in a follow-up",
+    done: "Filled in a follow-up",
+  },
   "tool-findConcerns": {
     running: "Checking concerns",
     done: "Checked concerns",

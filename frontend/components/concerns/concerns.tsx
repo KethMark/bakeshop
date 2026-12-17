@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  IconArrowBackUp,
   IconChevronRight,
   IconCircleCheck,
   IconMail,
@@ -207,6 +208,14 @@ export function Concerns() {
                           </TableCell>
                           <TableCell className="max-w-48 whitespace-normal">
                             {concern.customer.name}
+                            {concern.followUps.length > 0 && (
+                              <Badge
+                                variant="outline"
+                                className="ml-1.5 border-amber-200 bg-amber-50 text-amber-800"
+                              >
+                                Follow-up
+                              </Badge>
+                            )}
                             {/* On narrow screens the topic and time sit here */}
                             <span className="block truncate text-xs text-muted-foreground @2xl/main:hidden">
                               {concern.topic} · {timeAgo(concern.createdAt)}
@@ -431,6 +440,19 @@ function ConcernDetail({ concern }: { concern: AdminConcern }) {
         <p className="rounded-xl bg-brand-banner p-3 text-sm whitespace-pre-line">
           {concern.message}
         </p>
+        {concern.followUps.map((followUp) => (
+          <div
+            key={followUp.createdAt}
+            className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm"
+          >
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
+              <IconArrowBackUp className="size-3.5" aria-hidden="true" />
+              Follow-up · {formatConcernDate(followUp.createdAt)} ·{" "}
+              {followUp.source === "sugar" ? "Sugar chat" : "Contact form"}
+            </p>
+            <p className="mt-1 whitespace-pre-line">{followUp.message}</p>
+          </div>
+        ))}
         {concern.photo && (
           <a
             href={concern.photo}

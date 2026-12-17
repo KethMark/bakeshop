@@ -31,7 +31,9 @@ import {
   CONCERN_TOPICS,
   ConcernError,
   concernIdFromCode,
+  FOLLOW_UP_DAYS,
   listConcerns,
+  listMyConcerns,
   setConcernStatus,
 } from "./concern.service.js";
 import * as customCakeService from "./custom-cake.service.js";
@@ -699,6 +701,59 @@ export function customerTools(userId: string | null): ToolSet {
       execute: async (draft) => {
         if (!userId) return signedOut;
         return { signedIn: true as const, ...draft };
+      },
+    }),
+
+    getMyConcerns: tool({
+      description:
+        "The customer's own concerns (messages to the shop), newest first: code, topic, status (New, In progress or Resolved), their message, order code, when they sent it and last wrote, how many follow-ups, and followUpFrom: when they may follow up on an open one (null once resolved). The app shows them as a card.",
+      inputSchema: z.object({}),
+      execute: async () => {
+        if (!userId) return signedOut;
+        return { signedIn: true as const, concerns: await listMyConcerns(userId) };
+      },
+    }),
+
+    draftFollowUp: tool({
+      description: `Fill in a follow-up on one of the customer's open concerns that got no reply, ${FOLLOW_UP_DAYS} or more days after they last wrote. The app shows the follow-up form; the customer checks it and taps Send. Nothing is sent by this tool. If it's too soon it returns followUpFrom instead and no form is shown.`,
+      inputSchema: z.object({
+        code: z.string().describe('Like "C-1024"'),
+        message: z
+          .string()
+          .max(1000)
+          .describe(
+            'Starts "Following up on C-1024 from Dec 17. I haven\'t received a response yet." then anything new, in the customer\'s words',
+          ),
+      }),
+      execute: async ({ code, message }) => {
+        if (!userId) return signedOut;
+        const id = concernIdFromCode(code);
+        const concern = (await listMyConcerns(userId)).find((c) => c.id === id);
+        if (!concern) return { signedIn: true as const, error: "Concern not found." };
+        if (!concern.followUpFrom) {
+          return {
+            signedIn: true as const,
+            error: `${concern.code} is resolved. Use draftConcern for a new message.`,
+          };
+        }
+        if (concern.followUpFrom.getTime() > Date.now()) {
+          return {
+            signedIn: true as const,
+            tooSoon: true as const,
+            code: concern.code,
+            lastSentAt: concern.lastSentAt,
+            followUpFrom: concern.followUpFrom,
+          };
+        }
+        return {
+          signedIn: true as const,
+          id: concern.id,
+          code: concern.code,
+          topic: concern.topic,
+          order: concern.order,
+          sentAt: concern.createdAt,
+          message,
+        };
       },
     }),
 

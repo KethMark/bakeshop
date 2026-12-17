@@ -1,7 +1,11 @@
 import { Router, type ErrorRequestHandler } from "express";
 import multer from "multer";
 
-import { sendConcern } from "../controllers/concern.controller.js";
+import {
+  getMyConcerns,
+  sendConcern,
+  sendFollowUp,
+} from "../controllers/concern.controller.js";
 import { multipartForm } from "../middlewares/multipart-form.js";
 import { requireAuth } from "../middlewares/require-auth.js";
 
@@ -17,15 +21,21 @@ const readConcernForm = multipartForm(
 );
 
 concernRouter.post("/", requireAuth, readConcernForm, sendConcern);
+concernRouter.get("/mine", requireAuth, getMyConcerns);
+concernRouter.post("/:id/follow-ups", requireAuth, sendFollowUp);
 
-const handleConcernError: ErrorRequestHandler = (error, _req, res, next) => {
+const handleConcernError: ErrorRequestHandler = (error, req, res, next) => {
   if (res.headersSent) {
     next(error);
     return;
   }
 
-  console.error("Could not send the concern.", error);
-  res.status(500).json({ message: "Could not send your message. Try again." });
+  const message =
+    req.method === "GET"
+      ? "Could not load your messages."
+      : "Could not send your message. Try again.";
+  console.error(message, error);
+  res.status(500).json({ message });
 };
 
 concernRouter.use(handleConcernError);

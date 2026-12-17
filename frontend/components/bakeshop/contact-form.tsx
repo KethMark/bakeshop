@@ -9,7 +9,11 @@ import {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { IconCircleCheck, IconPhotoPlus } from "@tabler/icons-react";
+import {
+  IconArrowBackUp,
+  IconCircleCheck,
+  IconPhotoPlus,
+} from "@tabler/icons-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -43,9 +47,11 @@ import { useSession } from "@/lib/auth";
 import { cakeErrorMessage } from "@/lib/custom-cakes";
 import {
   concernTopics,
+  formatConcernDate,
   ORDER_PROBLEM,
   SHOP_EMAIL,
   useSendConcern,
+  useSendFollowUp,
   type ConcernDraft,
   type ConcernTopic,
 } from "@/lib/concerns";
@@ -113,7 +119,9 @@ type ContactFormProps = {
 };
 
 // The one contact form, for the footer, the legal pages and Sugar. You need
-// to be signed in; replies go to your account's email.
+// to be signed in; replies go to your account's email. A draft with
+// followUp sends a follow-up on that concern: its topic and order stay as
+// they were, and its photo is kept.
 export function ContactForm({
   draft,
   inChat = false,
@@ -122,6 +130,8 @@ export function ContactForm({
   const { data: session, isPending: sessionPending } = useSession();
   const orders = useMyOrders(!!session);
   const sendConcern = useSendConcern();
+  const sendFollowUp = useSendFollowUp();
+  const followUp = draft?.followUp;
 
   const [topic, setTopic] = useState<ConcernTopic | "">(draft?.topic ?? "");
   const [order, setOrder] = useState(draft?.order ?? "");
@@ -159,7 +169,10 @@ export function ContactForm({
       <p className="flex gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">
         <IconCircleCheck className="mt-0.5 size-4 shrink-0" stroke={1.5} />
         <span>
-          <span className="font-medium">Sent to Whiskly</span> · Concern {sent}
+          <span className="font-medium">
+            {followUp ? "Follow-up sent" : "Sent to Whiskly"}
+          </span>{" "}
+          · Concern {sent}
           <span className="block text-green-800">
             We&apos;ll reply to {session.user.email}.
           </span>
@@ -168,7 +181,7 @@ export function ContactForm({
     );
   }
 
-  const needsEvidence = topic === ORDER_PROBLEM;
+  const needsEvidence = topic === ORDER_PROBLEM && !followUp;
   const errors = {
     topic: !topic && "Pick what it's about",
     order: needsEvidence && !order && "Pick the order",
@@ -177,7 +190,7 @@ export function ContactForm({
       "Tell us a bit more (at least 10 characters)",
     photo: needsEvidence && !photo && "Add a photo of the problem",
   };
-  const busy = sendConcern.isPending;
+  const busy = sendConcern.isPending || sendFollowUp.isPending;
   const orderList = orders.data ?? [];
   const pickedOrder = orderList.find((o) => o.orderId === order);
 
@@ -195,14 +208,21 @@ export function ContactForm({
     }
 
     try {
-      const sending = sendConcern.mutateAsync({
-        topic,
-        order,
-        reviewId: draft?.reviewId ?? null,
-        message: message.trim(),
-        photo: photo?.file ?? null,
-        source: inChat ? "sugar" : "form",
-      });
+      const source = inChat ? "sugar" : "form";
+      const sending = followUp
+        ? sendFollowUp.mutateAsync({
+            id: followUp.id,
+            message: message.trim(),
+            source,
+          })
+        : sendConcern.mutateAsync({
+            topic,
+            order,
+            reviewId: draft?.reviewId ?? null,
+            message: message.trim(),
+            photo: photo?.file ?? null,
+            source,
+          });
       const { code } = await drawerToast.promise(sending, {
         loading: { title: "Sending..." },
         success: { title: "Sent. We'll reply by email." },
@@ -223,6 +243,15 @@ export function ContactForm({
   return (
     <form noValidate onSubmit={handleSubmit}>
       <FieldGroup className="gap-4">
+        {followUp && (
+          <p className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+            <IconArrowBackUp className="size-4 shrink-0" stroke={1.6} />
+            <span>
+              Follow-up to <span className="font-semibold">{followUp.code}</span>{" "}
+              · sent {formatConcernDate(followUp.sentAt)} · no reply yet
+            </span>
+          </p>
+        )}
         <Field data-invalid={showErrors && !!errors.topic}>
           <FieldLabel>What&apos;s it about?</FieldLabel>
           <ToggleGroup
@@ -230,6 +259,7 @@ export function ContactForm({
             size="sm"
             className="flex-wrap"
             value={topic ? [topic] : []}
+            disabled={!!followUp}
             onValueChange={(value) =>
               setTopic((value[0] as ConcernTopic) ?? "")
             }
@@ -261,7 +291,7 @@ export function ContactForm({
           <Select
             value={order || null}
             onValueChange={(value) => setOrder(value ?? "")}
-            disabled={busy}
+            disabled={busy || !!followUp}
           >
             <SelectTrigger className="w-full **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate">
               <SelectValue>
@@ -300,56 +330,62 @@ export function ContactForm({
           {error(errors.message)}
         </Field>
 
-        <Field data-invalid={showErrors && !!errors.photo}>
-          <FieldLabel htmlFor="concern-photo">
-            Photo
-            {!needsEvidence && (
-              <span className="font-normal text-muted-foreground">
-                (optional)
-              </span>
-            )}
-          </FieldLabel>
-          <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed p-2.5 text-sm text-muted-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
-            {photo ? (
-              <span className="relative size-10 shrink-0 overflow-hidden rounded-md bg-muted">
-                <Image
-                  src={photo.url}
-                  alt="Your photo"
-                  fill
-                  sizes="40px"
-                  unoptimized
-                  className="object-cover"
-                />
-              </span>
-            ) : (
-              <IconPhotoPlus className="size-5 shrink-0" stroke={1.6} />
-            )}
-            <span className="min-w-0 truncate">
-              {photo ? (
-                <>
-                  {photo.file.name} ·{" "}
-                  <span className="text-foreground underline">Change</span>
-                </>
-              ) : needsEvidence ? (
-                "Add a photo of the problem"
-              ) : (
-                "Add a photo"
+        {followUp ? (
+          <FieldDescription>
+            The photo from {followUp.code} is kept, no need to add it again.
+          </FieldDescription>
+        ) : (
+          <Field data-invalid={showErrors && !!errors.photo}>
+            <FieldLabel htmlFor="concern-photo">
+              Photo
+              {!needsEvidence && (
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
               )}
-            </span>
-            <input
-              id="concern-photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              disabled={busy}
-              onChange={(event) => {
-                void pickPhoto(event.target.files?.[0]);
-                event.target.value = "";
-              }}
-            />
-          </label>
-          {error(errors.photo)}
-        </Field>
+            </FieldLabel>
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed p-2.5 text-sm text-muted-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+              {photo ? (
+                <span className="relative size-10 shrink-0 overflow-hidden rounded-md bg-muted">
+                  <Image
+                    src={photo.url}
+                    alt="Your photo"
+                    fill
+                    sizes="40px"
+                    unoptimized
+                    className="object-cover"
+                  />
+                </span>
+              ) : (
+                <IconPhotoPlus className="size-5 shrink-0" stroke={1.6} />
+              )}
+              <span className="min-w-0 truncate">
+                {photo ? (
+                  <>
+                    {photo.file.name} ·{" "}
+                    <span className="text-foreground underline">Change</span>
+                  </>
+                ) : needsEvidence ? (
+                  "Add a photo of the problem"
+                ) : (
+                  "Add a photo"
+                )}
+              </span>
+              <input
+                id="concern-photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                disabled={busy}
+                onChange={(event) => {
+                  void pickPhoto(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+            </label>
+            {error(errors.photo)}
+          </Field>
+        )}
 
         <p className="text-xs text-muted-foreground">
           We&apos;ll reply to {session.user.email}.
@@ -357,7 +393,7 @@ export function ContactForm({
 
         {inChat ? (
           <Button type="submit" className="w-full" disabled={busy}>
-            Send to Whiskly
+            {followUp ? "Send follow-up" : "Send to Whiskly"}
           </Button>
         ) : (
           <div className="flex justify-end gap-2">
