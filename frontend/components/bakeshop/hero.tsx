@@ -292,14 +292,14 @@ function PromoSlide({
     <div className="relative h-132 overflow-hidden bg-brand-banner sm:h-136 md:h-80 lg:h-90">
       <div
         className={cn(
-          "relative z-10 flex flex-col items-start gap-3 px-5 pt-6 md:absolute md:inset-y-0 md:w-[46%] md:justify-center md:pt-0 md:pl-10 lg:gap-4 lg:pl-14",
+          "relative z-10 flex flex-col items-start gap-3 px-5 pt-6 md:absolute md:inset-y-0 md:w-[46%] md:justify-center md:pt-0 md:pb-8 md:pl-10 lg:gap-4 lg:pl-14",
           enter("fade-in slide-in-from-bottom-3 duration-500"),
         )}
       >
         <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 text-xs font-bold tracking-wide text-brand-accent uppercase shadow-xs [&_svg]:size-3.5">
           {slide.label}
         </span>
-        <Heading className="text-[1.75rem] leading-[1.1] font-extrabold tracking-tight text-primary md:text-3xl lg:text-[2.5rem]">
+        <Heading className="line-clamp-3 text-[1.75rem] leading-[1.1] font-extrabold tracking-tight text-primary md:text-3xl lg:text-[2.5rem]">
           {slide.title}
         </Heading>
         <p className="line-clamp-2 max-w-sm text-sm text-muted-foreground lg:text-[15px]">
@@ -340,7 +340,7 @@ function Glow({ className }: { className?: string }) {
 // A big product photo on a white plate, so any photo background looks right
 function Plate({ product }: { product: Product }) {
   return (
-    <span className="absolute top-1/2 left-1/2 aspect-square h-[84%] -translate-1/2 rounded-full bg-background shadow-xl shadow-brand-caramel/10">
+    <span className="absolute top-1/2 left-1/2 aspect-square h-[84%] -translate-1/2 overflow-hidden rounded-full bg-background shadow-xl shadow-brand-caramel/10">
       <ProductImage src={product.image} alt="" sizes="320px" className="p-[13%]" />
     </span>
   );
