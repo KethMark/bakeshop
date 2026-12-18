@@ -5,12 +5,13 @@ import Link from "next/link";
 
 let scrollOnArrival = false;
 
-function scrollToProducts() {
+// Also used by the back-to-top button, which scrolls smoothly
+export function scrollToProducts(options?: ScrollIntoViewOptions) {
   const section = [
     ...document.querySelectorAll<HTMLElement>("[data-products]"),
   ].find((element) => element.offsetParent !== null);
 
-  section?.scrollIntoView();
+  section?.scrollIntoView(options);
   return section !== undefined;
 }
 

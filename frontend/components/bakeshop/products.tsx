@@ -1,6 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ComponentProps,
+} from "react";
+import { IconArrowUp } from "@tabler/icons-react";
 import { useSearchParams } from "next/navigation";
 
 import { StorefrontProductsSkeleton } from "@/components/skeletons/storefront-products-skeleton";
@@ -14,7 +20,11 @@ import { EmptyBanner } from "./empty-banner";
 import { Hero } from "./hero";
 import { ProductCard } from "./product-card";
 import { ProductFilters } from "./product-filters";
-import { ProductsLink, scrollAfterProductsLink } from "./products-link";
+import {
+  ProductsLink,
+  scrollAfterProductsLink,
+  scrollToProducts,
+} from "./products-link";
 
 export { categories }; // also used by the admin pages
 
@@ -36,6 +46,44 @@ export function ProductsError({ onRetry }: { onRetry: () => void }) {
         Try again
       </Button>
     </div>
+  );
+}
+
+// Shown once the product heading is scrolled away, above the Sugar button
+function BackToTop() {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const update = () => {
+      const top = document
+        .querySelector("[data-products]")
+        ?.getBoundingClientRect().top;
+      setShow(top !== undefined && top < 0);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
+  if (!show) return null;
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      aria-label="Back to top of treats"
+      title="Back to top of treats"
+      className="fixed right-5 bottom-20 z-40 size-10 rounded-full bg-background shadow-md sm:right-7 sm:bottom-22"
+      onClick={() => {
+        const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+        scrollToProducts({
+          behavior: reduceMotion.matches ? "auto" : "smooth",
+        });
+      }}
+    >
+      <IconArrowUp className="size-5" stroke={1.5} />
+    </Button>
   );
 }
 
@@ -126,6 +174,9 @@ export function Storefront() {
                 </Button>
               </div>
             )}
+
+            {/* Only after "Load more" has added treats */}
+            {count > PAGE_SIZE && <BackToTop />}
           </>
         )}
       </section>
