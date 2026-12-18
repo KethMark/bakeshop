@@ -289,7 +289,7 @@ function PromoSlide({
     cn(active && "motion-safe:animate-in motion-safe:fill-mode-both", delay);
 
   return (
-    <div className="relative h-120 overflow-hidden sm:h-128 md:h-80 lg:h-90">
+    <div className="relative h-132 overflow-hidden bg-brand-banner sm:h-136 md:h-80 lg:h-90">
       <div
         className={cn(
           "relative z-10 flex flex-col items-start gap-3 px-5 pt-6 md:absolute md:inset-y-0 md:w-[46%] md:justify-center md:pt-0 md:pl-10 lg:gap-4 lg:pl-14",
@@ -310,8 +310,8 @@ function PromoSlide({
 
       <div
         className={cn(
-          "absolute inset-x-0 bottom-10 h-60 sm:h-72 md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[56%]",
-          enter("fade-in zoom-in-95 delay-100 duration-700"),
+          "absolute inset-x-0 bottom-10 h-56 sm:h-64 md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[56%]",
+          enter("fade-in slide-in-from-right-4 delay-100 duration-700"),
         )}
       >
         {slide.art}
@@ -334,6 +334,15 @@ function Glow({ className }: { className?: string }) {
         className,
       )}
     />
+  );
+}
+
+// A big product photo on a white plate, so any photo background looks right
+function Plate({ product }: { product: Product }) {
+  return (
+    <span className="absolute top-1/2 left-1/2 aspect-square h-[84%] -translate-1/2 rounded-full bg-background shadow-xl shadow-brand-caramel/10">
+      <ProductImage src={product.image} alt="" sizes="320px" className="p-[13%]" />
+    </span>
   );
 }
 
@@ -396,13 +405,16 @@ function WelcomeArt() {
   return (
     <>
       <Glow className="left-[62%]" />
-      <ProductImage
-        src="/images/whiskly-promo.png"
-        alt=""
-        loading="eager"
-        sizes="(min-width: 768px) 50vw, 100vw"
-        className="object-contain object-bottom-right mix-blend-normal md:top-[12%]!"
-      />
+      {/* Wider than its half on desktop, so it tucks in behind the text */}
+      <div className="absolute right-0 bottom-0 aspect-1349/627 w-full md:h-[72%] md:w-auto">
+        <ProductImage
+          src="/images/whiskly-promo.png"
+          alt=""
+          loading="eager"
+          sizes="(min-width: 768px) 45vw, 100vw"
+          className="object-contain object-bottom-right mix-blend-normal"
+        />
+      </div>
       <Chip
         icon={<IconMoped />}
         title="Delivered by our riders"
@@ -472,10 +484,7 @@ function BestSellersArt({ products }: { products: Product[] }) {
 function NewProductArt({ product }: { product: Product }) {
   return (
     <>
-      <Glow className="bg-brand-accent/10" />
-      <div className="absolute top-1/2 left-1/2 isolate aspect-square h-[82%] -translate-1/2">
-        <ProductImage src={product.image} alt="" sizes="320px" />
-      </div>
+      <Plate product={product} />
       <span className="absolute top-[4%] left-[10%] z-10 flex size-18 -rotate-12 flex-col items-center justify-center rounded-full border-3 border-dashed border-white/50 bg-brand-accent text-lg font-extrabold text-white shadow-lg outline-5 outline-brand-accent lg:size-24 lg:text-2xl">
         <span className="text-[9px] font-semibold tracking-widest lg:text-[10px]">
           JUST IN
@@ -488,14 +497,14 @@ function NewProductArt({ product }: { product: Product }) {
           icon={<IconStarFilled className="text-brand-star" />}
           title={`${product.rating.average.toFixed(1)} out of 5`}
           note={`${product.rating.count} ${product.rating.count === 1 ? "review" : "reviews"}`}
-          className="right-[8%] bottom-[10%]"
+          className="right-[4%] bottom-[22%]"
         />
       ) : (
         <Chip
           icon={<IconStarFilled className="text-brand-star" />}
           title="No reviews yet"
           note="Be the first to try it"
-          className="right-[8%] bottom-[10%]"
+          className="right-[4%] bottom-[22%]"
         />
       )}
     </>
@@ -524,9 +533,7 @@ function SeasonalArt({ products }: { products: Product[] }) {
           className={cn("absolute h-1 w-2.5 rounded-full", sprinkle)}
         />
       ))}
-      <div className="absolute top-1/2 left-1/2 isolate aspect-square h-[78%] -translate-1/2">
-        <ProductImage src={featured.image} alt="" sizes="320px" />
-      </div>
+      <Plate product={featured} />
       <Chip
         icon={<IconHourglass />}
         title="Limited time"
@@ -565,7 +572,7 @@ function CustomCakeTile({ products }: { products: Product[] }) {
         <IconArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
       </span>
       {cake && (
-        <span className="absolute -right-5 -bottom-5 isolate size-24 rounded-full bg-background shadow-xl transition-transform group-hover:scale-105 sm:size-28 lg:-right-4 lg:-bottom-6 lg:size-36">
+        <span className="absolute -top-3 -right-3 size-18 rounded-full bg-background shadow-xl transition-transform group-hover:scale-105 sm:size-22 lg:top-auto lg:-right-4 lg:-bottom-6 lg:size-36">
           <ProductImage src={cake.image} alt="" sizes="144px" className="p-[14%]" />
         </span>
       )}
