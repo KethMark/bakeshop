@@ -61,7 +61,7 @@ export function Storefront() {
 
   return (
     <div className="flex flex-col gap-10">
-      <Hero />
+      <Hero products={products} />
 
       <section
         data-products
