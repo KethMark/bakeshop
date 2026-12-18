@@ -7,7 +7,13 @@ export function StorefrontProductsSkeleton() {
       aria-label="Loading products"
       className="flex flex-col gap-10"
     >
-      <Skeleton className="h-100 w-full rounded-xl sm:h-128 md:h-72 lg:h-80" />
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1fr_20rem]">
+        <Skeleton className="h-132 rounded-xl sm:h-136 md:h-80 lg:h-90" />
+        <div className="grid h-36 grid-cols-2 gap-3 sm:h-40 sm:gap-4 lg:h-auto lg:grid-cols-1">
+          <Skeleton className="rounded-xl" />
+          <Skeleton className="rounded-xl" />
+        </div>
+      </div>
 
       <section
         data-products
