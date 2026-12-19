@@ -126,6 +126,11 @@ export function createOrderColumns(
               <li key={item.productId}>
                 {item.name}{" "}
                 <span className="text-muted-foreground">×{item.quantity}</span>
+                {item.message && (
+                  <p className="text-xs text-muted-foreground wrap-anywhere">
+                    Message: &ldquo;{item.message}&rdquo;
+                  </p>
+                )}
               </li>
             ))}
           </ul>

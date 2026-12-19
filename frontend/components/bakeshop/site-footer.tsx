@@ -16,14 +16,6 @@ import { ProductsLink } from "./products-link";
 const linkStyles =
   "rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
 
-// What Sugar, the shop's AI assistant, can do for customers
-const sugarFeatures = [
-  "Describe what you want, and smart search finds it",
-  "Add to cart and check out by chat",
-  "Track or cancel your orders",
-  "Custom cakes from a photo",
-];
-
 async function CurrentYear() {
   "use cache";
   cacheLife("days");
@@ -50,7 +42,7 @@ export function SiteFooter() {
   return (
     <footer className="bg-brand-banner text-sm text-primary/80">
       <div className="mx-auto max-w-7xl px-4 pt-10 pb-4 sm:px-6 sm:pt-12">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.3fr_1.5fr_1.4fr]">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr]">
           <div>
             <BrandLogo className="h-12" />
             <p className="mt-4 max-w-64 text-balance">
@@ -79,18 +71,6 @@ export function SiteFooter() {
                 </li>
               ))}
             </ul>
-          </FooterColumn>
-
-          <FooterColumn title="Ask Sugar, our AI helper">
-            <ul className="flex flex-col gap-3">
-              {sugarFeatures.map((feature) => (
-                <li key={feature}>{feature}</li>
-              ))}
-            </ul>
-            <p className="mt-4 max-w-64 text-xs text-balance">
-              Sugar is AI and can make mistakes. Orders and cancellations
-              always wait for your OK.
-            </p>
           </FooterColumn>
 
           <FooterColumn title="Contact us">

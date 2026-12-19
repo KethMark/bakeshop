@@ -2,7 +2,7 @@ import { ProductImage } from "@/components/bakeshop/product-image";
 import { peso, type Product } from "@/lib/products";
 
 type CheckoutProductsProps = {
-  selectedItems: { product: Product; quantity: number }[];
+  selectedItems: { product: Product; quantity: number; message?: string | null }[];
 };
 
 export const CheckoutProducts = ({ selectedItems }: CheckoutProductsProps) => {
@@ -16,7 +16,7 @@ export const CheckoutProducts = ({ selectedItems }: CheckoutProductsProps) => {
         </p>
       ) : (
         <ul className="divide-y">
-          {selectedItems.map(({ product, quantity }) => (
+          {selectedItems.map(({ product, quantity, message }) => (
             <li
               key={product.id}
               className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
@@ -36,6 +36,11 @@ export const CheckoutProducts = ({ selectedItems }: CheckoutProductsProps) => {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {peso.format(product.price)} each
                 </p>
+                {message && (
+                  <p className="mt-1 text-xs wrap-anywhere">
+                    Message: &ldquo;{message}&rdquo;
+                  </p>
+                )}
               </div>
 
               <div className="shrink-0 text-right">

@@ -4,13 +4,21 @@ import { getProducts } from "@/lib/get-products";
 import { calculateShippingFee } from "@/lib/shipping";
 
 type CheckoutPageProps = {
-  searchParams: Promise<{ item?: string | string[] }>;
+  searchParams: Promise<{ item?: string | string[]; message?: string | string[] }>;
 };
 
 export default async function CheckoutPage({
   searchParams,
 }: CheckoutPageProps) {
-  const { item } = await searchParams;
+  const { item, message } = await searchParams;
+  const messages = new Map(
+    (Array.isArray(message) ? message : message ? [message] : []).flatMap(
+      (entry) => {
+        const match = /^(\d+):(.+)$/.exec(entry);
+        return match ? [[Number(match[1]), match[2]!.slice(0, 40)] as const] : [];
+      },
+    ),
+  );
   const entries = Array.isArray(item) ? item : item ? [item] : [];
   const products = entries.length > 0 ? await getProducts() : [];
   const seen = new Set<number>();
@@ -27,7 +35,7 @@ export default async function CheckoutPage({
     if (seen.has(product.id)) return [];
     seen.add(product.id);
 
-    return [{ product, quantity }];
+    return [{ product, quantity, message: messages.get(product.id) ?? null }];
   });
 
   const subtotal = selectedItems.reduce(

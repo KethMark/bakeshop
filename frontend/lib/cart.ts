@@ -8,6 +8,7 @@ export type CartItem = {
   product: Product;
   quantity: number;
   selected: boolean;
+  message?: string | null;
 };
 
 type CartChanges = {

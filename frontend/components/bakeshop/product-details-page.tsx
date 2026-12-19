@@ -29,6 +29,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { useProducts } from "@/hooks/use-products";
 import { useShopActions } from "@/hooks/use-shop-actions";
@@ -97,6 +103,7 @@ export function ProductDetailsPage() {
 function ProductInfo({ product }: { product: Product }) {
   const { addToCart, buyNow, quantityInCart } = useShopActions();
   const [requested, setRequested] = useState(1);
+  const [message, setMessage] = useState("");
 
   useEffect(() => rememberViewed(product.id), [product.id]);
 
@@ -266,6 +273,26 @@ function ProductInfo({ product }: { product: Product }) {
               </p>
             )}
           </div>
+
+          {product.category === "Cakes" && (
+            <Field>
+              <FieldLabel htmlFor="cake-message">
+                Message on the cake
+              </FieldLabel>
+              <Input
+                id="cake-message"
+                placeholder="Happy birthday, Ana"
+                maxLength={40}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                className="h-11"
+              />
+              <FieldDescription className="flex justify-between gap-3">
+                <span>Optional. Leave it empty for no message.</span>
+                <span className="tabular-nums">{message.length}/40</span>
+              </FieldDescription>
+            </Field>
+          )}
 
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-4">

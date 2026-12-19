@@ -135,6 +135,7 @@ export function ProductCart({
                   product: itemProduct,
                   quantity,
                   selected,
+                  message,
                   isSoldOut,
                   isReduced,
                 }) => (
@@ -170,6 +171,11 @@ export function ProductCart({
                           <p className="mt-1 text-xs text-muted-foreground">
                             {peso.format(itemProduct.price)} each
                           </p>
+                          {message && (
+                            <p className="mt-1 text-xs wrap-anywhere">
+                              Message: &ldquo;{message}&rdquo;
+                            </p>
+                          )}
                         </div>
 
                         <Button
