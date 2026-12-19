@@ -133,6 +133,7 @@ export async function getCustomer(userId: string) {
         name: item.product.name,
         quantity: item.quantity,
         unitPrice: Number(item.unitPrice),
+        message: item.message,
       })),
       total: orderTotalCents(order) / 100,
     })),

@@ -3,7 +3,6 @@ import axios, { isAxiosError } from "axios";
 
 import { productsQueryKey } from "@/hooks/use-products";
 import { API_ORIGIN } from "@/lib/api-urls";
-import { bakePlanQueryKey } from "@/lib/bake-plan";
 import type { Product } from "@/lib/products";
 import { weeklyReportQueryKey } from "@/lib/weekly-report";
 
@@ -34,23 +33,6 @@ export function useRestockProduct(id: number) {
     mutationFn: (quantity: number) => restockProduct(id, quantity),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: productsQueryKey }),
-  });
-}
-
-// Adds units to several products' stock, one after another, e.g. a day's
-// bake. Stops at the first one that fails.
-export function useRestockProducts() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (items: { id: number; quantity: number }[]) => {
-      for (const item of items) await restockProduct(item.id, item.quantity);
-    },
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: productsQueryKey }),
-        queryClient.invalidateQueries({ queryKey: bakePlanQueryKey }),
-      ]),
   });
 }
 

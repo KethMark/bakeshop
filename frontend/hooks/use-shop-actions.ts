@@ -25,11 +25,12 @@ export function useShopActions() {
     );
   }
 
-  async function addToCart(product: Product, quantity = 1) {
+  // message: for treats that take one; left out keeps the one in the cart
+  async function addToCart(product: Product, quantity = 1, message?: string) {
     if (sendGuestToLogin()) return;
 
     try {
-      await cart.addItem({ product, quantity });
+      await cart.addItem({ product, quantity, message });
       drawerToast.add({
         title: `${product.name} added to cart.`,
         type: "success",
@@ -40,10 +41,13 @@ export function useShopActions() {
     }
   }
 
-  function buyNow(product: Product, quantity = 1) {
+  function buyNow(product: Product, quantity = 1, message = "") {
     if (sendGuestToLogin()) return;
 
     const params = new URLSearchParams({ item: `${product.id}:${quantity}` });
+    if (product.takesMessage && message.trim()) {
+      params.append("message", `${product.id}:${message.trim()}`);
+    }
     router.push(`/checkout?${params.toString()}`);
   }
 

@@ -51,7 +51,11 @@ import {
 import { API_ORIGIN } from "@/lib/api-urls";
 import { productApiIssues } from "@/lib/admin-products";
 import { cn } from "@/lib/utils";
-import { AllergensField, DietTagsField } from "./product-tags-fields";
+import {
+  AllergensField,
+  DietTagsField,
+  TakesMessageField,
+} from "./product-tags-fields";
 
 type FieldName = keyof ProductFormCreate;
 
@@ -70,7 +74,7 @@ const steps = [
   {
     title: "Details",
     schema: descriptionSchema,
-    fields: ["description", "allergens", "dietTags"],
+    fields: ["description", "allergens", "dietTags", "takesMessage"],
   },
 ] as const satisfies {
   title: string;
@@ -110,6 +114,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
       description: "",
       allergens: null as Allergen[] | null,
       dietTags: [] as DietTag[],
+      takesMessage: null as boolean | null,
     },
     validators: {
       // Errors only show on fields that were touched, so checking on every
@@ -152,11 +157,14 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
     mutationFn: async (values: ProductFormCreate): Promise<Product> => {
       const { data } = await axios.postForm<Product>(
         `${API_ORIGIN}/api/v1/products`,
-        // The tag lists go as JSON text
+        // The tag lists go as JSON text. takesMessage is left out until the
+        // shop sets it, so it follows the category.
         {
           ...values,
           allergens: JSON.stringify(values.allergens),
           dietTags: JSON.stringify(values.dietTags),
+          takesMessage:
+            values.takesMessage === null ? undefined : String(values.takesMessage),
         },
         {
           withCredentials: true,
@@ -562,6 +570,20 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                   />
                 )}
               </form.Field>
+
+              <form.Subscribe selector={(state) => state.values.category}>
+                {(category) => (
+                  <form.Field name="takesMessage">
+                    {(field) => (
+                      <TakesMessageField
+                        value={field.state.value}
+                        category={category}
+                        onChange={field.handleChange}
+                      />
+                    )}
+                  </form.Field>
+                )}
+              </form.Subscribe>
             </FieldGroup>
           )}
         </form>

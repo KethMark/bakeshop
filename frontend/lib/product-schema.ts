@@ -33,6 +33,9 @@ const formSchema = z.object({
   // Optional: null until the shop checks them
   allergens: z.array(z.enum(allergens)).nullable(),
   dietTags: z.array(z.enum(dietTags)),
+  // Whether customers can ask for a message on it. null follows the
+  // category: Cakes take one.
+  takesMessage: z.boolean().nullable(),
 });
 
 type ProductFormCreate = z.infer<typeof formSchema>;
@@ -46,6 +49,7 @@ export const editProductFormSchema = formSchema
     description: true,
     allergens: true,
     dietTags: true,
+    takesMessage: true,
   })
   .extend({
     image: z.union([z.instanceof(File), z.undefined()]),

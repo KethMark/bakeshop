@@ -8,6 +8,8 @@ export type CartItem = {
   product: Product;
   quantity: number;
   selected: boolean;
+  // Message to write on the cake
+  message: string | null;
 };
 
 type CartChanges = {
@@ -62,25 +64,38 @@ export function useCart() {
 
   const add = useMutation({
     scope,
+    // A message (empty for none) replaces the one in the cart; left out, as
+    // from the menu's Add button, it stays
     mutationFn: async ({
       product,
       quantity,
+      message,
     }: {
       product: Product;
       quantity: number;
+      message?: string;
     }) =>
       (
         await cartApi.post<{ quantity: number }>("/items", {
           productId: product.id,
           quantity,
+          ...(product.takesMessage && message !== undefined && { message }),
         })
       ).data,
-    onSuccess: ({ quantity }, { product }) => {
+    onSuccess: ({ quantity }, { product, message }) => {
       setItems((current) => {
         const existing = current.find((item) => item.product.id === product.id);
 
         return [
-          { product, quantity, selected: existing?.selected ?? false },
+          {
+            product,
+            quantity,
+            selected: existing?.selected ?? false,
+            message:
+              product.takesMessage && message !== undefined
+                ? message.trim() || null
+                : (existing?.message ?? null),
+          },
           ...current.filter((item) => item.product.id !== product.id),
         ];
       });

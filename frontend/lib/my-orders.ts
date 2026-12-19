@@ -16,6 +16,8 @@ export type MyOrderItem = {
   image: string | null;
   quantity: number;
   unitPrice: number;
+  // Message to write on the cake
+  message: string | null;
   // The customer's review of this product, from any order
   myReview: MyReview | null;
 };

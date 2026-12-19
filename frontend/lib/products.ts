@@ -57,6 +57,8 @@ export type Product = {
   rating: { average: number; count: number };
   // When the product was added (ISO date); null for older products
   createdAt?: string | null;
+  // Whether customers can ask for a message on it, like "Happy birthday, Ana"
+  takesMessage: boolean;
 };
 
 // How long a newly added product shows the "New" badge

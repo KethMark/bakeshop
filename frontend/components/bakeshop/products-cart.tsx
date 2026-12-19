@@ -23,6 +23,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import type { CartItem } from "@/lib/cart";
 import { cn } from "@/lib/utils";
+import { CakeMessage } from "./cake-message";
 import { ProductImage } from "./product-image";
 import { EmptyBanner } from "./empty-banner";
 
@@ -135,6 +136,7 @@ export function ProductCart({
                   product: itemProduct,
                   quantity,
                   selected,
+                  message,
                   isSoldOut,
                   isReduced,
                 }) => (
@@ -170,6 +172,7 @@ export function ProductCart({
                           <p className="mt-1 text-xs text-muted-foreground">
                             {peso.format(itemProduct.price)} each
                           </p>
+                          <CakeMessage message={message} className="mt-1" />
                         </div>
 
                         <Button

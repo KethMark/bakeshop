@@ -121,8 +121,8 @@ export default function PrivacyPage() {
           <li>
             <strong>Our staff:</strong> our admins can ask Sugar about orders
             and customers to help run the shop. Claude may then see details such
-            as names, order history, and delivery addresses. Our daily bake plan
-            and weekly report are written from sales totals.
+            as names, order history, and delivery addresses. Our weekly report
+            is written from sales totals.
           </li>
         </ul>
         <p>

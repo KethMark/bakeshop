@@ -32,7 +32,11 @@ import {
 import { categories, editProductFormSchema } from "@/lib/product-schema";
 import type { Product } from "@/lib/products";
 import { ProductImage } from "../bakeshop/product-image";
-import { AllergensField, DietTagsField } from "./product-tags-fields";
+import {
+  AllergensField,
+  DietTagsField,
+  TakesMessageField,
+} from "./product-tags-fields";
 
 type EditProductDialogProps = {
   product: Product;
@@ -68,6 +72,7 @@ export function EditProductDialog({
       description: product.description,
       allergens: product.allergens,
       dietTags: product.dietTags,
+      takesMessage: product.takesMessage as boolean | null,
       image: undefined as File | undefined,
     },
     validators: {
@@ -329,6 +334,19 @@ export function EditProductDialog({
                   />
                 )}
               </form.Field>
+              <form.Subscribe selector={(state) => state.values.category}>
+                {(category) => (
+                  <form.Field name="takesMessage">
+                    {(field) => (
+                      <TakesMessageField
+                        value={field.state.value}
+                        category={category}
+                        onChange={field.handleChange}
+                      />
+                    )}
+                  </form.Field>
+                )}
+              </form.Subscribe>
             </FieldGroup>
           </FieldGroup>
         </form>

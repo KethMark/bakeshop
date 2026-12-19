@@ -1,4 +1,5 @@
 import { db } from "../prisma/db.js";
+import { takesMessage } from "./product-cache.service.js";
 
 export function findCustomer(userId: string) {
   return db.orm.public.Customer.where({ userId }).first();
@@ -22,11 +23,13 @@ export async function listCartItems(userId: string) {
     .all();
 }
 
-// Adds the quantity in a single statement, without going over the stock
+// Adds the quantity in a single statement, without going over the stock.
+// A message (null to clear it) replaces the one in the cart; left out keeps it.
 export async function addToCart(
   userId: string,
   productId: number,
   quantity: number,
+  message?: string | null,
 ) {
   const customer = await getOrCreateCustomer(userId);
 
@@ -50,7 +53,15 @@ export async function addToCart(
     .build();
 
   const [item] = await db.query(plan);
-  return item ?? null;
+  if (!item || message === undefined) return item ?? null;
+
+  const product = await findProduct(productId);
+  await db.orm.public.CartItem.where({
+    customerId: customer.id,
+    productId,
+  }).update({ message: product && takesMessage(product) ? message : null });
+
+  return item;
 }
 
 export function findProduct(productId: number) {

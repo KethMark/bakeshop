@@ -8,10 +8,6 @@
       "model": "AccountBlock",
       "namespace": "public"
     },
-    "BakePlanNote": {
-      "model": "BakePlanNote",
-      "namespace": "public"
-    },
     "CartItem": {
       "model": "CartItem",
       "namespace": "public"
@@ -509,56 +505,19 @@
               "table": "AccountBlock"
             }
           },
-          "BakePlanNote": {
-            "fields": {
-              "createdAt": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 3
-                  }
-                }
-              },
-              "day": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "notes": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              }
-            },
-            "relations": {},
-            "storage": {
-              "fields": {
-                "createdAt": {
-                  "column": "createdAt"
-                },
-                "day": {
-                  "column": "day"
-                },
-                "notes": {
-                  "column": "notes"
-                }
-              },
-              "namespaceId": "public",
-              "table": "BakePlanNote"
-            }
-          },
           "CartItem": {
             "fields": {
               "customerId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "message": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -622,6 +581,9 @@
               "fields": {
                 "customerId": {
                   "column": "customerId"
+                },
+                "message": {
+                  "column": "message"
                 },
                 "productId": {
                   "column": "productId"
@@ -1900,6 +1862,13 @@
           },
           "OrderItem": {
             "fields": {
+              "message": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "orderId": {
                 "nullable": false,
                 "type": {
@@ -1969,6 +1938,9 @@
             },
             "storage": {
               "fields": {
+                "message": {
+                  "column": "message"
+                },
                 "orderId": {
                   "column": "orderId"
                 },
@@ -2091,6 +2063,13 @@
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
+              },
+              "takesMessage": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -2180,6 +2159,9 @@
                 },
                 "stock": {
                   "column": "stock"
+                },
+                "takesMessage": {
+                  "column": "takesMessage"
                 }
               },
               "namespaceId": "public",
@@ -3413,46 +3395,17 @@
               },
               "uniques": []
             },
-            "BakePlanNote": {
-              "columns": {
-                "createdAt": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "dataType": "pg/timestamptz",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 3
-                  }
-                },
-                "day": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "notes": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                }
-              },
-              "foreignKeys": [],
-              "indexes": [],
-              "primaryKey": {
-                "columns": [
-                  "day"
-                ]
-              },
-              "uniques": []
-            },
             "CartItem": {
               "columns": {
                 "customerId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": false
+                },
+                "message": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "productId": {
                   "codecId": "pg/int4@1",
@@ -4512,6 +4465,11 @@
             },
             "OrderItem": {
               "columns": {
+                "message": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "orderId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -4705,6 +4663,11 @@
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": false
+                },
+                "takesMessage": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "nullable": true
                 }
               },
               "foreignKeys": [],
@@ -5737,7 +5700,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "101ba330584372dab6fe220a2616e3d1345ce2e1683d99034ea6e7e4dd0acae6"
+    "storageHash": "ee02cd5a204146d1a10c3db849fe02f313f84b4f13214f3cf3b6d023b45fbdf0"
   },
   "capabilities": {
     "postgres": {

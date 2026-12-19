@@ -2,6 +2,7 @@
 
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 
+import { CakeMessage } from "@/components/bakeshop/cake-message";
 import { Checkbox } from "@/components/ui/checkbox";
 import { orderStatusOptions } from "@/lib/order-status";
 import { peso } from "@/lib/products";
@@ -126,6 +127,10 @@ export function createOrderColumns(
               <li key={item.productId}>
                 {item.name}{" "}
                 <span className="text-muted-foreground">×{item.quantity}</span>
+                <CakeMessage
+                  message={item.message}
+                  className="text-muted-foreground"
+                />
               </li>
             ))}
           </ul>

@@ -68,7 +68,7 @@ export function startApi() {
   });
 
   beforeEach(() =>
-    sql.query(`TRUNCATE "user", "Product", "SugarUsage", "BakePlanNote", "WeeklyReport", "WeeklyPlanStepDone", "CustomCakeRequest" RESTART IDENTITY CASCADE`),
+    sql.query(`TRUNCATE "user", "Product", "SugarUsage", "WeeklyReport", "WeeklyPlanStepDone", "CustomCakeRequest" RESTART IDENTITY CASCADE`),
   );
 
   after(async () => {
@@ -147,6 +147,8 @@ export function addProduct(product: {
   // JSON text, as the admin form saves them
   allergens?: string | null;
   dietTags?: string;
+  category?: "Cakes" | "Cupcakes" | "Tarts" | "Seasonal";
+  takesMessage?: boolean | null;
 }) {
   return db.orm.public.Product.create({
     category: "Cakes",

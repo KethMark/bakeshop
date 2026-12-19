@@ -46,6 +46,8 @@ export function useUpdateProduct(id: number) {
         ...values,
         allergens: JSON.stringify(values.allergens),
         dietTags: JSON.stringify(values.dietTags),
+        takesMessage:
+          values.takesMessage === null ? undefined : String(values.takesMessage),
       };
       const { data } = await axios.patchForm<Product>(
         `${API_ORIGIN}/api/v1/products/${id}`,

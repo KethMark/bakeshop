@@ -6,7 +6,12 @@ import { API_ORIGIN } from "@/lib/api-urls";
 import { cartQueryKey } from "@/lib/cart";
 import type { Product } from "@/lib/products";
 
-export type OrderLine = { productId: Product["id"]; quantity: number };
+export type OrderLine = {
+  productId: Product["id"];
+  quantity: number;
+  // Message to write on the cake; null for none
+  message: string | null;
+};
 
 type NewOrder = {
   items: OrderLine[];

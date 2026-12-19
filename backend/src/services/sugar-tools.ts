@@ -39,7 +39,6 @@ import {
 import * as customCakeService from "./custom-cake.service.js";
 import { isDeliveryLocation } from "./delivery-locations.js";
 import { restockProduct, setParStock } from "./inventory.service.js";
-import { getBakePlan } from "./bake-plan.service.js";
 import { canCustomerCancel, ORDER_STATUSES } from "./order-status.js";
 import * as orderService from "./order.service.js";
 import { cachedProductList, type MenuProduct } from "./product-cache.service.js";
@@ -1008,13 +1007,6 @@ export const adminTools: ToolSet = {
         })),
       };
     },
-  }),
-
-  getBakePlan: tool({
-    description:
-      "Today's bake plan, the same one the Overview page shows. Per product: expected (average sold on this weekday over up to the last 8 weeks), soldToday, stock, bake (units to bake now), soldLastWeek and usualWeek. notes holds the summary, the why line per product and any par level tip written this morning.",
-    inputSchema: z.object({}),
-    execute: () => getBakePlan(),
   }),
 
   getWeeklyReport: tool({
