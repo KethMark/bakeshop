@@ -334,15 +334,6 @@ model CustomCakeRequest {
   order         CustomerOrder?                   @relation(fields: [orderId], references: [id])
 }
 
-// Sugar's notes on one day's bake plan (shop time), written on the first
-// visit that day so the plan reads the same all day. notes is JSON text
-// (see bake-plan.service.ts); the numbers themselves are worked out live.
-model BakePlanNote {
-  day       String   @id
-  notes     String
-  createdAt DateTime @default(now())
-}
-
 // Sugar's report on one week (Monday to Sunday, shop time), written on the
 // first visit after the week ends. report is JSON text (see
 // weekly-report.service.ts); the numbers themselves are worked out live.

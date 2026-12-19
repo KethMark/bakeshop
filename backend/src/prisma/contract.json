@@ -8,10 +8,6 @@
       "model": "AccountBlock",
       "namespace": "public"
     },
-    "BakePlanNote": {
-      "model": "BakePlanNote",
-      "namespace": "public"
-    },
     "CartItem": {
       "model": "CartItem",
       "namespace": "public"
@@ -507,50 +503,6 @@
               },
               "namespaceId": "public",
               "table": "AccountBlock"
-            }
-          },
-          "BakePlanNote": {
-            "fields": {
-              "createdAt": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 3
-                  }
-                }
-              },
-              "day": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "notes": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              }
-            },
-            "relations": {},
-            "storage": {
-              "fields": {
-                "createdAt": {
-                  "column": "createdAt"
-                },
-                "day": {
-                  "column": "day"
-                },
-                "notes": {
-                  "column": "notes"
-                }
-              },
-              "namespaceId": "public",
-              "table": "BakePlanNote"
             }
           },
           "CartItem": {
@@ -3443,40 +3395,6 @@
               },
               "uniques": []
             },
-            "BakePlanNote": {
-              "columns": {
-                "createdAt": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "dataType": "pg/timestamptz",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 3
-                  }
-                },
-                "day": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "notes": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                }
-              },
-              "foreignKeys": [],
-              "indexes": [],
-              "primaryKey": {
-                "columns": [
-                  "day"
-                ]
-              },
-              "uniques": []
-            },
             "CartItem": {
               "columns": {
                 "customerId": {
@@ -5782,7 +5700,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "051f321cd554630d10c962bc3677acece3f9fbcf89ff53d303ef7052810f457e"
+    "storageHash": "ee02cd5a204146d1a10c3db849fe02f313f84b4f13214f3cf3b6d023b45fbdf0"
   },
   "capabilities": {
     "postgres": {

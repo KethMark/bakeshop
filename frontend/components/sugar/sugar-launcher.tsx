@@ -32,7 +32,7 @@ const SugarChat = dynamic(
 // Opens the launcher on this page, while one is mounted
 let openLauncher: (() => void) | null = null;
 
-// Opens Sugar and sends a question for the user, e.g. "Ask Sugar why"
+// Opens Sugar and sends a question for the user
 export function askSugar(text: string) {
   openLauncher?.();
   void import("./chat").then(({ sendToSugar }) => sendToSugar(text));
