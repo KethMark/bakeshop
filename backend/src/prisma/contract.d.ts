@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'101ba330584372dab6fe220a2616e3d1345ce2e1683d99034ea6e7e4dd0acae6'>;
+  StorageHashBase<'051f321cd554630d10c962bc3677acece3f9fbcf89ff53d303ef7052810f457e'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -430,6 +430,7 @@ export namespace Models {
   };
   export type public_CartItem = {
     customerId: FieldOutputTypes['public']['CartItem']['customerId'];
+    message: FieldOutputTypes['public']['CartItem']['message'];
     productId: FieldOutputTypes['public']['CartItem']['productId'];
     quantity: FieldOutputTypes['public']['CartItem']['quantity'];
     selected: FieldOutputTypes['public']['CartItem']['selected'];
@@ -561,6 +562,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'order' | 'rider';
   };
   export type public_OrderItem = {
+    message: FieldOutputTypes['public']['OrderItem']['message'];
     orderId: FieldOutputTypes['public']['OrderItem']['orderId'];
     productId: FieldOutputTypes['public']['OrderItem']['productId'];
     quantity: FieldOutputTypes['public']['OrderItem']['quantity'];
@@ -583,6 +585,7 @@ export namespace Models {
     price: FieldOutputTypes['public']['Product']['price'];
     sold: FieldOutputTypes['public']['Product']['sold'];
     stock: FieldOutputTypes['public']['Product']['stock'];
+    takesMessage: FieldOutputTypes['public']['Product']['takesMessage'];
     cartItems: public_CartItem[];
     orderItems: public_OrderItem[];
     reviews: public_ProductReview[];
@@ -956,6 +959,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly message: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly productId: {
@@ -1815,6 +1824,12 @@ type ContractBase = Omit<
             };
             readonly OrderItem: {
               columns: {
+                readonly message: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly orderId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -1980,6 +1995,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly takesMessage: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
               };
@@ -3007,6 +3028,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly message: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly productId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -3051,6 +3076,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly customerId: { readonly column: 'customerId' };
+                readonly message: { readonly column: 'message' };
                 readonly productId: { readonly column: 'productId' };
                 readonly quantity: { readonly column: 'quantity' };
                 readonly selected: { readonly column: 'selected' };
@@ -3823,6 +3849,10 @@ type ContractBase = Omit<
           };
           readonly OrderItem: {
             readonly fields: {
+              readonly message: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly orderId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -3874,6 +3904,7 @@ type ContractBase = Omit<
               readonly table: 'OrderItem';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly message: { readonly column: 'message' };
                 readonly orderId: { readonly column: 'orderId' };
                 readonly productId: { readonly column: 'productId' };
                 readonly quantity: { readonly column: 'quantity' };
@@ -3943,6 +3974,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly takesMessage: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
             };
             readonly relations: {
               readonly cartItems: {
@@ -3996,6 +4031,7 @@ type ContractBase = Omit<
                 readonly price: { readonly column: 'price' };
                 readonly sold: { readonly column: 'sold' };
                 readonly stock: { readonly column: 'stock' };
+                readonly takesMessage: { readonly column: 'takesMessage' };
               };
             };
           };

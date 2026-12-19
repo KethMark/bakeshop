@@ -165,6 +165,47 @@ describe("POST /orders", () => {
     );
   });
 
+  test("saves the message on the cake with the order item", async () => {
+    const { cookie, addressId, cake } = await readyToCheckOut();
+
+    const { body } = await placeOrder(cookie, {
+      items: [{ productId: cake.id, quantity: 1, message: "Happy birthday, Ana" }],
+      addressId,
+      paymentMethod: "cod",
+    });
+
+    const order = await findOrder(body.orderId);
+    assert.equal(order?.items[0]?.message, "Happy birthday, Ana");
+  });
+
+  test("uses the message from the cart when the order leaves it out", async () => {
+    const { cookie, addressId, cake } = await readyToCheckOut();
+    await request("/cart/items", { method: "POST", cookie, body: { productId: cake.id, message: "Happy 80th, Lola" } });
+
+    const { body } = await placeOrder(cookie, {
+      items: [{ productId: cake.id, quantity: 1 }],
+      addressId,
+      paymentMethod: "cod",
+    });
+
+    const order = await findOrder(body.orderId);
+    assert.equal(order?.items[0]?.message, "Happy 80th, Lola");
+  });
+
+  test("drops a message on a treat that doesn't take one", async () => {
+    const { cookie, addressId } = await readyToCheckOut();
+    const tart = await addProduct({ name: "Egg Tart", price: "60.00", stock: 5, category: "Tarts" });
+
+    const { body } = await placeOrder(cookie, {
+      items: [{ productId: tart.id, quantity: 1, message: "Hello" }],
+      addressId,
+      paymentMethod: "cod",
+    });
+
+    const order = await findOrder(body.orderId);
+    assert.equal(order?.items[0]?.message, null);
+  });
+
   for (const [price, quantity, fee] of [
     ["450.00", 6, "50.00"], // ₱2,700
     ["500.00", 6, "100.00"], // ₱3,000

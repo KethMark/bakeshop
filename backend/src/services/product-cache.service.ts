@@ -47,6 +47,7 @@ export function cachedProductList(fresh = false) {
             ? null
             : (JSON.parse(product.allergens) as string[]),
           dietTags: JSON.parse(product.dietTags) as string[],
+          takesMessage: takesMessage(product),
           // Products without reviews yet get { average: 0, count: 0 }
           rating: ratings.get(product.id) ?? { average: 0, count: 0 },
           // Units ordered in the last 7 days ("sold" is the all-time total)
@@ -57,6 +58,15 @@ export function cachedProductList(fresh = false) {
     },
     fresh,
   );
+}
+
+// Whether customers can ask for a message on this product. Products the
+// admin didn't set follow their category: Cakes take one.
+export function takesMessage(product: {
+  takesMessage: boolean | null;
+  category: string;
+}) {
+  return product.takesMessage ?? product.category === "Cakes";
 }
 
 export type MenuProduct = Awaited<ReturnType<typeof cachedProductList>>[number];

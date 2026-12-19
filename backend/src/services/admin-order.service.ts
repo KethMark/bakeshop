@@ -58,6 +58,7 @@ export async function listOrders({ all = false } = {}) {
       name: item.product.name,
       quantity: item.quantity,
       unitPrice: Number(item.unitPrice),
+      message: item.message,
     }));
 
     return {

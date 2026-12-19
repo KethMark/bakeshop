@@ -218,3 +218,66 @@ describe("DELETE /cart/items/:productId", () => {
     assert.equal((await request("/cart", { cookie: owner })).body.length, 1);
   });
 });
+
+describe("Message on the cake", () => {
+  test("keeps the message, and adding again without one leaves it", async () => {
+    const cookie = await signIn();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    await addToCart(cookie, { productId: cake.id, message: "  Happy birthday, Ana " });
+    await addToCart(cookie, { productId: cake.id });
+
+    const { body } = await request("/cart", { cookie });
+
+    assert.equal(body[0].quantity, 2);
+    assert.equal(body[0].message, "Happy birthday, Ana");
+    assert.equal(body[0].product.takesMessage, true);
+  });
+
+  test("an empty message clears it", async () => {
+    const cookie = await signIn();
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+    await addToCart(cookie, { productId: cake.id, message: "Happy birthday" });
+    await addToCart(cookie, { productId: cake.id, message: "" });
+
+    const { body } = await request("/cart", { cookie });
+
+    assert.equal(body[0].message, null);
+  });
+
+  test("drops the message on a treat that doesn't take one", async () => {
+    const cookie = await signIn();
+    const tart = await addProduct({ name: "Egg Tart", price: "60.00", stock: 5, category: "Tarts" });
+    await addToCart(cookie, { productId: tart.id, message: "Happy birthday" });
+
+    const { body } = await request("/cart", { cookie });
+
+    assert.equal(body[0].message, null);
+    assert.equal(body[0].product.takesMessage, false);
+  });
+
+  test("follows the product's own switch over its category", async () => {
+    const cookie = await signIn();
+    const logCake = await addProduct({ name: "Christmas Log Cake", price: "900.00", stock: 5, category: "Seasonal", takesMessage: true });
+    const plainCake = await addProduct({ name: "Plain Cake", price: "400.00", stock: 5, takesMessage: false });
+    await addToCart(cookie, { productId: logCake.id, message: "Merry Christmas" });
+    await addToCart(cookie, { productId: plainCake.id, message: "Hi" });
+
+    const { body } = await request("/cart", { cookie });
+
+    assert.deepEqual(
+      body.map(({ message }: { message: string | null }) => message),
+      ["Merry Christmas", null],
+    );
+  });
+
+  test("refuses a message over 40 characters", async () => {
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 5 });
+
+    const { status } = await addToCart(await signIn(), {
+      productId: cake.id,
+      message: "x".repeat(41),
+    });
+
+    assert.equal(status, 422);
+  });
+});

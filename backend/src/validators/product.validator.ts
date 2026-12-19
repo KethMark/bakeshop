@@ -74,10 +74,16 @@ export const createProductSchema = z.strictObject({
     .pipe(z.array(z.enum(DIET_TAGS, "Choose from the list.")))
     .transform(toJsonText)
     .exactOptional(),
+
+  // "true" or "false" from the form's switch. Left out follows the category.
+  takesMessage: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .exactOptional(),
 });
 
 // Edits from the admin product form: name, category, price, description,
-// allergens and diet tags. A new photo comes as the optional image file, not
+// allergens, diet tags and whether it takes a message. A new photo comes as the optional image file, not
 // a field.
 export const updateProductSchema = createProductSchema.pick({
   name: true,
@@ -86,6 +92,7 @@ export const updateProductSchema = createProductSchema.pick({
   description: true,
   allergens: true,
   dietTags: true,
+  takesMessage: true,
 });
 
 export const restockSchema = z.strictObject({

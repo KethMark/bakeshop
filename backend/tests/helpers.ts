@@ -147,6 +147,8 @@ export function addProduct(product: {
   // JSON text, as the admin form saves them
   allergens?: string | null;
   dietTags?: string;
+  category?: "Cakes" | "Cupcakes" | "Tarts" | "Seasonal";
+  takesMessage?: boolean | null;
 }) {
   return db.orm.public.Product.create({
     category: "Cakes",

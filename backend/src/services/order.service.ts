@@ -10,10 +10,16 @@ import {
   ORDER_IN_PROCESS,
   ORDER_OUT_FOR_DELIVERY,
 } from "./order-status.js";
+import { takesMessage } from "./product-cache.service.js";
 import { productImageUrl } from "./product-image.service.js";
 import { toOwnReview } from "./review.service.js";
 
-type OrderLine = { productId: number; quantity: number };
+// message left out uses the one saved with the item in the cart
+type OrderLine = {
+  productId: number;
+  quantity: number;
+  message?: string | null | undefined;
+};
 
 export class OrderError extends Error {
   readonly status: 404 | 409 | 422;
@@ -62,7 +68,12 @@ export async function orderAddress(userId: string, addressId: number) {
   return address;
 }
 
-type PricedLine = OrderLine & { unitPrice: string };
+type PricedLine = {
+  productId: number;
+  quantity: number;
+  unitPrice: string;
+  message?: string | null;
+};
 
 // Saves an order "In process" with its items and a copy of the address, and
 // works out the delivery fee from the items. Runs inside the caller's
@@ -133,7 +144,7 @@ export async function placeOrder(
   return db.transaction(async (tx) => {
     const priced: PricedLine[] = [];
 
-    for (const { productId, quantity } of lines) {
+    for (const { productId, quantity, message } of lines) {
       // Checks and takes the stock in one statement. The custom cake
       // product is only ordered through a custom cake request.
       const takeStock = tx.raw.sql`
@@ -141,9 +152,13 @@ export async function placeOrder(
         SET "stock" = "stock" - ${quantity}, "sold" = "sold" + ${quantity}
         WHERE "id" = ${productId} AND "stock" >= ${quantity}
           AND NOT "customCake"
-        RETURNING "price"
+        RETURNING "price", "category"::text AS "category", "takesMessage"
       `
-        .returnsRow({ price: { codecId: "pg/numeric@1", nullable: false } })
+        .returnsRow({
+          price: { codecId: "pg/numeric@1", nullable: false },
+          category: { codecId: "pg/text@1", nullable: false },
+          takesMessage: { codecId: "pg/bool@1", nullable: true },
+        })
         .build();
 
       const [product] = await tx.query(takeStock);
@@ -161,7 +176,21 @@ export async function placeOrder(
         );
       }
 
-      priced.push({ productId, quantity, unitPrice: String(product.price) });
+      const inCart =
+        message === undefined
+          ? await tx.orm.public.CartItem.where({ customerId, productId }).first()
+          : null;
+
+      priced.push({
+        productId,
+        quantity,
+        unitPrice: String(product.price),
+        message: takesMessage(product)
+          ? message === undefined
+            ? (inCart?.message ?? null)
+            : message
+          : null,
+      });
     }
 
     const order = await createOrder(tx, address, paymentMethod, priced);
@@ -327,6 +356,7 @@ export async function listMyOrders(userId: string) {
             : await productImageUrl(item.product.image),
           quantity: item.quantity,
           unitPrice: Number(item.unitPrice),
+          message: item.message,
           myReview: reviewByProduct.get(item.productId) ?? null,
         })),
       );

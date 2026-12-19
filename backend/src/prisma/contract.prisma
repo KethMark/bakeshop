@@ -186,6 +186,9 @@ model Product {
   // When the product was added, for the shop's "New" badge. null for
   // products added before this column existed, so they don't show as new.
   createdAt   DateTime?
+  // Whether customers can ask for a message on it ("Happy birthday, Ana").
+  // null follows the category: Cakes take one, other treats don't.
+  takesMessage Boolean?
 
   cartItems   CartItem[]
   orderItems  OrderItem[]
@@ -216,6 +219,8 @@ model CartItem {
   productId  Int
   quantity   Int
   selected   Boolean
+  // Message to write on the cake, up to 40 characters
+  message    String?
 
   customer   Customer @relation(fields: [customerId], references: [id])
   product    Product  @relation(fields: [productId], references: [id])
@@ -418,6 +423,8 @@ model OrderItem {
   productId Int
   quantity  Int
   unitPrice Decimal(precision: 12, scale: 2)
+  // Message to write on the cake, up to 40 characters
+  message   String?
 
   order     CustomerOrder                    @relation(fields: [orderId], references: [id])
   product   Product                          @relation(fields: [productId], references: [id])

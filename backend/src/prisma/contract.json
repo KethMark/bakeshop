@@ -562,6 +562,13 @@
                   "kind": "scalar"
                 }
               },
+              "message": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "productId": {
                 "nullable": false,
                 "type": {
@@ -622,6 +629,9 @@
               "fields": {
                 "customerId": {
                   "column": "customerId"
+                },
+                "message": {
+                  "column": "message"
                 },
                 "productId": {
                   "column": "productId"
@@ -1900,6 +1910,13 @@
           },
           "OrderItem": {
             "fields": {
+              "message": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "orderId": {
                 "nullable": false,
                 "type": {
@@ -1969,6 +1986,9 @@
             },
             "storage": {
               "fields": {
+                "message": {
+                  "column": "message"
+                },
                 "orderId": {
                   "column": "orderId"
                 },
@@ -2091,6 +2111,13 @@
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
+              },
+              "takesMessage": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -2180,6 +2207,9 @@
                 },
                 "stock": {
                   "column": "stock"
+                },
+                "takesMessage": {
+                  "column": "takesMessage"
                 }
               },
               "namespaceId": "public",
@@ -3454,6 +3484,11 @@
                   "dataType": "pg/int4",
                   "nullable": false
                 },
+                "message": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "productId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -4512,6 +4547,11 @@
             },
             "OrderItem": {
               "columns": {
+                "message": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "orderId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -4705,6 +4745,11 @@
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": false
+                },
+                "takesMessage": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "nullable": true
                 }
               },
               "foreignKeys": [],
@@ -5737,7 +5782,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "101ba330584372dab6fe220a2616e3d1345ce2e1683d99034ea6e7e4dd0acae6"
+    "storageHash": "051f321cd554630d10c962bc3677acece3f9fbcf89ff53d303ef7052810f457e"
   },
   "capabilities": {
     "postgres": {
