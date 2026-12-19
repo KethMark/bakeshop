@@ -1,8 +1,13 @@
+import { CakeMessage } from "@/components/bakeshop/cake-message";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { peso, type Product } from "@/lib/products";
 
 type CheckoutProductsProps = {
-  selectedItems: { product: Product; quantity: number; message?: string | null }[];
+  selectedItems: {
+    product: Product;
+    quantity: number;
+    message: string | null;
+  }[];
 };
 
 export const CheckoutProducts = ({ selectedItems }: CheckoutProductsProps) => {
@@ -36,11 +41,7 @@ export const CheckoutProducts = ({ selectedItems }: CheckoutProductsProps) => {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {peso.format(product.price)} each
                 </p>
-                {message && (
-                  <p className="mt-1 text-xs wrap-anywhere">
-                    Message: &ldquo;{message}&rdquo;
-                  </p>
-                )}
+                <CakeMessage message={message} className="mt-1" />
               </div>
 
               <div className="shrink-0 text-right">

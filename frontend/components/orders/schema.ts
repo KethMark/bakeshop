@@ -9,7 +9,7 @@ export type OrderItem = {
   quantity: number;
   unitPrice: number;
   // Greeting to write on the cake, if the customer asked for one
-  message?: string | null;
+  message: string | null;
 };
 
 // One row of GET /api/v1/admin/orders

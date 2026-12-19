@@ -3,11 +3,15 @@
 import { IconCheck, IconSparkles } from "@tabler/icons-react";
 
 import {
+  Field,
+  FieldContent,
   FieldDescription,
+  FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   allergens,
   dietTags,
@@ -104,6 +108,35 @@ export function DietTagsField({
           : "No diet tags, so it won't be suggested for diet requests."}
       </SugarSays>
     </FieldSet>
+  );
+}
+
+// Whether customers get the "Message on the cake" box. Not set yet (null)
+// follows the category: Cakes take one.
+export function TakesMessageField({
+  value,
+  category,
+  onChange,
+}: {
+  value: boolean | null;
+  category: string;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <Field orientation="horizontal">
+      <Checkbox
+        id="takes-message"
+        checked={value ?? category === "Cakes"}
+        onCheckedChange={(checked) => onChange(checked === true)}
+      />
+      <FieldContent>
+        <FieldLabel htmlFor="takes-message">Message on the cake</FieldLabel>
+        <FieldDescription className="text-xs">
+          Customers can type a greeting, like &ldquo;Happy birthday,
+          Ana&rdquo;. It shows on the order.
+        </FieldDescription>
+      </FieldContent>
+    </Field>
   );
 }
 

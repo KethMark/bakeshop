@@ -274,7 +274,7 @@ function ProductInfo({ product }: { product: Product }) {
             )}
           </div>
 
-          {product.category === "Cakes" && (
+          {product.takesMessage && (
             <Field>
               <FieldLabel htmlFor="cake-message">
                 Message on the cake
@@ -300,7 +300,7 @@ function ProductInfo({ product }: { product: Product }) {
                 type="button"
                 className="h-12 rounded-full text-base"
                 disabled={isSoldOut}
-                onClick={() => buyNow(product, quantity)}
+                onClick={() => buyNow(product, quantity, message)}
               >
                 Buy Now
               </Button>
@@ -309,7 +309,10 @@ function ProductInfo({ product }: { product: Product }) {
                 variant="outline"
                 className="h-12 rounded-full border-primary text-base text-primary hover:bg-primary hover:text-primary-foreground"
                 disabled={!canAdd}
-                onClick={() => addToCart(product, quantity)}
+                onClick={() =>
+                  // An empty box keeps a message already in the cart
+                  addToCart(product, quantity, message.trim() || undefined)
+                }
               >
                 Add to Cart
               </Button>

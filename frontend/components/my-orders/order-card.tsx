@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { IconCake, IconMapPin, IconStar } from "@tabler/icons-react";
 
+import { CakeMessage } from "@/components/bakeshop/cake-message";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { Stars } from "@/components/bakeshop/star-rating";
 import { Button } from "@/components/ui/button";
@@ -272,6 +273,7 @@ function OrderItemRow({
         <p className="text-xs text-muted-foreground tabular-nums">
           ×{item.quantity} · {peso.format(item.unitPrice * item.quantity)}
         </p>
+        <CakeMessage message={item.message} />
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-0.5">

@@ -67,8 +67,9 @@ function CartButton() {
 
         const params = new URLSearchParams();
 
-        for (const { product, quantity } of selectedItems) {
+        for (const { product, quantity, message } of selectedItems) {
           params.append("item", `${product.id}:${quantity}`);
+          if (message) params.append("message", `${product.id}:${message}`);
         }
 
         setOpen(false);

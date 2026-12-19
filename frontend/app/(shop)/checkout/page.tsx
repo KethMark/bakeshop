@@ -4,7 +4,11 @@ import { getProducts } from "@/lib/get-products";
 import { calculateShippingFee } from "@/lib/shipping";
 
 type CheckoutPageProps = {
-  searchParams: Promise<{ item?: string | string[]; message?: string | string[] }>;
+    // item is "productId:quantity"; message is "productId:text" for a cake
+  searchParams: Promise<{
+    item?: string | string[];
+    message?: string | string[];
+  }>;
 };
 
 export default async function CheckoutPage({
@@ -35,7 +39,11 @@ export default async function CheckoutPage({
     if (seen.has(product.id)) return [];
     seen.add(product.id);
 
-    return [{ product, quantity, message: messages.get(product.id) ?? null }];
+    const cakeMessage = product.takesMessage
+      ? (messages.get(product.id) ?? null)
+      : null;
+
+    return [{ product, quantity, message: cakeMessage }];
   });
 
   const subtotal = selectedItems.reduce(
@@ -48,9 +56,10 @@ export default async function CheckoutPage({
       <h1 className="text-2xl font-bold">Checkout</h1>
 
       <CheckoutForm
-        items={selectedItems.map(({ product, quantity }) => ({
+        items={selectedItems.map(({ product, quantity, message }) => ({
           productId: product.id,
           quantity,
+          message,
         }))}
         subtotal={subtotal}
         shippingFee={calculateShippingFee(subtotal)}

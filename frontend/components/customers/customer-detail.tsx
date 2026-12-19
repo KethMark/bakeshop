@@ -224,7 +224,11 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
                             </td>
                             <td className="px-4 py-3 text-muted-foreground">
                               {order.items
-                                .map((item) => `${item.name} ×${item.quantity}`)
+                                .map(
+                                  (item) =>
+                                    `${item.name} ×${item.quantity}` +
+                                    (item.message ? ` “${item.message}”` : ""),
+                                )
                                 .join(", ")}
                             </td>
                             <td className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
