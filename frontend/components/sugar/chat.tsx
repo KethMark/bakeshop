@@ -691,295 +691,316 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             </Trace>
           )}
           {reply && <Markdown>{reply}</Markdown>}
-          {myOrders && (
-            <OrdersCard
-              orders={myOrders.orders}
-              totalOrders={myOrders.totalOrders}
-            />
-          )}
-          {checkoutPreview && <CheckoutPreviewCard preview={checkoutPreview} />}
-          {needsAddress && (
-            <AddAddressCard
-              onSaved={() =>
-                sendToSugar("I added my delivery address. Please check out my order.")
-              }
-            />
-          )}
-          {cakeDraft && <CakeDraftCard draft={cakeDraft} />}
-          {concernDraft && (
-            <div className="flex flex-col gap-3 rounded-xl border p-3">
-              <p className="text-sm font-medium">Contact Whiskly</p>
-              <ContactForm inChat draft={concernDraft} />
-            </div>
-          )}
-          {myConcerns && myConcerns.length > 0 && (
-            <ul className="divide-y rounded-xl border text-sm">
-              {myConcerns.slice(0, 5).map((concern) => (
-                <li
-                  key={concern.id}
-                  className="flex items-center justify-between gap-2 px-3 py-2"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate">
-                      <span className="font-medium">{concern.code}</span> ·{" "}
-                      {concern.topic}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      Sent {formatConcernDate(concern.createdAt)}
-                      {concern.resolvedAt
-                        ? ` · Resolved ${formatConcernDate(concern.resolvedAt)}`
-                        : concern.order && ` · ${concern.order}`}
-                    </span>
-                  </span>
-                  <Badge
-                    variant="outline"
-                    className={concernStatusPill[concern.status]}
-                  >
-                    {concern.status}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-          {followUp &&
-            ("tooSoon" in followUp ? (
-              <p className="rounded-xl bg-muted p-3 text-sm">
-                You can send a follow-up on {followUp.code} from{" "}
-                <span className="font-medium">
-                  {formatConcernDate(followUp.followUpFrom)}
-                </span>
-                , 5 days after you last wrote.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-3 rounded-xl border p-3">
-                <p className="text-sm font-medium">Contact Whiskly</p>
-                <ContactForm
-                  inChat
-                  draft={{
-                    topic: followUp.topic,
-                    order: followUp.order,
-                    message: followUp.message,
-                    followUp: {
-                      id: followUp.id,
-                      code: followUp.code,
-                      sentAt: followUp.sentAt,
-                    },
-                  }}
+          {/* Cards and buttons wait for the reply to finish, so the text
+              comes first. Sugar calls its tools before it writes. */}
+          {!streaming && (
+            <>
+              {myOrders && (
+                <OrdersCard
+                  orders={myOrders.orders}
+                  totalOrders={myOrders.totalOrders}
                 />
-              </div>
-            ))}
-          {replyDraft && (
-            <div className="flex flex-col gap-3 rounded-xl border p-3">
-              <p className="text-sm font-medium">
-                Reply to {replyDraft.customer.name} · {replyDraft.code}
-              </p>
-              <p className="text-sm whitespace-pre-line text-foreground/80">
-                {replyDraft.reply}
-              </p>
-              {/* Sugar can't email: this fills in the admin's own email app */}
-              <a
-                href={replyMailto(replyDraft, replyDraft.reply)}
-                className={cn(buttonVariants({ size: "sm" }), "w-fit")}
-              >
-                <IconMail aria-hidden="true" />
-                Open in email app
-              </a>
-            </div>
-          )}
-          {pendingApprovals.map((part) => (
-            <ApprovalCard
-              key={part.toolCallId}
-              part={part}
-              respond={respondToApproval}
-            />
-          ))}
-          {resultLinks.map((link) => (
-            <ResultLink key={link.key} href={link.href}>
-              {link.label}
-            </ResultLink>
-          ))}
-          {suggested.length === 1 &&
-            suggested.map((product) => (
-              <div
-                key={product.id}
-                className="overflow-hidden rounded-xl border"
-              >
-                <div className="relative aspect-4/3 bg-muted">
-                  <ProductImage
-                    src={product.image}
-                    alt={product.name}
-                    sizes="(min-width: 640px) 400px, 100vw"
-                    className="p-[8%]"
-                  />
-                  <FavoriteButton
-                    product={product}
-                    className="absolute top-3 right-3"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="absolute right-3 bottom-3 rounded-full bg-background shadow-sm hover:bg-background"
-                    aria-label={`View full image of ${product.name}`}
-                    onClick={() =>
-                      openPreview({
-                        url: product.image,
-                        filename: product.name,
-                      })
-                    }
-                  >
-                    <IconMaximize className="size-4" stroke={1.5} />
-                  </Button>
-                </div>
-                <Link
-                  href={`/products/${product.id}`}
-                  className="flex items-center gap-3 p-3 transition-colors hover:bg-muted"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-sm font-medium">
-                      {product.name}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {ratingLabel(product)}
-                    </span>
-                    <ProductTags product={product} />
-                  </span>
-                  <span className="text-sm font-medium tabular-nums">
-                    {peso.format(product.price)}
-                  </span>
-                  <IconArrowUpRight
-                    className="size-4 text-muted-foreground"
-                    stroke={1.5}
-                  />
-                </Link>
-              </div>
-            ))}
-
-          {suggested.length > 1 && (
-            <div className="flex flex-col divide-y overflow-hidden rounded-xl border">
-              {suggested.map((product) => (
-                <div key={product.id} className="flex items-center gap-3 p-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="relative size-12 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-muted p-0"
-                    aria-label={`View full image of ${product.name}`}
-                    onClick={() =>
-                      openPreview({
-                        url: product.image,
-                        filename: product.name,
-                      })
-                    }
-                  >
-                    <ProductImage
-                      src={product.image}
-                      alt=""
-                      sizes="48px"
-                      className="p-1"
-                    />
-                  </Button>
-                  <Link
-                    href={`/products/${product.id}`}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-md outline-none hover:underline focus-visible:underline"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-sm font-medium">
-                        {product.name}
-                      </span>
-                      <span className="block text-xs text-muted-foreground">
-                        {ratingLabel(product)}
-                      </span>
-                      <ProductTags product={product} />
-                    </span>
-                    <span className="text-sm font-medium tabular-nums">
-                      {peso.format(product.price)}
-                    </span>
-                  </Link>
-                  <FavoriteButton product={product} />
-                </div>
-              ))}
-            </div>
-          )}
-          {/* Under the products, so the picks come first */}
-          {browseHref && (
-            <ResultLink href={browseHref} products>
-              Browse all products
-            </ResultLink>
-          )}
-          {needsSignIn && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
-              <p className="text-sm">Sign in to use your cart and orders.</p>
-              <Link href="/login" className={buttonVariants({ size: "sm" })}>
-                Sign in
-                <IconArrowUpRight className="size-4" stroke={1.5} />
-              </Link>
-            </div>
-          )}
-          {cart?.signedIn && (
-            <div className="overflow-hidden rounded-xl border">
-              {cart.items.length === 0 ? (
-                <p className="p-3 text-sm text-muted-foreground">
-                  Your cart is empty.
-                </p>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">Item</th>
-                      <th className="px-3 py-2 text-right font-medium">Qty</th>
-                      <th className="px-3 py-2 text-right font-medium">
-                        Subtotal
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {cart.items.map((item) => (
-                      <tr key={item.productId}>
-                        <td className="px-3 py-2">
-                          {item.name}
-                          <span className="block text-xs text-muted-foreground">
-                            {peso.format(item.price)} each
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {item.quantity}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {peso.format(item.subtotal)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot className="border-t font-medium">
-                    <tr>
-                      <td className="px-3 py-2" colSpan={2}>
-                        Items total
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {peso.format(cart.total)}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
               )}
-              <Link
-                href="/?cart=open"
-                className="flex items-center justify-center gap-1.5 border-t p-2.5 text-sm font-medium transition-colors hover:bg-muted"
-              >
-                View cart
-                <IconArrowUpRight className="size-4" stroke={1.5} />
-              </Link>
-            </div>
-          )}
-          {cartUpdated && (
-            <Link
-              href="/?cart=open"
-              className="flex items-center justify-center gap-1.5 rounded-xl border p-2.5 text-sm font-medium transition-colors hover:bg-muted"
-            >
-              <IconShoppingBag className="size-4" stroke={1.5} />
-              View your cart
-              <IconArrowUpRight className="size-4" stroke={1.5} />
-            </Link>
+              {checkoutPreview && (
+                <CheckoutPreviewCard preview={checkoutPreview} />
+              )}
+              {needsAddress && (
+                <AddAddressCard
+                  onSaved={() =>
+                    sendToSugar(
+                      "I added my delivery address. Please check out my order.",
+                    )
+                  }
+                />
+              )}
+              {cakeDraft && <CakeDraftCard draft={cakeDraft} />}
+              {concernDraft && (
+                <div className="flex flex-col gap-3 rounded-xl border p-3">
+                  <p className="text-sm font-medium">Contact Whiskly</p>
+                  <ContactForm inChat draft={concernDraft} />
+                </div>
+              )}
+              {myConcerns && myConcerns.length > 0 && (
+                <ul className="divide-y rounded-xl border text-sm">
+                  {myConcerns.slice(0, 5).map((concern) => (
+                    <li
+                      key={concern.id}
+                      className="flex items-center justify-between gap-2 px-3 py-2"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate">
+                          <span className="font-medium">{concern.code}</span> ·{" "}
+                          {concern.topic}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          Sent {formatConcernDate(concern.createdAt)}
+                          {concern.resolvedAt
+                            ? ` · Resolved ${formatConcernDate(concern.resolvedAt)}`
+                            : concern.order && ` · ${concern.order}`}
+                        </span>
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className={concernStatusPill[concern.status]}
+                      >
+                        {concern.status}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {followUp &&
+                ("tooSoon" in followUp ? (
+                  <p className="rounded-xl bg-muted p-3 text-sm">
+                    You can send a follow-up on {followUp.code} from{" "}
+                    <span className="font-medium">
+                      {formatConcernDate(followUp.followUpFrom)}
+                    </span>
+                    , 5 days after you last wrote.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-3 rounded-xl border p-3">
+                    <p className="text-sm font-medium">Contact Whiskly</p>
+                    <ContactForm
+                      inChat
+                      draft={{
+                        topic: followUp.topic,
+                        order: followUp.order,
+                        message: followUp.message,
+                        followUp: {
+                          id: followUp.id,
+                          code: followUp.code,
+                          sentAt: followUp.sentAt,
+                        },
+                      }}
+                    />
+                  </div>
+                ))}
+              {replyDraft && (
+                <div className="flex flex-col gap-3 rounded-xl border p-3">
+                  <p className="text-sm font-medium">
+                    Reply to {replyDraft.customer.name} · {replyDraft.code}
+                  </p>
+                  <p className="text-sm whitespace-pre-line text-foreground/80">
+                    {replyDraft.reply}
+                  </p>
+                  {/* Sugar can't email: this fills in the admin's own email app */}
+                  <a
+                    href={replyMailto(replyDraft, replyDraft.reply)}
+                    className={cn(buttonVariants({ size: "sm" }), "w-fit")}
+                  >
+                    <IconMail aria-hidden="true" />
+                    Open in email app
+                  </a>
+                </div>
+              )}
+              {suggested.length === 1 &&
+                suggested.map((product) => (
+                  <div
+                    key={product.id}
+                    className="overflow-hidden rounded-xl border"
+                  >
+                    <div className="relative aspect-4/3 bg-muted">
+                      <ProductImage
+                        src={product.image}
+                        alt={product.name}
+                        sizes="(min-width: 640px) 400px, 100vw"
+                        className="p-[8%]"
+                      />
+                      <FavoriteButton
+                        product={product}
+                        className="absolute top-3 right-3"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="absolute right-3 bottom-3 rounded-full bg-background shadow-sm hover:bg-background"
+                        aria-label={`View full image of ${product.name}`}
+                        onClick={() =>
+                          openPreview({
+                            url: product.image,
+                            filename: product.name,
+                          })
+                        }
+                      >
+                        <IconMaximize className="size-4" stroke={1.5} />
+                      </Button>
+                    </div>
+                    <Link
+                      href={`/products/${product.id}`}
+                      className="flex items-center gap-3 p-3 transition-colors hover:bg-muted"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-sm font-medium">
+                          {product.name}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {ratingLabel(product)}
+                        </span>
+                        <ProductTags product={product} />
+                      </span>
+                      <span className="text-sm font-medium tabular-nums">
+                        {peso.format(product.price)}
+                      </span>
+                      <IconArrowUpRight
+                        className="size-4 text-muted-foreground"
+                        stroke={1.5}
+                      />
+                    </Link>
+                  </div>
+                ))}
+
+              {suggested.length > 1 && (
+                <div className="flex flex-col divide-y overflow-hidden rounded-xl border">
+                  {suggested.map((product) => (
+                    <div
+                      key={product.id}
+                      className="flex items-center gap-3 p-2"
+                    >
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="relative size-12 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-muted p-0"
+                        aria-label={`View full image of ${product.name}`}
+                        onClick={() =>
+                          openPreview({
+                            url: product.image,
+                            filename: product.name,
+                          })
+                        }
+                      >
+                        <ProductImage
+                          src={product.image}
+                          alt=""
+                          sizes="48px"
+                          className="p-1"
+                        />
+                      </Button>
+                      <Link
+                        href={`/products/${product.id}`}
+                        className="flex min-w-0 flex-1 items-center gap-3 rounded-md outline-none hover:underline focus-visible:underline"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 text-sm font-medium">
+                            {product.name}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {ratingLabel(product)}
+                          </span>
+                          <ProductTags product={product} />
+                        </span>
+                        <span className="text-sm font-medium tabular-nums">
+                          {peso.format(product.price)}
+                        </span>
+                      </Link>
+                      <FavoriteButton product={product} />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {/* Under the products, so the picks come first */}
+              {browseHref && (
+                <ResultLink href={browseHref} products>
+                  Browse all products
+                </ResultLink>
+              )}
+              {needsSignIn && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
+                  <p className="text-sm">
+                    Sign in to use your cart and orders.
+                  </p>
+                  <Link
+                    href="/login"
+                    className={buttonVariants({ size: "sm" })}
+                  >
+                    Sign in
+                    <IconArrowUpRight className="size-4" stroke={1.5} />
+                  </Link>
+                </div>
+              )}
+              {cart?.signedIn && (
+                <div className="overflow-hidden rounded-xl border">
+                  {cart.items.length === 0 ? (
+                    <p className="p-3 text-sm text-muted-foreground">
+                      Your cart is empty.
+                    </p>
+                  ) : (
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                        <tr>
+                          <th className="px-3 py-2 font-medium">Item</th>
+                          <th className="px-3 py-2 text-right font-medium">
+                            Qty
+                          </th>
+                          <th className="px-3 py-2 text-right font-medium">
+                            Subtotal
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {cart.items.map((item) => (
+                          <tr key={item.productId}>
+                            <td className="px-3 py-2">
+                              {item.name}
+                              <span className="block text-xs text-muted-foreground">
+                                {peso.format(item.price)} each
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-right tabular-nums">
+                              {item.quantity}
+                            </td>
+                            <td className="px-3 py-2 text-right tabular-nums">
+                              {peso.format(item.subtotal)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="border-t font-medium">
+                        <tr>
+                          <td className="px-3 py-2" colSpan={2}>
+                            Items total
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {peso.format(cart.total)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  )}
+                  <Link
+                    href="/?cart=open"
+                    className="flex items-center justify-center gap-1.5 border-t p-2.5 text-sm font-medium transition-colors hover:bg-muted"
+                  >
+                    View cart
+                    <IconArrowUpRight className="size-4" stroke={1.5} />
+                  </Link>
+                </div>
+              )}
+              {/* Actions last, under the cards they act on */}
+              {pendingApprovals.map((part) => (
+                <ApprovalCard
+                  key={part.toolCallId}
+                  part={part}
+                  respond={respondToApproval}
+                />
+              ))}
+              {resultLinks.map((link) => (
+                <ResultLink key={link.key} href={link.href}>
+                  {link.label}
+                </ResultLink>
+              ))}
+              {cartUpdated && (
+                <Link
+                  href="/?cart=open"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border p-2.5 text-sm font-medium transition-colors hover:bg-muted"
+                >
+                  <IconShoppingBag className="size-4" stroke={1.5} />
+                  View your cart
+                  <IconArrowUpRight className="size-4" stroke={1.5} />
+                </Link>
+              )}
+            </>
           )}
         </MessageContent>
       </Message>
