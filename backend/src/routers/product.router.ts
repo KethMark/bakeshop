@@ -20,9 +20,9 @@ const readProductForm = multer({
   storage: multer.memoryStorage(),
   limits: {
     files: 1,
-    // name, category, price, sold, stock, parStock, description, allergens
-    // and dietTags
-    fields: 9,
+    // name, category, price, sold, stock, parStock, description, allergens,
+    // dietTags and takesMessage
+    fields: 10,
     fileSize: 5 * 1024 * 1024,
     fieldSize: 8 * 1024,
   },
