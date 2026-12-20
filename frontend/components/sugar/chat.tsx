@@ -86,6 +86,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cartQueryKey } from "@/lib/cart";
 import { useSession } from "@/lib/auth";
 import { FavoriteButton } from "../bakeshop/product-card";
+import { usePathname } from "next/navigation";
+import { SAVED_CHAT_KEY } from "./sugar-launcher";
 
 type SuggestedProduct = {
   id: number;
@@ -397,6 +399,25 @@ export async function resetSugarChat() {
   await sugarChat.stop();
   sugarChat.messages = [];
   sugarChat.clearError();
+  sessionStorage.removeItem(SAVED_CHAT_KEY);
+}
+
+// Keeps the chat in this tab while a guest leaves to sign in. If photos make
+// it too big for the browser to keep, it keeps the chat without them.
+function saveChatForSignIn() {
+  try {
+    sessionStorage.setItem(SAVED_CHAT_KEY, JSON.stringify(sugarChat.messages));
+  } catch {
+    const withoutPhotos = sugarChat.messages.map((message) => ({
+      ...message,
+      parts: message.parts.filter((part) => part.type !== "file"),
+    }));
+    try {
+      sessionStorage.setItem(SAVED_CHAT_KEY, JSON.stringify(withoutPhotos));
+    } catch {
+      // Still too big: they sign in and start a new chat
+    }
+  }
 }
 
 type PreviewImage = { url: string; filename: string };
@@ -415,6 +436,9 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   openPreview: (image: PreviewImage) => void;
   respondToApproval: (id: string, approved: boolean) => void;
 }) {
+  // Where the sign-in button brings the user back to
+  const pathname = usePathname();
+
   if (message.role === "user") {
     const images = message.parts.filter(
       (part): part is Extract<ChatMessage["parts"][number], { type: "file" }> =>
@@ -911,7 +935,8 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     Sign in to use your cart and orders.
                   </p>
                   <Link
-                    href="/login"
+                    href={`/login?next=${encodeURIComponent(pathname)}`}
+                    onClick={saveChatForSignIn}
                     className={buttonVariants({ size: "sm" })}
                   >
                     Sign in
@@ -1047,6 +1072,20 @@ export function SugarChat() {
     },
     [addToolApprovalResponse],
   );
+
+  // Back from signing in from Sugar: bring the guest's chat back and let
+  // Sugar finish what they asked for, such as adding to their cart
+  React.useEffect(() => {
+    if (!session) return;
+    const saved = sessionStorage.getItem(SAVED_CHAT_KEY);
+    if (!saved) return;
+    sessionStorage.removeItem(SAVED_CHAT_KEY);
+    // Staff accounts get their own Sugar, not the shop's
+    if (session.user.role === "ADMIN" || session.user.role === "RIDER") return;
+
+    sugarChat.messages = JSON.parse(saved);
+    void sendMessage({ text: "I've signed in now." });
+  }, [session, sendMessage]);
 
   const queryClient = useQueryClient();
   const lastParts = messages.at(-1)?.parts ?? [];

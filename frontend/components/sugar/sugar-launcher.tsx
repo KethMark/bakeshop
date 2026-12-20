@@ -20,6 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { SugarChatSkeleton } from "@/components/skeletons/sugar-chat-skeleton";
+import { useSession } from "@/lib/auth";
 
 const SugarChat = dynamic(
   () => import("./chat").then(({ SugarChat }) => SugarChat),
@@ -28,6 +29,9 @@ const SugarChat = dynamic(
     loading: () => <SugarChatSkeleton />,
   },
 );
+
+// A guest's chat, kept in this tab while they leave to sign in from Sugar
+export const SAVED_CHAT_KEY = "sugar-chat-before-sign-in";
 
 // Opens the launcher on this page, while one is mounted
 let openLauncher: (() => void) | null = null;
@@ -41,6 +45,7 @@ export function askSugar(text: string) {
 export function SugarLauncher() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { data: session } = useSession();
 
   useEffect(() => {
     openLauncher = () => setOpen(true);
@@ -48,6 +53,19 @@ export function SugarLauncher() {
       openLauncher = null;
     };
   }, []);
+
+  // Back from signing in: open Sugar, which picks the chat up again
+  const [checkedSession, setCheckedSession] = useState<typeof session>(null);
+  if (session !== checkedSession) {
+    setCheckedSession(session);
+    if (
+      session &&
+      session.user.role !== "ADMIN" &&
+      session.user.role !== "RIDER" &&
+      sessionStorage.getItem(SAVED_CHAT_KEY)
+    )
+      setOpen(true);
+  }
 
   if (pathname === "/checkout") return null;
 
