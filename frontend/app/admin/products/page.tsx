@@ -7,8 +7,9 @@ import { ProductCardsSkeleton } from "@/components/skeletons/admin-products-card
 
 export default function Page() {
   const { data: products, isPending } = useProducts({ fresh: true });
+  // Bottom room so the Sugar button doesn't cover the page arrows
   return (
-    <div className="flex flex-col gap-6 p-4 lg:p-6">
+    <div className="flex flex-col gap-6 p-4 pb-24 lg:p-6 lg:pb-24">
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground">
