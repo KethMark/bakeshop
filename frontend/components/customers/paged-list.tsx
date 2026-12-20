@@ -11,19 +11,26 @@ type PagedProps<T> = {
   items: T[];
   // Used for the page buttons, e.g. "reviews"
   label: string;
-  // Gets up to 10 items for the current page
+  // Items per page, 10 unless set
+  pageSize?: number;
+  // Gets up to pageSize items for the current page
   children: (pageItems: T[]) => ReactNode;
 };
 
-// Shows 10 items at a time. The page controls only appear when there's
-// more than one page.
-export function Paged<T>({ items, label, children }: PagedProps<T>) {
+// Shows 10 items at a time (or pageSize). The page controls only appear
+// when there's more than one page.
+export function Paged<T>({
+  items,
+  label,
+  pageSize = PAGE_SIZE,
+  children,
+}: PagedProps<T>) {
   const [page, setPage] = useState(0);
-  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
   // Stay in range if the list gets shorter (say, after a refresh)
   const current = Math.min(page, pageCount - 1);
-  const first = current * PAGE_SIZE;
-  const pageItems = items.slice(first, first + PAGE_SIZE);
+  const first = current * pageSize;
+  const pageItems = items.slice(first, first + pageSize);
 
   return (
     <>
