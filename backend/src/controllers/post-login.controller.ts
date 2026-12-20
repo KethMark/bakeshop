@@ -12,16 +12,26 @@ export async function postLogin(
       headers: fromNodeHeaders(req.headers),
     });
 
+    const frontendOrigin =
+      process.env["FRONTEND_ORIGIN"] ?? "http://localhost:3000";
+
+    // A customer goes back to the page they signed in from, such as Sugar's
+    // sign-in button, but only to a page on the shop's own site
+    const next =
+      typeof req.query["next"] === "string"
+        ? URL.parse(req.query["next"], frontendOrigin)
+        : null;
+
     const path = !session
       ? "/login"
       : session.user.role === "ADMIN"
         ? "/admin"
         : session.user.role === "RIDER"
           ? "/rider"
-          : "/";
+          : next?.origin === new URL(frontendOrigin).origin
+            ? next.pathname + next.search
+            : "/";
 
-    const frontendOrigin =
-      process.env["FRONTEND_ORIGIN"] ?? "http://localhost:3000";
     res.redirect(new URL(path, frontendOrigin).toString());
   } catch (error) {
     next(error);

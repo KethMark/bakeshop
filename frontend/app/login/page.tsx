@@ -25,8 +25,15 @@ const RESEND_WAIT = 60;
 const CODE_LENGTH = 6;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Where a signed-in person goes next: the server sends them on by role
-const afterSignIn = `${API_ORIGIN}/post-login`;
+// Where a signed-in person goes next: the server sends them on by role, and
+// a customer back to the page in ?next=, such as where they were chatting
+// with Sugar
+function afterSignIn() {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next
+    ? `${API_ORIGIN}/post-login?next=${encodeURIComponent(next)}`
+    : `${API_ORIGIN}/post-login`;
+}
 
 // When an admin has blocked the account
 const blockedMessage = `This account is blocked. If you think this is a mistake, email ${SHOP_EMAIL}.`;
@@ -76,8 +83,9 @@ export default function LoginPage() {
     try {
       const { error } = await signIn.social({
         provider: "google",
-        callbackURL: afterSignIn,
-        errorCallbackURL: `${window.location.origin}/login`,
+        callbackURL: afterSignIn(),
+        // Keeps ?next= for another try
+        errorCallbackURL: window.location.href,
       });
       // On success the browser is already leaving for Google's page
       if (!error) return;
@@ -150,8 +158,7 @@ export default function LoginPage() {
       const { error } = await signIn.emailOtp({ email: sentTo, otp });
       if (!error) {
         // The shop's server, not a Next.js page
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.assign(afterSignIn);
+        window.location.assign(afterSignIn());
         return;
       }
       setCodeError(

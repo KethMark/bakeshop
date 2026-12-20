@@ -26,7 +26,8 @@ export const { findProduct } = await import("../src/services/cart.service.js");
 
 const sql = new pg.Pool({ connectionString: testDatabaseUrl });
 const authSecret = "bakeshop-api-tests-secret-0123456789";
-let origin = "";
+// Where the API is running, for routes outside /api/v1
+export let origin = "";
 
 // Starts the API for this test file, and empties the database before each
 // test so tests don't depend on each other
