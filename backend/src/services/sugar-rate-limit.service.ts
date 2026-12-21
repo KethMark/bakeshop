@@ -11,20 +11,20 @@ type Window = { name: string; seconds: number };
 const MINUTE: Window = { name: "minute", seconds: 60 };
 const DAY: Window = { name: "day", seconds: 24 * 60 * 60 };
 
-// Messages allowed per window. Guests are counted by IP address, and many
-// phones on mobile data share one, so their daily limit isn't tiny.
+// Messages allowed per window. Guests are counted by IP address, so phones
+// sharing one on mobile data also share the guest daily limit.
 export const SUGAR_LIMITS: Record<SugarCaller, [Window, number][]> = {
   guest: [
     [MINUTE, 5],
-    [DAY, 40],
+    [DAY, 10],
   ],
   customer: [
     [MINUTE, 10],
-    [DAY, 150],
+    [DAY, 50],
   ],
   admin: [
     [MINUTE, 20],
-    [DAY, 400],
+    [DAY, 100],
   ],
 };
 

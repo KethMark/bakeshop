@@ -117,14 +117,9 @@ export function Storefront() {
         className="flex min-h-[calc(100dvh-8.5rem)] scroll-mt-34 flex-col gap-8 lg:min-h-[calc(100dvh-5.5rem)] lg:scroll-mt-22"
       >
         <div className="flex flex-col gap-4">
-          <div className="flex items-baseline gap-3">
-            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-              {category?.label ?? "Treats"} for you
-            </h2>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {visible.length} {visible.length === 1 ? "item" : "items"}
-            </p>
-          </div>
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+            {category?.label ?? "Treats"} for you
+          </h2>
 
           <ProductFilters />
         </div>
