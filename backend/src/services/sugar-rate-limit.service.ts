@@ -9,7 +9,7 @@ export type SugarCaller = "guest" | "customer" | "admin";
 type Window = { name: string; seconds: number };
 
 const MINUTE: Window = { name: "minute", seconds: 60 };
-const DAY: Window = { name: "day", seconds: 24 * 60 * 60 };
+export const DAY: Window = { name: "day", seconds: 24 * 60 * 60 };
 
 // Messages allowed per window. Guests are counted by IP address, so phones
 // sharing one on mobile data also share the guest daily limit.
@@ -34,7 +34,8 @@ export type SugarLimitResult =
 
 // Counts one message in a window and returns the new count and how many
 // seconds are left in the window. A window that has ended starts again at 1.
-async function countMessage(key: string, seconds: number) {
+// Also counts feedback sends, under keys that start with "feedback:".
+export async function countMessage(key: string, seconds: number) {
   const plan = db.raw.sql`
     INSERT INTO "public"."SugarUsage" ("key", "windowStart", "count")
     VALUES (${key}, now(), 1)

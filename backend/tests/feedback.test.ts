@@ -71,6 +71,30 @@ describe("feedback", () => {
     }
   });
 
+  test("a guest can send 3 feedbacks a day, then is turned away", async () => {
+    for (let sent = 1; sent <= 3; sent++) {
+      const ok = await request("/feedback", {
+        method: "POST",
+        body: { rating: 4, comment: `Feedback ${sent}` },
+      });
+      assert.equal(ok.status, 201);
+    }
+
+    const blocked = await request("/feedback", {
+      method: "POST",
+      body: { rating: 4, comment: "Feedback 4" },
+    });
+    assert.equal(blocked.status, 429);
+
+    // A signed-in shopper is counted on their own account
+    const shopper = await request("/feedback", {
+      method: "POST",
+      cookie: await signIn("Ana Cruz"),
+      body: { rating: 5, comment: "Still works" },
+    });
+    assert.equal(shopper.status, 201);
+  });
+
   test("only admins can read feedback", async () => {
     assert.equal((await request("/admin/feedback")).status, 401);
     const customer = await request("/admin/feedback", {
