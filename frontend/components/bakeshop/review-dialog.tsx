@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
-import { IconPhotoPlus, IconStarFilled, IconX } from "@tabler/icons-react";
+import { IconPhotoPlus, IconX } from "@tabler/icons-react";
 
+import { StarPicker } from "@/components/bakeshop/star-picker";
 import { Button } from "@/components/ui/button";
 import {
   DialogDescription,
@@ -16,7 +17,6 @@ import { shrinkPhoto } from "@/lib/ai";
 import {
   MAX_COMMENT_LENGTH,
   MAX_REVIEW_PHOTOS,
-  ratingWords,
   reviewErrorMessage,
   useDeleteReview,
   useSaveReview,
@@ -44,7 +44,6 @@ export function ReviewForm({
   const saveReview = useSaveReview(productId);
   const deleteReview = useDeleteReview(productId);
   const [rating, setRating] = useState(existing?.rating ?? 0);
-  const [hovered, setHovered] = useState(0);
   const [comment, setComment] = useState(existing?.comment ?? "");
   const [ratingError, setRatingError] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -55,7 +54,6 @@ export function ReviewForm({
   const newPhotosRef = useRef(newPhotos);
 
   const isBusy = saveReview.isPending || deleteReview.isPending;
-  const shownRating = hovered || rating;
   const photoCount = keptPhotos.length + newPhotos.length;
 
   // Frees the preview links when the dialog closes
@@ -152,49 +150,14 @@ export function ReviewForm({
         <fieldset className="grid gap-1">
           <legend className="mb-1 text-sm font-medium">Your rating</legend>
 
-          <div className="flex items-center gap-3">
-            {/* Native radio buttons: arrow keys and screen readers work */}
-            <div className="flex" onMouseLeave={() => setHovered(0)}>
-              {[1, 2, 3, 4, 5].map((star) => (
-                <label
-                  key={star}
-                  className="cursor-pointer p-0.5"
-                  onMouseEnter={() => setHovered(star)}
-                >
-                  <input
-                    type="radio"
-                    name="rating"
-                    value={star}
-                    checked={rating === star}
-                    onChange={() => {
-                      setRating(star);
-                      setRatingError(false);
-                    }}
-                    aria-describedby={ratingError ? "rating-error" : undefined}
-                    className="peer sr-only"
-                  />
-                  <IconStarFilled
-                    aria-hidden="true"
-                    className={cn(
-                      "size-7 rounded-sm transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-ring/30",
-                      star <= shownRating
-                        ? "text-brand-star"
-                        : "text-muted-foreground/25",
-                    )}
-                  />
-                  <span className="sr-only">
-                    {star} {star === 1 ? "star" : "stars"}, {ratingWords[star - 1]}
-                  </span>
-                </label>
-              ))}
-            </div>
-
-            {shownRating > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {shownRating} · {ratingWords[shownRating - 1]}
-              </span>
-            )}
-          </div>
+          <StarPicker
+            value={rating}
+            onChange={(star) => {
+              setRating(star);
+              setRatingError(false);
+            }}
+            errorId={ratingError ? "rating-error" : undefined}
+          />
 
           {ratingError && (
             <p id="rating-error" role="alert" className="text-xs text-destructive">
