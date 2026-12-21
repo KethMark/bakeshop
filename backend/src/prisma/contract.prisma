@@ -76,6 +76,7 @@ model User {
   // Set while an admin has blocked this account
   block         AccountBlock?
   concerns      Concern[]
+  feedback      Feedback[]
 
   @@map("user")
 }
@@ -463,6 +464,19 @@ model Concern {
 
   // The Concerns page lists one status at a time, newest first
   @@index([status, id])
+}
+
+// A shopper's rating of the site, from the pop-up 5 minutes into a visit.
+// Guests can send it too, so userId is null for them.
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  userId    String?
+  // 1 to 5 stars
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 }
 
 // A customer's follow-up on a concern that got no reply, sent 5 or more days

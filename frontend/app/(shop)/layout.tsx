@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { FeedbackDialog } from "@/components/bakeshop/feedback-dialog";
 import { SiteFooter } from "@/components/bakeshop/site-footer";
 import { SiteNav } from "@/components/bakeshop/site-nav";
 import { SugarLauncher } from "@/components/sugar/sugar-launcher";
@@ -18,6 +19,7 @@ export default function ShopLayout({
       <SiteFooter />
       <Suspense fallback={null}>
         <SugarLauncher />
+        <FeedbackDialog />
       </Suspense>
     </>
   );
