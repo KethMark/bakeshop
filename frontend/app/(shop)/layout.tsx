@@ -19,8 +19,8 @@ export default function ShopLayout({
       <SiteFooter />
       <Suspense fallback={null}>
         <SugarLauncher />
+        <FeedbackDialog />
       </Suspense>
-      <FeedbackDialog />
     </>
   );
 }
