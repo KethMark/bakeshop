@@ -16,7 +16,7 @@ const DAY: Window = { name: "day", seconds: 24 * 60 * 60 };
 export const SUGAR_LIMITS: Record<SugarCaller, [Window, number][]> = {
   guest: [
     [MINUTE, 5],
-    [DAY, 20],
+    [DAY, 10],
   ],
   customer: [
     [MINUTE, 10],
