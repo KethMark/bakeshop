@@ -18,6 +18,7 @@ import {
   IconBox,
   IconCake,
   IconMessageReport,
+  IconMessageStar,
   IconMotorbike,
   IconSparkles,
 } from "@tabler/icons-react";
@@ -40,6 +41,7 @@ const bottomItems = [
   { title: "Riders", url: "/admin/riders", icon: IconMotorbike },
   { title: "Custom cakes", url: "/admin/custom-cakes", icon: IconCake },
   { title: "Concerns", url: "/admin/concerns", icon: IconMessageReport },
+  { title: "Feedback", url: "/admin/feedback", icon: IconMessageStar },
   { title: "Weekly report", url: "/admin/reports", icon: IconSparkles },
 ];
 
