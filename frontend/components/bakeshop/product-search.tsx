@@ -28,6 +28,7 @@ import { useProducts } from "@/hooks/use-products";
 import { aiSearchProducts } from "@/lib/get-products";
 import { peso, type Product } from "@/lib/products";
 import { matchEveryWord } from "@/lib/utils";
+import { RegularPrice } from "./product-card";
 import { ProductImage } from "./product-image";
 
 // Ideas for smart search, shown before the customer types
@@ -65,7 +66,7 @@ function ProductTile({
           {product.name}
         </span>
         <span className="block text-xs text-muted-foreground tabular-nums">
-          {peso.format(product.price)}
+          {peso.format(product.price)} <RegularPrice sale={product.sale} />
           {product.stock <= 0 && (
             <span className="text-destructive"> · Sold out</span>
           )}
@@ -110,7 +111,7 @@ function ProductRow({
         </span>
       </span>
       <CommandShortcut className="shrink-0 text-sm font-medium tracking-normal text-foreground tabular-nums">
-        {peso.format(product.price)}
+        <RegularPrice sale={product.sale} /> {peso.format(product.price)}
       </CommandShortcut>
     </CommandItem>
   );

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { z } from "zod";
 
+import { productsQueryKey } from "@/hooks/use-products";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { categories, type Category, type Product } from "@/lib/products";
 
@@ -11,6 +12,8 @@ export type Promo = {
   id: number;
   productId: number;
   category: Category | null;
+  // Percent off; 0 only on promos saved before discounts
+  discount: number;
   label: string;
   headline: string;
   // The part of the headline shown in red; "" for none
@@ -39,6 +42,10 @@ export const promoSchema = z
   .object({
     category: z.enum(categories).nullable(),
     productId: z.number("Pick a product"),
+    discount: z
+      .int("Enter a whole number from 1 to 90")
+      .min(1, "Enter a whole number from 1 to 90")
+      .max(90, "Enter a whole number from 1 to 90"),
     headline: field("headline", 60),
     highlight: z.string().trim(),
     label: field("small label", 24),
@@ -69,11 +76,14 @@ export function promoDay(day: string) {
   return shortDay.format(new Date(day));
 }
 
-// Whether a promo showing today is about this product or its category
-export function isPromoted(product: Product, promos: Promo[] = []) {
-  return promos.some(({ productId, category }) =>
-    category ? category === product.category : productId === product.id,
-  );
+// The product as it looks at this percent off, for the form's preview. Whole
+// pesos, like todaysPrices in backend/src/services/promo.service.ts.
+export function withDiscount(product: Product, discount: number): Product {
+  const regularPrice = product.sale?.regularPrice ?? product.price;
+  const price = Math.round((regularPrice * (100 - discount)) / 100);
+  return discount > 0 && price < regularPrice
+    ? { ...product, price, sale: { regularPrice, discount } }
+    : { ...product, price: regularPrice, sale: null };
 }
 
 const promosQueryKey = ["promos"] as const;
@@ -111,8 +121,12 @@ function usePromoMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 
   return useMutation({
     mutationFn,
+    // Promos change the products' prices too
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: promosQueryKey }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: promosQueryKey }),
+        queryClient.invalidateQueries({ queryKey: productsQueryKey }),
+      ]),
   });
 }
 

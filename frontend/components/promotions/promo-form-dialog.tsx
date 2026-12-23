@@ -5,6 +5,7 @@ import { IconChevronDown } from "@tabler/icons-react";
 import { z } from "zod";
 
 import { promoSlide, PromoSlide } from "@/components/bakeshop/hero";
+import { formatPrice } from "@/components/bakeshop/product-card";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -46,10 +47,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { drawerToast } from "@/components/ui/toast";
 import { productApiIssues } from "@/lib/admin-products";
 import { categories, type Category, type Product } from "@/lib/products";
-import { promoSchema, useSavePromo, type Promo } from "@/lib/promos";
+import {
+  promoSchema,
+  useSavePromo,
+  withDiscount,
+  type Promo,
+} from "@/lib/promos";
 import { matchEveryWord } from "@/lib/utils";
 
-type Values = Omit<Promo, "id" | "productId"> & { productId: number | null };
+type Values = Omit<Promo, "id" | "productId" | "discount"> & {
+  productId: number | null;
+  discount: number | null;
+};
 type Errors = Partial<Record<keyof Values, string[]>>;
 
 type PromoFormDialogProps = {
@@ -77,6 +86,7 @@ export function PromoFormDialog({
   const [values, setValues] = useState<Values>(() => ({
     category: initial?.category ?? null,
     productId: initial?.productId ?? null,
+    discount: initial?.discount || null,
     headline: initial?.headline ?? "",
     highlight: initial?.highlight ?? "",
     label: initial?.label ?? "",
@@ -89,6 +99,7 @@ export function PromoFormDialog({
     endsOn: (id !== null && initial?.endsOn) || null,
   }));
 
+  const discount = values.discount ?? 0;
   const slide =
     values.productId !== null &&
     promoSlide(
@@ -96,11 +107,12 @@ export function PromoFormDialog({
         ...values,
         id: 0,
         productId: values.productId,
+        discount,
         label: values.label || "Small label",
         headline: values.headline || "Your headline",
         text: values.text || "Your short text",
       },
-      products,
+      products.map((product) => withDiscount(product, discount)),
     );
 
   // Changing a field clears its error
@@ -192,6 +204,9 @@ export function PromoFormDialog({
     ));
   }
 
+  const product = products.find(({ id }) => id === values.productId);
+  const discounted = product && withDiscount(product, discount);
+
   return (
     <Dialog
       open={open}
@@ -205,7 +220,7 @@ export function PromoFormDialog({
             {id === null ? "New promo" : "Edit promo"}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            Shows first in the home page banner. Prices stay the same.
+            Lowers the price and shows first in the home page banner.
           </DialogDescription>
         </DialogHeader>
 
@@ -281,6 +296,35 @@ export function PromoFormDialog({
               values.category
                 ? "Starts with the category's best seller. Pick any treat in it."
                 : undefined,
+            )}
+
+            {field(
+              "discount",
+              "Discount (% off)",
+              (props) => (
+                <Input
+                  {...props}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={90}
+                  value={values.discount ?? ""}
+                  placeholder="e.g. 20"
+                  onChange={(event) =>
+                    update({
+                      discount: event.target.value
+                        ? Number(event.target.value)
+                        : null,
+                    })
+                  }
+                  className="rounded-md"
+                />
+              ),
+              values.category
+                ? `Every treat in ${values.category} gets this discount.`
+                : discounted?.sale
+                  ? `${formatPrice(discounted.sale.regularPrice)} becomes ${formatPrice(discounted.price)}.`
+                  : undefined,
             )}
 
             {textField(

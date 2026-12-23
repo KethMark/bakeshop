@@ -4,7 +4,7 @@ import { IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Category, Product } from "@/lib/products";
-import { Price } from "../bakeshop/product-card";
+import { Price, RegularPrice } from "../bakeshop/product-card";
 import { ProductImage } from "../bakeshop/product-image";
 import { categories } from "../bakeshop/products";
 import { AddProduct } from "./add-product";
@@ -90,7 +90,10 @@ export function ProductCards({ products }: { products: Product[] }) {
                         >
                           {product.name}
                         </h3>
-                        <Price value={product.price} />
+                        <div className="flex flex-wrap items-baseline gap-x-1.5">
+                          <Price value={product.price} />
+                          <RegularPrice sale={product.sale} />
+                        </div>
 
                         <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
                           <p>{product.category}</p>

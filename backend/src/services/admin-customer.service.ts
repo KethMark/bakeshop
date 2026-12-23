@@ -2,6 +2,7 @@ import { db } from "../prisma/db.js";
 import { listConcerns } from "./concern.service.js";
 import { ORDER_DONE } from "./order-status.js";
 import { orderTotalCents, type PricedOrder } from "./order.service.js";
+import { todaysPrices } from "./promo.service.js";
 import { reviewPhotoUrls } from "./review.service.js";
 
 export class AdminCustomerError extends Error {
@@ -94,6 +95,7 @@ export async function getCustomer(userId: string) {
   const orders = (customer?.orders ?? []).toSorted((a, b) => b.id - a.id);
   const delivered = orders.filter((order) => order.status === ORDER_DONE);
   const totalSpentCents = spentCents(orders);
+  const priceToday = await todaysPrices();
 
   return {
     id: user.id,
@@ -169,7 +171,7 @@ export async function getCustomer(userId: string) {
       productId: item.productId,
       name: item.product.name,
       quantity: item.quantity,
-      price: Number(item.product.price),
+      price: priceToday(item.product).price,
     })),
   };
 }

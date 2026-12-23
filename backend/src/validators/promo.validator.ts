@@ -1,11 +1,16 @@
 import { z } from "zod";
 
-// Keep the lengths in sync with frontend/lib/promos.ts
+// Keep the limits in sync with frontend/lib/promos.ts
 export const promoSchema = z
   .strictObject({
     productId: z.int32().positive("Pick a product."),
     // null promotes the product; a category uses the product for its photo
     category: z.enum(["Cakes", "Cupcakes", "Tarts", "Seasonal"]).nullable(),
+    // Percent off
+    discount: z
+      .int("Enter a whole number from 1 to 90.")
+      .min(1, "Enter a whole number from 1 to 90.")
+      .max(90, "Enter a whole number from 1 to 90."),
     label: z.string().trim().min(1, "Enter a small label.").max(24),
     headline: z.string().trim().min(1, "Enter a headline.").max(60),
     highlight: z.string().trim().max(60),

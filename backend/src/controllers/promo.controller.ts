@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 
+import { clearProductList } from "../services/product-cache.service.js";
 import * as promoService from "../services/promo.service.js";
 import {
   promoActiveSchema,
@@ -49,7 +50,11 @@ function parsePromoId(value: unknown) {
 
 export async function addPromo(req: Request, res: Response) {
   const input = await readPromo(req, res);
-  if (input) res.status(201).json(await promoService.createPromo(input));
+  if (!input) return;
+
+  const promo = await promoService.createPromo(input);
+  await clearProductList();
+  res.status(201).json(promo);
 }
 
 export async function editPromo(req: Request, res: Response) {
@@ -63,6 +68,7 @@ export async function editPromo(req: Request, res: Response) {
     res.status(404).json({ message: "Promo not found." });
     return;
   }
+  await clearProductList();
   res.json(promo);
 }
 
@@ -82,6 +88,7 @@ export async function setPromoActive(req: Request, res: Response) {
     res.status(404).json({ message: "Promo not found." });
     return;
   }
+  await clearProductList();
   res.json(promo);
 }
 
@@ -92,5 +99,6 @@ export async function removePromo(req: Request, res: Response) {
     res.status(404).json({ message: "Promo not found." });
     return;
   }
+  await clearProductList();
   res.sendStatus(204);
 }

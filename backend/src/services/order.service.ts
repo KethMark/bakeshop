@@ -11,6 +11,7 @@ import {
   ORDER_OUT_FOR_DELIVERY,
 } from "./order-status.js";
 import { takesMessage } from "./product-cache.service.js";
+import { todaysPrices } from "./promo.service.js";
 import { productImageUrl } from "./product-image.service.js";
 import { toOwnReview } from "./review.service.js";
 
@@ -134,8 +135,13 @@ export async function placeOrder(
   items: OrderLine[],
   addressId: number,
   paymentMethod: "cod",
+  // What the customer saw at checkout, delivery included
+  total?: number,
 ) {
-  const address = await orderAddress(userId, addressId);
+  const [address, priceToday] = await Promise.all([
+    orderAddress(userId, addressId),
+    todaysPrices(),
+  ]);
   const { customerId } = address;
 
   // The same lock order for everyone, so two orders can't block each other
@@ -184,7 +190,7 @@ export async function placeOrder(
       priced.push({
         productId,
         quantity,
-        unitPrice: String(product.price),
+        unitPrice: String(priceToday({ ...product, id: productId }).price),
         message: takesMessage(product)
           ? message === undefined
             ? (inCart?.message ?? null)
@@ -194,6 +200,17 @@ export async function placeOrder(
     }
 
     const order = await createOrder(tx, address, paymentMethod, priced);
+
+    // A promo may have ended while the checkout page was open
+    if (
+      total !== undefined &&
+      toCents(total) !== orderTotalCents({ ...order, items: priced })
+    ) {
+      throw new OrderError(
+        409,
+        "A price just changed. Check the new total, then place your order again.",
+      );
+    }
 
     // Take the bought units out of the cart, and drop the line if none remain
     for (const line of priced) {

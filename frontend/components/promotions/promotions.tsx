@@ -95,7 +95,7 @@ export function Promotions() {
           </p>
           <h1 className="font-serif text-4xl">Promotions</h1>
           <p className="text-xs text-muted-foreground">
-            Choose what the home page banner promotes.
+            Discount a product or category and show it in the home page banner.
           </p>
         </div>
         {newPromo}
@@ -110,7 +110,7 @@ export function Promotions() {
       ) : promos.length === 0 ? (
         <EmptyBanner
           title="No promos yet"
-          description="Promote a product or a category and it shows first in the home page banner."
+          description="Give a product or a category a discount and it shows first in the home page banner."
         />
       ) : (
         <Card className="gap-0 py-0">
@@ -206,7 +206,8 @@ function PromoRow({
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold wrap-anywhere">{promo.headline}</p>
         <p className="text-xs text-muted-foreground">
-          {promo.category ? `All ${promo.category}` : photo?.name}
+          {promo.category ? `All ${promo.category}` : photo?.name} ·{" "}
+          {promo.discount > 0 ? `${promo.discount}% off` : "No discount yet"}
         </p>
         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
           <IconCalendar className="size-3.5 shrink-0" />

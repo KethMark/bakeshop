@@ -7,6 +7,7 @@ import {
   IconArrowRight,
   IconCake,
   IconFlame,
+  IconDiscount,
   IconHourglass,
   IconMessageChatbot,
   IconMoped,
@@ -27,7 +28,7 @@ import {
 import { isNewProduct, type Product } from "@/lib/products";
 import { promoDay, type Promo } from "@/lib/promos";
 import { cn } from "@/lib/utils";
-import { formatPrice } from "./product-card";
+import { formatPrice, RegularPrice } from "./product-card";
 import { ProductImage } from "./product-image";
 import { ProductsLink } from "./products-link";
 import { Stars } from "./star-rating";
@@ -96,6 +97,7 @@ export function promoSlide(
 
   if (!photo || promoted.length === 0) return null;
 
+  const cheapest = promoted.reduce((a, b) => (b.price < a.price ? b : a));
   const redAt = highlight ? headline.indexOf(highlight) : -1;
   const button = (
     <>
@@ -135,14 +137,15 @@ export function promoSlide(
         <Plate product={photo} />
         <PriceTag
           label={promoted.length > 1 ? "From" : "Only"}
-          value={Math.min(...promoted.map((product) => product.price))}
+          value={cheapest.price}
+          sale={cheapest.sale}
           className="top-[16%] right-[8%]"
         />
-        {endsOn && (
+        {cheapest.sale && (
           <Chip
-            icon={<IconHourglass />}
-            title={`Until ${promoDay(endsOn)}`}
-            note="Limited time"
+            icon={<IconDiscount />}
+            title={`${cheapest.sale.discount}% off`}
+            note={endsOn ? `Until ${promoDay(endsOn)}` : "While it lasts"}
             className="bottom-[16%] left-[6%]"
           />
         )}
@@ -469,10 +472,12 @@ function Chip({
 function PriceTag({
   label,
   value,
+  sale,
   className,
 }: {
   label: string;
   value: number;
+  sale?: Product["sale"];
   className?: string;
 }) {
   return (
@@ -485,7 +490,8 @@ function PriceTag({
       <span className="block text-[10px] font-medium tracking-wide uppercase opacity-75">
         {label}
       </span>
-      {formatPrice(value)}
+      {formatPrice(value)}{" "}
+      <RegularPrice sale={sale} className="text-inherit opacity-75" />
     </div>
   );
 }

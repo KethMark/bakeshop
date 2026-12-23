@@ -504,6 +504,9 @@ model Promo {
   // The product promoted. For a category, the treat in the photo.
   productId  Int
   category   Category?
+  // Percent off while it shows, 1 to 90. Only promos saved before discounts
+  // have 0.
+  discount   Int       @default(0)
   label      String
   headline   String
   // The part of the headline shown in red; empty for none

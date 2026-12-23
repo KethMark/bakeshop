@@ -42,6 +42,7 @@ import { restockProduct, setParStock } from "./inventory.service.js";
 import { canCustomerCancel, ORDER_STATUSES } from "./order-status.js";
 import * as orderService from "./order.service.js";
 import { cachedProductList, type MenuProduct } from "./product-cache.service.js";
+import { todaysPrices } from "./promo.service.js";
 import { matchProducts } from "./product-search.service.js";
 import { listReviews, ReviewError } from "./review.service.js";
 import { listRiders } from "./rider.service.js";
@@ -83,7 +84,7 @@ const menuOrder = {
 
 const getMenu = tool({
   description:
-    "Looks up products. Returns total (how many match), categories (the whole menu's count and lowest price per category) and up to limit matching products with ID, category, price, stock, rating and units sold (not orders) in the last 7 days. Descriptions (ingredients, size, servings) come only with productIds. Allergens and diet tags come with productIds, avoidAllergens or dietTags: allergens null means the shop hasn't filled them in, [] means none of the listed allergens. Products the shop hasn't tagged are listed after the ones that match.",
+    "Looks up products. Returns total (how many match), categories (the whole menu's count and lowest price per category) and up to limit matching products with ID, category, price, stock, rating and units sold (not orders) in the last 7 days. While a promo lowers a price, sale has the regular price and percent off. Descriptions (ingredients, size, servings) come only with productIds. Allergens and diet tags come with productIds, avoidAllergens or dietTags: allergens null means the shop hasn't filled them in, [] means none of the listed allergens. Products the shop hasn't tagged are listed after the ones that match.",
   inputSchema: z.object({
     category: z.enum(["Cakes", "Cupcakes", "Tarts", "Seasonal"]).nullish(),
     search: z
@@ -171,6 +172,7 @@ const getMenu = tool({
         name: product.name,
         category: product.category,
         price: product.price,
+        ...(product.sale && { sale: product.sale }),
         inStock: product.stock > 0,
         rating: product.rating,
         unitsSoldThisWeek: product.soldThisWeek,
@@ -239,6 +241,7 @@ const showProducts = tool({
         id: product.id,
         name: product.name,
         price: product.price,
+        sale: product.sale,
         inStock: product.stock > 0,
         rating: product.rating,
         image: product.image,
@@ -287,9 +290,10 @@ async function priceCheckout(
   lines: CheckoutLine[] | null | undefined,
   addressId: number | null | undefined,
 ) {
-  const [cart, addresses] = await Promise.all([
+  const [cart, addresses, priceToday] = await Promise.all([
     cartService.listCartItems(userId),
     listAddresses(userId),
+    todaysPrices(),
   ]);
 
   // Without a list, the items ticked in the cart like the checkout page, or
@@ -355,12 +359,13 @@ async function priceCheckout(
             : `Only ${product.stock} ${product.name} left.`,
       };
     }
-    const lineCents = toCents(product.price) * quantity;
+    const { price } = priceToday(product);
+    const lineCents = toCents(price) * quantity;
     subtotalCents += lineCents;
     items.push({
       productId,
       name: product.name,
-      price: Number(product.price),
+      price,
       quantity,
       subtotal: pesos(lineCents),
     });
@@ -416,21 +421,25 @@ export function customerTools(userId: string | null): ToolSet {
       execute: async () => {
         if (!userId) return signedOut;
 
-        const rows = await cartService.listCartItems(userId);
+        const [rows, priceToday] = await Promise.all([
+          cartService.listCartItems(userId),
+          todaysPrices(),
+        ]);
         const items = rows.flatMap(
-          ({ product, productId, quantity, selected }) =>
-            product
-              ? [
-                  {
-                    productId,
-                    name: product.name,
-                    price: Number(product.price),
-                    quantity,
-                    selected,
-                    subtotal: Number(product.price) * quantity,
-                  },
-                ]
-              : [],
+          ({ product, productId, quantity, selected }) => {
+            if (!product) return [];
+            const { price } = priceToday(product);
+            return [
+              {
+                productId,
+                name: product.name,
+                price,
+                quantity,
+                selected,
+                subtotal: price * quantity,
+              },
+            ];
+          },
         );
         const total = items.reduce((sum, item) => sum + item.subtotal, 0);
 

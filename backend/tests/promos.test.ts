@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 import pg from "pg";
 
 import {
+  addAddress,
   addProduct,
   request,
   signIn,
@@ -40,6 +41,7 @@ function promo(productId: number, changes: object = {}) {
   return {
     productId,
     category: null,
+    discount: 20,
     label: "New Year special",
     headline: "Ring in 2027 with gold",
     highlight: "with gold",
@@ -148,6 +150,9 @@ describe("promos", () => {
       ["endsOn", { endsOn: day(-1) }],
       ["startsOn", { startsOn: "soon" }],
       ["label", { label: "x".repeat(25) }],
+      ["discount", { discount: 0 }],
+      ["discount", { discount: 12.5 }],
+      ["discount", { discount: 91 }],
       ["productId", { productId: 9999 }],
     ] as const) {
       const sent = await request("/admin/promos", {
@@ -171,6 +176,112 @@ describe("promos", () => {
 
     await sql.query(`DELETE FROM "Product" WHERE "id" = $1`, [id]);
     assert.deepEqual((await request("/promos")).body, []);
+  });
+
+  test("a promo lowers the price in the shop, cart and order", async () => {
+    const admin = await adminCookie();
+    const cake = await addProduct(goldCake);
+    const tart = await addProduct({
+      name: "Egg Tart",
+      price: "185.00",
+      stock: 5,
+      category: "Tarts",
+    });
+    const add = (changes: object) =>
+      request("/admin/promos", {
+        method: "POST",
+        cookie: admin,
+        body: promo(cake.id, changes),
+      });
+    // The biggest discount showing today counts
+    await add({ discount: 20 });
+    await add({ discount: 10, category: "Cakes" });
+    await add({ discount: 50, startsOn: day(1) });
+
+    const menu = (await request("/products?fresh")).body;
+    const inMenu = (id: number) =>
+      menu.find((product: { id: number }) => product.id === id);
+    assert.equal(inMenu(cake.id).price, 1600);
+    assert.deepEqual(inMenu(cake.id).sale, {
+      regularPrice: 2000,
+      discount: 20,
+    });
+    assert.equal(inMenu(tart.id).price, 185);
+    assert.equal(inMenu(tart.id).sale, null);
+
+    const cookie = await signIn();
+    await request("/cart/items", {
+      method: "POST",
+      cookie,
+      body: { productId: cake.id, quantity: 2 },
+    });
+    const [line] = (await request("/cart", { cookie })).body;
+    assert.equal(line.product.price, 1600);
+
+    const items = [{ productId: cake.id, quantity: 2 }];
+    const placed = await request("/orders", {
+      method: "POST",
+      cookie,
+      body: { items, addressId: await addAddress(cookie), paymentMethod: "cod" },
+    });
+    assert.equal(placed.status, 201);
+    const [order] = (await request("/orders/mine", { cookie })).body;
+    assert.equal(order.items[0].unitPrice, 1600);
+  });
+
+  test("a category promo lowers every price in it, to whole pesos", async () => {
+    const cookie = await adminCookie();
+    const tarts = { stock: 5, category: "Tarts" as const };
+    const { id } = await addProduct({ name: "Egg Tart", price: "185.00", ...tarts });
+    await addProduct({ name: "Ube Tart", price: "99.50", ...tarts });
+    await request("/admin/promos", {
+      method: "POST",
+      cookie,
+      body: promo(id, { category: "Tarts", discount: 15 }),
+    });
+
+    const menu = (await request("/products?fresh")).body;
+    assert.deepEqual(
+      menu.map((product: { price: number }) => product.price),
+      [85, 157],
+    );
+  });
+
+  test("an order isn't placed at a price the customer didn't see", async () => {
+    const admin = await adminCookie();
+    const { id } = await addProduct(goldCake);
+    const { body: saved } = await request("/admin/promos", {
+      method: "POST",
+      cookie: admin,
+      body: promo(id),
+    });
+    const cookie = await signIn();
+    const addressId = await addAddress(cookie);
+    const order = (total: number) =>
+      request("/orders", {
+        method: "POST",
+        cookie,
+        body: {
+          items: [{ productId: id, quantity: 1 }],
+          addressId,
+          paymentMethod: "cod",
+          total,
+        },
+      });
+
+    await request(`/admin/promos/${saved.id}`, {
+      method: "DELETE",
+      cookie: admin,
+    });
+    // Totals include ₱50 delivery
+    const refused = await order(1650);
+    assert.equal(refused.status, 409);
+    assert.match(refused.body.message, /price just changed/);
+    // Nothing was taken off the shelf
+    const [product] = (await request("/products?fresh")).body;
+    assert.equal(product.stock, 5);
+
+    assert.equal((await order(2050)).status, 201);
   });
 
   test("only admins can manage promos", async () => {

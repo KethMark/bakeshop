@@ -29,6 +29,30 @@ export async function listShowingPromos() {
     .map(({ active, createdAt, ...promo }) => promo);
 }
 
+// Prices products with today's promos. sale is null at the regular price; when
+// promos overlap, the biggest discount counts. Discounted prices are whole
+// pesos (keep in sync with salePrice in frontend/lib/promos.ts).
+export async function todaysPrices() {
+  const promos = await listShowingPromos();
+
+  return (product: { id: number; category: string; price: unknown }) => {
+    const regularPrice = Number(product.price);
+    const discount = Math.max(
+      0,
+      ...promos
+        .filter(({ category, productId }) =>
+          category ? category === product.category : productId === product.id,
+        )
+        .map((promo) => promo.discount),
+    );
+    const price = Math.round((regularPrice * (100 - discount)) / 100);
+
+    return discount > 0 && price < regularPrice
+      ? { price, sale: { regularPrice, discount } }
+      : { price: regularPrice, sale: null };
+  };
+}
+
 // Whether the promo's product is on the menu, and in the category when it
 // promotes one
 export async function promoProductFits({ productId, category }: PromoInput) {
