@@ -98,7 +98,7 @@ export const UserProfile = () => {
           <DropdownMenuSeparator />
           <DropdownMenuItem render={<Link href="/orders" />}>
             <IconReceipt stroke={1.5} />
-            My Orders
+            My orders
           </DropdownMenuItem>
           <DropdownMenuItem disabled>
             <IconUser stroke={1.5} />

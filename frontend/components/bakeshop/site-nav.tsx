@@ -82,7 +82,7 @@ function CartButton() {
 // Pages with their own link, like "My Orders". On desktop, My Orders lives in
 // the account menu instead, to keep the header uncluttered.
 const pageLinks = [
-  { href: "/orders", label: "My Orders" },
+  { href: "/orders", label: "My orders" },
   { href: "/custom-cake", label: "Custom cake" },
 ] as const;
 
@@ -222,7 +222,7 @@ export function SiteNav() {
             href="/"
             className="font-medium whitespace-nowrap underline-offset-4 hover:underline"
           >
-            Shop Now
+            Shop now
           </ProductsLink>
         </p>
       </div>

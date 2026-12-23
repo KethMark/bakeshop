@@ -250,7 +250,7 @@ function DeclineRequest({ request }: { request: AdminCakeRequest }) {
               Decline {request.customer.name}&apos;s request?
             </DialogTitle>
             <DialogDescription>
-              The customer sees your reason on My Orders.
+              The customer sees your reason on My orders.
             </DialogDescription>
           </DialogHeader>
           <Textarea

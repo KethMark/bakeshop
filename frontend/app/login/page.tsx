@@ -197,7 +197,7 @@ export default function LoginPage() {
           {sentTo === null ? (
             <>
               <p className="text-muted-foreground text-center">
-                To Get Started <br /> Sign In Below To Continue
+                To get started, <br /> sign in below
               </p>
 
               <form onSubmit={submitEmail} noValidate className="space-y-2">

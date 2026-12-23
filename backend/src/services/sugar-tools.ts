@@ -767,7 +767,7 @@ export function customerTools(userId: string | null): ToolSet {
 
     sendCustomCakeRequest: tool({
       description:
-        "Send a custom cake request to the shop. The customer confirms before it runs. Pass the draft's code (or null without a draft) and the final details; the flavor and date are needed. The shop replies with a price on My Orders, and the cake is only ordered once the customer accepts it.",
+        "Send a custom cake request to the shop. The customer confirms before it runs. Pass the draft's code (or null without a draft) and the final details; the flavor and date are needed. The shop replies with a price on My orders, and the cake is only ordered once the customer accepts it.",
       inputSchema: z.object({
         code: z.string().nullable(),
         details: cakeDetails,

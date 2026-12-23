@@ -119,7 +119,7 @@ export function CheckoutForm({
           onSubmit={handleSubmit}
           className="flex flex-col gap-6 rounded-xl border p-5"
         >
-          <h2 className="text-lg font-bold">Order Summary</h2>
+          <h2 className="text-lg font-bold">Order summary</h2>
 
           <CheckoutPayment
             value={paymentMethod}

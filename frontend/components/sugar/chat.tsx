@@ -531,14 +531,14 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
               {
                 key,
                 href: myOrderHref(part.output.orderCode),
-                label: `View ${part.output.orderCode} on My Orders`,
+                label: `View ${part.output.orderCode} on My orders`,
               },
             ]
           : [];
       case "tool-cancelMyOrder":
         return part.output.signedIn &&
           part.output.results.some((result) => "status" in result)
-          ? [{ key, href: "/orders", label: "Open My Orders" }]
+          ? [{ key, href: "/orders", label: "Open My orders" }]
           : [];
       case "tool-sendCustomCakeRequest":
         return part.output.signedIn && "code" in part.output
@@ -546,7 +546,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
               {
                 key,
                 href: myOrderHref(part.output.code),
-                label: "View your request on My Orders",
+                label: "View your request on My orders",
               },
             ]
           : [];
@@ -1473,7 +1473,7 @@ export function SugarChat() {
               )}
 
               <DialogFooter className="truncate text-center sm:justify-center text-xs">
-                {previewImage?.filename ?? "Image Preview"}
+                {previewImage?.filename ?? "Image preview"}
               </DialogFooter>
             </DialogContent>
           </Dialog>

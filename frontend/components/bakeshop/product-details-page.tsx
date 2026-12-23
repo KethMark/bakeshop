@@ -39,9 +39,9 @@ import { Separator } from "@/components/ui/separator";
 import { useProducts } from "@/hooks/use-products";
 import { useShopActions } from "@/hooks/use-shop-actions";
 import { rememberViewed, useRecentIds } from "@/hooks/use-stored-ids";
-import { peso, type Product } from "@/lib/products";
+import type { Product } from "@/lib/products";
 import { cn } from "@/lib/utils";
-import { FavoriteButton, RegularPrice } from "./product-card";
+import { FavoriteButton, formatPrice, RegularPrice } from "./product-card";
 import { ProductImage } from "./product-image";
 import { ProductReviews } from "./product-reviews";
 import { ProductRow } from "./product-row";
@@ -94,8 +94,8 @@ export function ProductDetailsPage() {
     <div className="flex flex-col gap-14">
       {/* The key resets the quantity when the product changes */}
       <ProductInfo key={product.id} product={product} />
-      <ProductRow title="Similar Items You Might Like" products={similar} />
-      <ProductRow title="Recently Viewed" products={recentlyViewed} />
+      <ProductRow title="Similar items you might like" products={similar} />
+      <ProductRow title="Recently viewed" products={recentlyViewed} />
     </div>
   );
 }
@@ -210,7 +210,7 @@ function ProductInfo({ product }: { product: Product }) {
 
           <div>
             <p className="flex flex-wrap items-center gap-x-2 text-2xl font-semibold tabular-nums">
-              {peso.format(product.price)}
+              {formatPrice(product.price)}
               <RegularPrice sale={product.sale} className="text-base" />
               {product.sale && (
                 <span className="rounded-full bg-brand-accent px-2.5 py-0.5 text-xs leading-5 text-white">
@@ -218,9 +218,11 @@ function ProductInfo({ product }: { product: Product }) {
                 </span>
               )}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {product.sold} sold
-            </p>
+            {product.sold > 0 && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {product.sold} sold
+              </p>
+            )}
           </div>
 
           <Separator />
@@ -308,7 +310,7 @@ function ProductInfo({ product }: { product: Product }) {
                 disabled={isSoldOut}
                 onClick={() => buyNow(product, quantity, message)}
               >
-                Buy Now
+                Buy now
               </Button>
               <Button
                 type="button"
@@ -320,7 +322,7 @@ function ProductInfo({ product }: { product: Product }) {
                   addToCart(product, quantity, message.trim() || undefined)
                 }
               >
-                Add to Cart
+                Add to cart
               </Button>
             </div>
 

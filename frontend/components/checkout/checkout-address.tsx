@@ -157,7 +157,7 @@ export function CheckoutAddress({
           invalid && "border-destructive!",
         )}
       >
-        <h2 className="mb-4 text-lg font-bold">Delivery Information</h2>
+        <h2 className="mb-4 text-lg font-bold">Delivery information</h2>
         <Item
           role="group"
           aria-label="Delivery address"

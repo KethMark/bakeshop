@@ -125,12 +125,12 @@ export function MyOrders() {
           </BreadcrumbItem>
           <BreadcrumbSeparator>/</BreadcrumbSeparator>
           <BreadcrumbItem>
-            <BreadcrumbPage className="font-semibold">My Orders</BreadcrumbPage>
+            <BreadcrumbPage className="font-semibold">My orders</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
-      <h1 className="mb-4 text-2xl font-bold">My Orders</h1>
+      <h1 className="mb-4 text-2xl font-bold">My orders</h1>
 
       {isSessionPending ||
       (session && (orders.isPending || cakeRequests.isPending)) ? (
