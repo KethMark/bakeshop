@@ -45,8 +45,10 @@ export function CheckoutForm({
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
-  // Stays true until the success page shows, so an order can't be sent twice
-  const isPlacing = placeOrder.isPending || isLeaving;
+  const [isPaying, setIsPaying] = useState(false);
+
+  // Stays true until the next page shows, so an order can't be sent twice
+  const isPlacing = placeOrder.isPending || isLeaving || isPaying;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,12 +85,20 @@ export function CheckoutForm({
     }
 
     try {
-      const { orderId } = await placeOrder.mutateAsync({
+      const { orderId, checkoutUrl } = await placeOrder.mutateAsync({
         items,
         addressId: result.data.addressId,
         total: subtotal + shippingFee,
         paymentMethod: result.data.paymentMethod,
       });
+
+      if (checkoutUrl) {
+        setIsPaying(true);
+        // Going back from PayMongo skips the checkout, where it would be easy
+        // to order twice
+        window.location.replace(checkoutUrl);
+        return;
+      }
 
       startLeaving(() => {
         router.replace(
@@ -131,6 +141,7 @@ export function CheckoutForm({
             subtotal={subtotal}
             shippingFee={shippingFee}
             isPlacing={isPlacing}
+            payOnline={paymentMethod !== "cod"}
           />
         </form>
       )}

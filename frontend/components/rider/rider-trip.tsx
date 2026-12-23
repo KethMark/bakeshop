@@ -38,6 +38,7 @@ import {
 } from "@/lib/delivery-map";
 import { peso } from "@/lib/products";
 import {
+  collectText,
   useMarkDelivered,
   useRiderOrders,
   useShareLocation,
@@ -335,7 +336,7 @@ export function RiderTrip() {
                 ))}
               </ul>
               <p className="shrink-0 font-semibold tabular-nums">
-                Collect {peso.format(current.total)}
+                {collectText(current)}
               </p>
             </div>
           </div>
@@ -407,8 +408,10 @@ export function RiderTrip() {
               Delivered to {confirming?.recipientName ?? "the customer"}?
             </DialogTitle>
             <DialogDescription>
-              Do this once they have the order and you collected{" "}
-              {peso.format(confirming?.total ?? 0)}. You can&apos;t undo this.
+              Do this once they have the order
+              {confirming?.paymentMethod === "cod" &&
+                ` and you collected ${peso.format(confirming.total)}`}
+              . You can&apos;t undo this.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -476,7 +479,7 @@ function StopRow({
           </span>
         </span>
         <span className="shrink-0 tabular-nums">
-          {peso.format(order.total)}
+          {collectText(order)}
         </span>
       </button>
     </li>

@@ -1,4 +1,8 @@
-// GCash and card need a payment provider before they can be turned on
+// GCash and card are paid on PayMongo's page. Turn them on together with the
+// backend's PAYMONGO_SECRET_KEY.
+export const onlinePaymentsOn =
+  process.env.NEXT_PUBLIC_ONLINE_PAYMENTS === "true";
+
 export const paymentMethods = [
   {
     value: "cod",
@@ -9,13 +13,17 @@ export const paymentMethods = [
   {
     value: "gcash",
     label: "GCash",
-    description: "Not available yet.",
-    disabled: true,
+    description: onlinePaymentsOn
+      ? "Pay with your GCash app on the next page."
+      : "Not available yet.",
+    disabled: !onlinePaymentsOn,
   },
   {
     value: "card",
     label: "Debit or credit card",
-    description: "Not available yet.",
-    disabled: true,
+    description: onlinePaymentsOn
+      ? "Visa or Mastercard, on a secure page."
+      : "Not available yet.",
+    disabled: !onlinePaymentsOn,
   },
 ];

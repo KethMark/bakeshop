@@ -3,7 +3,7 @@ import { IconArrowUpRight, IconChevronRight } from "@tabler/icons-react";
 
 import { ProductsLink } from "@/components/bakeshop/products-link";
 import { OrderTracking } from "@/components/my-orders/order-tracking";
-import { useMyOrders } from "@/lib/my-orders";
+import { isAwaitingPayment, useMyOrders } from "@/lib/my-orders";
 import { orderStatusInfo, type OrderStatus } from "@/lib/order-status";
 import { peso } from "@/lib/products";
 import { cn } from "@/lib/utils";
@@ -82,7 +82,9 @@ export function OrdersCard({
                     )}
                   >
                     <StatusIcon className="size-3.5" aria-hidden="true" />
-                    {status.customerLabel}
+                    {full && isAwaitingPayment(full)
+                      ? "Waiting for payment"
+                      : status.customerLabel}
                   </span>
                 </span>
                 <IconChevronRight
@@ -95,7 +97,9 @@ export function OrdersCard({
                   <span className="font-semibold">
                     {delivery.rider.firstName} is almost there.
                   </span>{" "}
-                  Get {peso.format(order.total)} ready in cash.
+                  {full?.paymentMethod === "cod"
+                    ? `Get ${peso.format(order.total)} ready in cash.`
+                    : "Please get ready to receive your order."}
                 </p>
               )}
               {full && delivery && full.status === "Out for delivery" && (

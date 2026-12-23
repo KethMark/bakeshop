@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { LegalContact, LegalPage } from "@/components/bakeshop/legal-page";
+import { onlinePaymentsOn } from "@/lib/payment-methods";
 
 export const metadata: Metadata = {
   title: "Privacy Policy · Whiskly Bakeshop",
@@ -41,6 +42,14 @@ export default function PrivacyPage() {
             order status, and a copy of the delivery address. When your order is
             delivered, we record where and when the rider marked it delivered.
           </li>
+          {onlinePaymentsOn && (
+            <li>
+              <strong>Online payments:</strong> you pay by GCash or card on a
+              page run by PayMongo, our payment provider. We never see your card
+              number or GCash details, only whether the order was paid or
+              refunded.
+            </li>
+          )}
           <li>
             <strong>Custom cakes:</strong> the photo you send, the details of
             your design, the message on the cake, and the date you need it.

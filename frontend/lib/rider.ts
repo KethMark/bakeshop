@@ -6,6 +6,7 @@ import { adminOrderErrorMessage } from "@/lib/admin-orders";
 import { API_ORIGIN } from "@/lib/api-urls";
 import type { MapPoint } from "@/lib/delivery-locations";
 import type { OrderStatus } from "@/lib/order-status";
+import { peso } from "@/lib/products";
 
 const riderUrl = `${API_ORIGIN}/api/v1/rider`;
 
@@ -30,9 +31,16 @@ export type RiderOrder = {
   latitude: number | null;
   longitude: number | null;
   items: { productId: number; name: string; quantity: number }[];
-  // What to collect, since payment is cash on delivery
+  // What to collect, for cash on delivery
   total: number;
 };
+
+// "Collect ₱950.00", or that there's nothing to collect
+export function collectText(order: Pick<RiderOrder, "paymentMethod" | "total">) {
+  return order.paymentMethod === "cod"
+    ? `Collect ${peso.format(order.total)}`
+    : "Already paid";
+}
 
 // GET /api/v1/rider/orders: the orders, and how close (meters) the rider has
 // to be to a pin to mark it delivered
@@ -46,13 +54,14 @@ export type RiderDay = {
   date: string;
   delivered: number;
   items: number;
-  // Cash on delivery, so what the rider should hand over
+  // The cash on delivery orders: what the rider should hand over
   collected: number;
   // Shop to door; null when no order had a start time
   averageMinutes: number | null;
   deliveries: {
     id: number;
     orderId: string;
+    paymentMethod: RiderOrder["paymentMethod"];
     recipientName: string | null;
     street: string;
     barangay: string;

@@ -330,7 +330,7 @@ describe("POST /orders", () => {
   });
 
   for (const [what, change] of [
-    ["GCash, which isn't available yet", { paymentMethod: "gcash" }],
+    ["GCash while the shop has no PayMongo key", { paymentMethod: "gcash" }],
     ["no items", { items: [] }],
     ["the same product twice", { items: [{ productId: 1, quantity: 1 }, { productId: 1, quantity: 2 }] }],
     ["a zero quantity", { items: [{ productId: 1, quantity: 0 }] }],

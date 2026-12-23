@@ -23,6 +23,7 @@ import { feedbackRouter } from "./routers/feedback.router.js";
 import { adminFeedbackRouter } from "./routers/admin-feedback.router.js";
 import { promoRouter } from "./routers/promo.router.js";
 import { adminPromoRouter } from "./routers/admin-promo.router.js";
+import { paymentRouter } from "./routers/payment.router.js";
 import { sugarRouter } from "./routers/sugar.router.js";
 import { limitSugar } from "./middlewares/sugar-rate-limit.js";
 
@@ -45,6 +46,8 @@ app.use(
   express.json({ limit: "10mb" }),
   sugarRouter,
 );
+// Reads the body itself, to check who sent it
+app.use("/api/v1/payments", paymentRouter);
 app.use(express.json());
 
 app.use("/api/v1/products/:productId/reviews", reviewRouter);

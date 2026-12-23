@@ -468,7 +468,7 @@ export async function listMyDeliveries(riderId: string) {
                 name: item.product.name,
                 quantity: item.quantity,
               })),
-              // What to collect, since payment is cash on delivery
+              // What to collect, for cash on delivery
               total: orderTotalCents(order) / 100,
             },
           ]
@@ -674,6 +674,7 @@ export async function listRiderDay(riderId: string, date = shopDay(new Date())) 
               name: item.product.name,
               quantity: item.quantity,
             })),
+            paymentMethod: order.paymentMethod,
             itemCount: order.items.reduce((sum, { quantity }) => sum + quantity, 0),
             outForDeliveryAt: delivery.outForDeliveryAt,
             deliveredAt: delivery.deliveredAt,
@@ -702,8 +703,13 @@ export async function listRiderDay(riderId: string, date = shopDay(new Date())) 
     date,
     delivered: rows.length,
     items: rows.reduce((sum, { itemCount }) => sum + itemCount, 0),
-    // Cash on delivery, so this is what the rider should hand over
-    collected: rows.reduce((sum, { totalCents }) => sum + totalCents, 0) / 100,
+    // The cash on delivery orders: what the rider should hand over
+    collected:
+      rows.reduce(
+        (sum, { paymentMethod, totalCents }) =>
+          paymentMethod === "cod" ? sum + totalCents : sum,
+        0,
+      ) / 100,
     averageMinutes: timed.length
       ? Math.round(timed.reduce((sum, minutes) => sum + minutes, 0) / timed.length)
       : null,

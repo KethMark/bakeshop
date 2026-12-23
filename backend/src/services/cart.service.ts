@@ -1,4 +1,5 @@
 import { db } from "../prisma/db.js";
+import type { Transaction } from "./order.service.js";
 import { takesMessage } from "./product-cache.service.js";
 
 export function findCustomer(userId: string) {
@@ -81,4 +82,27 @@ export function updateCartItem(
 
 export function removeCartItem(customerId: number, productId: number) {
   return db.orm.public.CartItem.where({ customerId, productId }).delete();
+}
+
+// Takes bought units out of the cart, and drops the line if none remain
+export async function takeOutOfCart(
+  tx: Transaction,
+  customerId: number,
+  lines: { productId: number; quantity: number }[],
+) {
+  for (const { productId, quantity } of lines) {
+    const cartLine = { customerId, productId };
+    const inCart = await tx.orm.public.CartItem.where(cartLine).first();
+    if (!inCart) continue;
+
+    const remaining = inCart.quantity - quantity;
+
+    if (remaining > 0) {
+      await tx.orm.public.CartItem.where(cartLine).update({
+        quantity: remaining,
+      });
+    } else {
+      await tx.orm.public.CartItem.where(cartLine).delete();
+    }
+  }
 }

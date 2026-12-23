@@ -27,6 +27,15 @@ export type MyOrder = {
   orderId: string;
   status: OrderStatus;
   paymentMethod: "gcash" | "cod" | "card";
+  // null for cash on delivery
+  payment: {
+    paid: boolean;
+    refunded: boolean;
+    // PayMongo's page, while the order still waits for its payment
+    checkoutUrl: string | null;
+    // An unpaid order is cancelled after this
+    payBy: string | null;
+  } | null;
   createdAt: string;
   total: number;
   delivery: {
@@ -57,6 +66,25 @@ export const paymentLabel = {
   card: "Card",
 } as const;
 
+// In a sentence: "Paid with GCash"
+export const paidWith = { cod: "cash", gcash: "GCash", card: "card" } as const;
+
+export const payByTime = new Intl.DateTimeFormat("en-PH", {
+  timeStyle: "short",
+});
+
+// "Paid with GCash" once it is, and the method on its own before
+export function paymentText({ paymentMethod, payment }: MyOrder) {
+  return payment?.paid
+    ? `Paid with ${paidWith[paymentMethod]}`
+    : paymentLabel[paymentMethod];
+}
+
+// GCash or card, and nothing paid yet: the shop doesn't have the order yet
+export function isAwaitingPayment(order: MyOrder) {
+  return !!order.payment && !order.payment.paid && !isCancelled(order);
+}
+
 export function isDelivered(order: MyOrder) {
   return order.status === "Done";
 }
@@ -86,8 +114,12 @@ export function productsToRate(orders: MyOrder[]) {
 
 // Newest first. Refreshes when the tab regains focus and every 60 seconds
 // while the page is open, so status changes from the shop show up on their own.
-// Order tracking asks for every 15 seconds to follow the rider.
-export function useMyOrders(signedIn: boolean, refetchInterval = 60_000) {
+// Order tracking asks for every 15 seconds to follow the rider, and the page
+// after paying asks more often until the payment is in.
+export function useMyOrders(
+  signedIn: boolean,
+  refetchInterval: number | ((orders?: MyOrder[]) => number) = 60_000,
+) {
   return useQuery({
     queryKey: myOrdersQueryKey,
     queryFn: async () => {
@@ -99,7 +131,10 @@ export function useMyOrders(signedIn: boolean, refetchInterval = 60_000) {
     },
     enabled: signedIn,
     refetchOnWindowFocus: true,
-    refetchInterval,
+    refetchInterval:
+      typeof refetchInterval === "number"
+        ? refetchInterval
+        : (query) => refetchInterval(query.state.data),
   });
 }
 export function cancelOrderErrorMessage(error: unknown) {

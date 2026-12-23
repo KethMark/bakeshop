@@ -35,8 +35,7 @@ import {
   useRoute,
   type RouteStep,
 } from "@/lib/delivery-map";
-import { peso } from "@/lib/products";
-import type { RiderOrder } from "@/lib/rider";
+import { collectText, type RiderOrder } from "@/lib/rider";
 import { cn } from "@/lib/utils";
 
 import { clockTime } from "./delivered-card";
@@ -260,7 +259,7 @@ export function RiderNavigation({
               · {order.street}, {order.barangay}
             </p>
             <p className="shrink-0 font-semibold tabular-nums">
-              {peso.format(order.total)}
+              {collectText(order)}
             </p>
           </div>
           {canDeliver && (

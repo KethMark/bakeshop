@@ -7,10 +7,20 @@ import { API_ORIGIN } from "@/lib/api-urls";
 import { adminCustomersQueryKey } from "@/lib/admin-customers";
 import { adminOverviewQueryKey } from "@/lib/admin-overview";
 import { adminRidersQueryKey } from "@/lib/admin-riders";
+import { paidWith, paymentLabel } from "@/lib/my-orders";
 
 const adminOrdersUrl = `${API_ORIGIN}/api/v1/admin/orders`;
 
 export const adminOrdersQueryKey = ["admin", "orders"] as const;
+
+// How an order is paid, under its amount. GCash and card orders only reach
+// the shop once they're paid.
+export function orderPaymentText({ paymentMethod, refunded, status }: Order) {
+  if (paymentMethod === "cod") return paymentLabel.cod;
+  if (refunded) return "Refunded";
+  if (status === "Cancelled") return "Refund on the way";
+  return `Paid with ${paidWith[paymentMethod]}`;
+}
 
 export function adminOrderErrorMessage(error: unknown, fallback: string) {
   return (

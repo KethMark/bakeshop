@@ -16,6 +16,7 @@ import { useSession } from "@/lib/auth";
 import { MAX_TRIP_STOPS } from "@/lib/delivery-map";
 import { peso } from "@/lib/products";
 import {
+  collectText,
   shopToday,
   useMyRiderDay,
   useRiderOrders,
@@ -322,7 +323,7 @@ function DeliveryCard({
                 .join(", ")}
             </span>
             <span className="font-semibold tabular-nums">
-              Collect {peso.format(order.total)}
+              {collectText(order)}
             </span>
           </span>
         </span>

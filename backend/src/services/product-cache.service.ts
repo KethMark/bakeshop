@@ -1,5 +1,6 @@
 import { redis } from "../config/redis.js";
 import { db } from "../prisma/db.js";
+import { releaseUnpaidOrders } from "./payment.service.js";
 import { productImageUrl } from "./product-image.service.js";
 import { todaysPrices } from "./promo.service.js";
 import { ratingSummaries } from "./review.service.js";
@@ -28,6 +29,7 @@ export function cachedProductList(fresh = false) {
     KEY,
     TTL_SECONDS,
     async () => {
+      await releaseUnpaidOrders();
       const [rows, ratings, weeklySales, priceToday] = await Promise.all([
         db.orm.public.Product.where({ customCake: false })
           .orderBy((product) => product.id.desc())

@@ -15,7 +15,7 @@ const TOP_PRODUCTS = 5;
 // This month so far, and last month up to the same point in time, so early
 // in the month the comparison is still fair. Sales are delivered ("Done")
 // orders only, items plus delivery fee, since payment is cash on delivery.
-// Cancelled orders don't count as orders at all.
+// Cancelled orders, and online orders that weren't paid, don't count at all.
 async function monthStats() {
   const plan = db.raw.sql`
     WITH b AS (
@@ -44,6 +44,7 @@ async function monthStats() {
         SELECT o."createdAt" AT TIME ZONE ${SHOP_TIME_ZONE} AS placed
       ) p
       WHERE placed >= b.prev_start AND o."status" <> ${ORDER_CANCELLED}
+        AND (o."paymentMethod" = 'cod' OR o."paidAt" IS NOT NULL)
     ),
     u AS (
       SELECT u."createdAt" AT TIME ZONE ${SHOP_TIME_ZONE} AS joined
@@ -133,6 +134,7 @@ async function dailySales() {
       FROM "public"."CustomerOrder" o
       WHERE o."createdAt" >= now() - make_interval(days => ${CHART_DAYS + 1})
         AND o."status" <> ${ORDER_CANCELLED}
+        AND (o."paymentMethod" = 'cod' OR o."paidAt" IS NOT NULL)
     )
     SELECT
       to_char(days.day, 'YYYY-MM-DD') AS "date",

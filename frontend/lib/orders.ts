@@ -33,9 +33,10 @@ export function usePlaceOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // checkoutUrl is where to pay, for GCash and card
     mutationFn: async (order: NewOrder) =>
       (
-        await axios.post<{ orderId: string }>(
+        await axios.post<{ orderId: string; checkoutUrl?: string }>(
           `${API_ORIGIN}/api/v1/orders`,
           order,
           { withCredentials: true },

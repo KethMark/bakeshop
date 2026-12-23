@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
 import {
   IconCake,
   IconCash,
   IconCircleCheck,
+  IconCircleX,
+  IconClock,
   IconPrinter,
 } from "@tabler/icons-react";
 
@@ -14,11 +17,16 @@ import { formatPrice } from "@/components/bakeshop/product-card";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { BrandLogo } from "@/components/brand-logo";
 import { myOrderHref } from "@/components/sugar/orders-card";
+import { CancelOrder } from "@/components/my-orders/order-card";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth";
 import {
+  isAwaitingPayment,
   isCancelled,
-  paymentLabel,
+  paidWith,
+  payByTime,
+  paymentText,
   useMyOrders,
   type MyOrder,
 } from "@/lib/my-orders";
@@ -30,11 +38,103 @@ const placedOn = new Intl.DateTimeFormat("en-PH", {
   timeStyle: "short",
 });
 
+// While PayMongo confirms the payment
+const CHECK_PAYMENT_MS = 3_000;
+
 export function OrderSuccess() {
-  const orderId = useSearchParams().get("order");
+  const searchParams = useSearchParams();
+  const orderId = searchParams.get("order");
+  // PayMongo sends the customer here with paid=1 after a payment, and without
+  // it when they left its page
+  const justPaid = searchParams.get("paid") === "1";
   const { data: session } = useSession();
-  const orders = useMyOrders(!!session);
+  const orders = useMyOrders(!!session, (all) => {
+    const order = all?.find((order) => order.orderId === orderId);
+    return justPaid && order && isAwaitingPayment(order)
+      ? CHECK_PAYMENT_MS
+      : 60_000;
+  });
   const found = orders.data?.find((order) => order.orderId === orderId);
+
+  // Coming back from PayMongo, don't say thank you before knowing it's paid
+  if (justPaid && !orders.data && !orders.isError) {
+    return <Skeleton className="h-80 rounded-xl" />;
+  }
+  if (found && isAwaitingPayment(found)) {
+    return justPaid ? (
+      <PaymentPanel
+        icon={<IconClock className="size-16 text-brand-caramel" stroke={1.5} />}
+        title="Confirming your payment…"
+        order={found}
+      >
+        <p className="max-w-md text-sm text-balance">
+          This usually takes a few seconds. You can also leave this page: your
+          order will show as paid on My orders.
+        </p>
+      </PaymentPanel>
+    ) : (
+      <PaymentPanel
+        icon={<IconClock className="size-16 text-brand-caramel" stroke={1.5} />}
+        title="Your payment didn't go through"
+        order={found}
+      >
+        <p className="max-w-md text-sm text-balance">
+          We haven&apos;t received a payment for this order.
+          {found.payment?.payBy && (
+            <>
+              {" "}
+              We&apos;re holding your treats until{" "}
+              <span className="font-bold">
+                {payByTime.format(new Date(found.payment.payBy))}
+              </span>
+              , so you can try again.
+            </>
+          )}
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {found.payment?.checkoutUrl && (
+            <a
+              href={found.payment.checkoutUrl}
+              className={cn(
+                buttonVariants(),
+                "h-11 rounded-full px-6 text-base",
+              )}
+            >
+              Try again · {formatPrice(found.total)}
+            </a>
+          )}
+          <CancelOrder
+            order={found}
+            className="h-11 bg-background px-6 text-base"
+          />
+        </div>
+      </PaymentPanel>
+    );
+  }
+  if (found?.payment && isCancelled(found)) {
+    return (
+      <PaymentPanel
+        icon={
+          <IconCircleX className="size-16 text-brand-caramel" stroke={1.5} />
+        }
+        title="This order was cancelled"
+        order={found}
+      >
+        <p className="max-w-md text-sm text-balance">
+          {found.payment.paid
+            ? "Your payment is being sent back to you."
+            : "It wasn't paid, so nothing will be baked or delivered."}
+        </p>
+        <Link
+          href="/"
+          className={cn(buttonVariants(), "h-11 rounded-full px-6 text-base")}
+        >
+          Continue shopping
+        </Link>
+      </PaymentPanel>
+    );
+  }
+
   // Without it, the thank you and the other buttons still show
   const order = found && !isCancelled(found) ? found : undefined;
 
@@ -67,8 +167,18 @@ export function OrderSuccess() {
         </div>
 
         <p className="flex items-center gap-2 rounded-full bg-background px-4 py-2 text-sm">
-          <IconCash className="size-5 shrink-0 text-brand-caramel" />
-          {order?.paymentMethod === "cod" ? (
+          {order?.payment ? (
+            <IconCircleCheck className="size-5 shrink-0 text-green-600" />
+          ) : (
+            <IconCash className="size-5 shrink-0 text-brand-caramel" />
+          )}
+          {order?.payment ? (
+            <span>
+              Paid{" "}
+              <span className="font-bold">{formatPrice(order.total)}</span> with{" "}
+              {paidWith[order.paymentMethod]}. Nothing to pay on delivery.
+            </span>
+          ) : order?.paymentMethod === "cod" ? (
             <span>
               Please prepare{" "}
               <span className="font-bold">{formatPrice(order.total)}</span> in
@@ -100,6 +210,35 @@ export function OrderSuccess() {
 
       {order && <PrintedOrder order={order} />}
     </>
+  );
+}
+
+// An online order that isn't paid, or no longer an order
+function PaymentPanel({
+  icon,
+  title,
+  order,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  order: MyOrder;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col items-center gap-4 rounded-xl bg-brand-banner px-5 py-10 text-center">
+      {icon}
+      <div role="status">
+        <h1 className="text-2xl font-bold text-balance">{title}</h1>
+        <p className="mt-1 text-sm text-foreground/70">
+          Order number:{" "}
+          <span className="font-semibold text-foreground wrap-anywhere">
+            {order.orderId}
+          </span>
+        </p>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -181,7 +320,7 @@ function PrintedOrder({ order }: { order: MyOrder }) {
         <div>
           <dt className="font-semibold">Payment</dt>
           <dd className="mt-1 text-muted-foreground">
-            {paymentLabel[order.paymentMethod]}
+            {paymentText(order)}
           </dd>
         </div>
       </dl>

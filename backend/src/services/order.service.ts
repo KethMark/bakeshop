@@ -3,13 +3,23 @@ import { randomUUID } from "node:crypto";
 import { db } from "../prisma/db.js";
 import { findAddress } from "./address.service.js";
 import { isDeliveryLocation } from "./delivery-locations.js";
-import { findCustomer } from "./cart.service.js";
+import { findCustomer, takeOutOfCart } from "./cart.service.js";
 import {
   canCustomerCancel,
   ORDER_CANCELLED,
   ORDER_IN_PROCESS,
   ORDER_OUT_FOR_DELIVERY,
 } from "./order-status.js";
+import {
+  checkMyPayments,
+  giveUpUnpaid,
+  isUnpaid,
+  paymentDeadline,
+  refundOrder,
+  releaseUnpaidOrders,
+  startPayment,
+  type OnlinePaymentMethod,
+} from "./payment.service.js";
 import { takesMessage } from "./product-cache.service.js";
 import { todaysPrices } from "./promo.service.js";
 import { productImageUrl } from "./product-image.service.js";
@@ -82,7 +92,7 @@ type PricedLine = {
 export async function createOrder(
   tx: Transaction,
   address: Awaited<ReturnType<typeof orderAddress>>,
-  paymentMethod: "cod",
+  paymentMethod: "cod" | OnlinePaymentMethod,
   lines: PricedLine[],
 ) {
   const {
@@ -109,6 +119,7 @@ export async function createOrder(
     status: ORDER_IN_PROCESS,
     paymentMethod,
     shippingFee: calculateShippingFee(subtotalCents),
+    payBy: paymentMethod === "cod" ? null : paymentDeadline(),
   });
 
   await tx.orm.public.OrderDelivery.create({
@@ -134,7 +145,7 @@ export async function placeOrder(
   userId: string,
   items: OrderLine[],
   addressId: number,
-  paymentMethod: "cod",
+  paymentMethod: "cod" | OnlinePaymentMethod,
   // What the customer saw at checkout, delivery included
   total?: number,
 ) {
@@ -147,7 +158,10 @@ export async function placeOrder(
   // The same lock order for everyone, so two orders can't block each other
   const lines = [...items].sort((a, b) => a.productId - b.productId);
 
-  return db.transaction(async (tx) => {
+  // Stock held by orders nobody paid for is free again
+  await releaseUnpaidOrders();
+
+  const placed = await db.transaction(async (tx) => {
     const priced: PricedLine[] = [];
 
     for (const { productId, quantity, message } of lines) {
@@ -212,25 +226,27 @@ export async function placeOrder(
       );
     }
 
-    // Take the bought units out of the cart, and drop the line if none remain
-    for (const line of priced) {
-      const cartLine = { customerId, productId: line.productId };
-      const inCart = await tx.orm.public.CartItem.where(cartLine).first();
-      if (!inCart) continue;
+    // Items paid online stay in the cart until the payment comes in
+    if (paymentMethod === "cod") await takeOutOfCart(tx, customerId, priced);
 
-      const remaining = inCart.quantity - line.quantity;
-
-      if (remaining > 0) {
-        await tx.orm.public.CartItem.where(cartLine).update({
-          quantity: remaining,
-        });
-      } else {
-        await tx.orm.public.CartItem.where(cartLine).delete();
-      }
-    }
-
-    return { orderId: order.orderId };
+    return { ...order, items: priced };
   });
+
+  if (paymentMethod === "cod") return { orderId: placed.orderId };
+
+  try {
+    return {
+      orderId: placed.orderId,
+      checkoutUrl: await startPayment(placed, paymentMethod),
+    };
+  } catch (error) {
+    console.error(`Could not start the payment of ${placed.orderId}:`, error);
+    await giveUpUnpaid(placed);
+    throw new OrderError(
+      409,
+      "Online payment isn't working right now. Please try again, or choose cash on delivery.",
+    );
+  }
 }
 
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -265,7 +281,28 @@ export async function cancelMyOrder(userId: string, id: number) {
   const customer = await findCustomer(userId);
   if (!customer) throw new OrderError(404, "Order not found.");
 
-  return db.transaction(async (tx) => {
+  const unpaid = await db.orm.public.CustomerOrder.where({
+    id,
+    customerId: customer.id,
+    status: ORDER_IN_PROCESS,
+  }).first();
+
+  // The payment page has to close first, so nobody pays for a cancelled order
+  if (unpaid && isUnpaid(unpaid)) {
+    const result = await giveUpUnpaid(unpaid).catch(() => "busy" as const);
+    if (result === "busy") {
+      throw new OrderError(
+        409,
+        "Your payment may still be going through. Try again in a minute.",
+      );
+    }
+    if (result === "cancelled") {
+      return { id, orderId: unpaid.orderId, status: ORDER_CANCELLED };
+    }
+    // Paid just now: cancelled below like any paid order
+  }
+
+  const cancelled = await db.transaction(async (tx) => {
     const order = await tx.orm.public.CustomerOrder.where({
       id,
       customerId: customer.id,
@@ -298,6 +335,9 @@ export async function cancelMyOrder(userId: string, id: number) {
     await returnStock(tx, order.id);
     return { id: cancelled.id, orderId: cancelled.orderId, status: cancelled.status };
   });
+
+  await refundOrder(id);
+  return cancelled;
 }
 
 function toCents(amount: unknown) {
@@ -336,6 +376,7 @@ export function orderTotalCents(order: PricedOrder) {
 export async function listMyOrders(userId: string) {
   const customer = await findCustomer(userId);
   if (!customer) return [];
+  await Promise.all([checkMyPayments(customer.id), releaseUnpaidOrders()]);
 
   const [orders, reviews] = await Promise.all([
     db.orm.public.CustomerOrder.where({ customerId: customer.id })
@@ -383,6 +424,17 @@ export async function listMyOrders(userId: string) {
         orderId: order.orderId,
         status: order.status,
         paymentMethod: order.paymentMethod,
+        // Null for cash on delivery
+        payment:
+          order.paymentMethod === "cod"
+            ? null
+            : {
+                paid: !!order.paidAt,
+                refunded: !!order.refundedAt,
+                // To pay, while the order still waits for it
+                checkoutUrl: isUnpaid(order) ? order.checkoutUrl : null,
+                payBy: order.payBy,
+              },
         createdAt: order.createdAt,
         total: orderTotalCents(order) / 100,
         delivery: order.delivery && {

@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { drawerToast } from "@/components/ui/toast";
 import { formatDate, useAdminCustomer } from "@/lib/admin-customers";
+import { orderPaymentText } from "@/lib/admin-orders";
 import { useSetConcernStatus, type AdminConcern } from "@/lib/concerns";
 import { cakeErrorMessage } from "@/lib/custom-cakes";
 import { peso } from "@/lib/products";
@@ -233,6 +234,9 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
                             </td>
                             <td className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
                               {peso.format(order.total)}
+                              <p className="text-xs font-normal text-muted-foreground">
+                                {orderPaymentText(order)}
+                              </p>
                             </td>
                             <td className="w-1 px-4 py-3">
                               {/* The same control as the Orders page */}

@@ -239,6 +239,17 @@ model CustomerOrder {
   shippingFee   Decimal(precision: 12, scale: 2)
   createdAt     DateTime                         @default(now())
 
+  // Only for orders paid online (GCash or card). Until paidAt is set the
+  // shop doesn't see the order, and after payBy it's cancelled.
+  payBy         DateTime?
+  // PayMongo's checkout page for the order, and the payment made on it
+  checkoutId    String?                          @unique
+  checkoutUrl   String?
+  paymentId     String?
+  paidAt        DateTime?
+  // When the money of a cancelled order was sent back
+  refundedAt    DateTime?
+
   customer      Customer                         @relation(fields: [customerId], references: [id])
   delivery      OrderDelivery?
   items         OrderItem[]
