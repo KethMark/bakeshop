@@ -44,7 +44,7 @@ function FooterColumn({
 
 export function SiteFooter() {
   return (
-    <footer className="bg-brand-banner text-sm text-primary/80">
+    <footer className="bg-brand-banner text-sm text-primary/80 print:hidden">
       <div className="mx-auto max-w-7xl px-4 pt-10 pb-4 sm:px-6 sm:pt-12">
         <div className="grid grid-cols-[2fr_3fr] gap-x-6 gap-y-7 sm:grid-cols-2 sm:gap-10 lg:grid-cols-[1.5fr_1fr_1fr_1.4fr]">
           <div className="max-sm:col-span-full">

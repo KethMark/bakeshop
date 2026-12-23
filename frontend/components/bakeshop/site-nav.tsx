@@ -214,7 +214,7 @@ function MobileMenu() {
 export function SiteNav() {
   return (
     <>
-      <div className="bg-primary text-primary-foreground">
+      <div className="bg-primary text-primary-foreground print:hidden">
         <p className="mx-auto flex max-w-7xl items-center justify-center gap-3 px-4 py-2 text-xs sm:text-sm">
           Freshly baked cakes, cupcakes, and tarts
           <span aria-hidden="true">|</span>
@@ -227,7 +227,7 @@ export function SiteNav() {
         </p>
       </div>
 
-      <header className="sticky top-0 z-40 border-b bg-background">
+      <header className="sticky top-0 z-40 border-b bg-background print:hidden">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:flex-nowrap lg:gap-x-6">
           {/* shrink-0 so the logo never gets squeezed under the links */}
           <div className="flex shrink-0 items-center gap-1">
