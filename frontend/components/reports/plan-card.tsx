@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { IconArrowUpRight, IconCheck } from "@tabler/icons-react";
+import {
+  IconArrowBackUp,
+  IconArrowUpRight,
+  IconCheck,
+} from "@tabler/icons-react";
 
 import { ParLevelDialog } from "@/components/inventory/restock-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -146,6 +150,7 @@ function StepActions({
             )
         }
       >
+        {step.done ? <IconArrowBackUp /> : <IconCheck />}
         {step.done ? "Undo" : "Mark done"}
       </Button>
     </>

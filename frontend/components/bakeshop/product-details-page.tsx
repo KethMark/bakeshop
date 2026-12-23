@@ -9,6 +9,7 @@ import {
   IconMinus,
   IconPackage,
   IconPlus,
+  IconShoppingBagPlus,
   IconTruckDelivery,
 } from "@tabler/icons-react";
 
@@ -322,6 +323,7 @@ function ProductInfo({ product }: { product: Product }) {
                   addToCart(product, quantity, message.trim() || undefined)
                 }
               >
+                <IconShoppingBagPlus className="size-5" aria-hidden="true" />
                 Add to cart
               </Button>
             </div>

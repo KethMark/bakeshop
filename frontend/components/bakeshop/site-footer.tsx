@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cacheLife } from "next/cache";
-import { IconArrowUpRight, IconMail } from "@tabler/icons-react";
+import { IconArrowUpRight, IconMail, IconMapPin } from "@tabler/icons-react";
 
 import { BrandLogo } from "@/components/brand-logo";
 import { Badge } from "@/components/ui/badge";
@@ -71,8 +71,9 @@ export function SiteFooter() {
 
           <FooterColumn title="Payment">
             <ul className="flex flex-col sm:gap-3">
-              {paymentMethods.map(({ value, label, disabled }) => (
+              {paymentMethods.map(({ value, icon: Icon, label, disabled }) => (
                 <li key={value} className="flex items-center gap-2 max-sm:py-2">
+                  <Icon className="size-4 shrink-0" stroke={1.5} />
                   {label}
                   {disabled && (
                     <Badge className="bg-background text-primary">Soon</Badge>
@@ -96,7 +97,10 @@ export function SiteFooter() {
                   {SHOP_EMAIL}
                 </a>
               </li>
-              <li>Guindulman, Bohol</li>
+              <li className="flex items-center gap-1.5">
+                <IconMapPin className="size-4 shrink-0" stroke={1.5} />
+                Guindulman, Bohol
+              </li>
             </ul>
             <ContactDialog
               trigger={

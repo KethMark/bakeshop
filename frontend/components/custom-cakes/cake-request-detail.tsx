@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { IconCake, IconSparkles } from "@tabler/icons-react";
+import { IconCake, IconSend, IconSparkles, IconX } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -207,6 +207,7 @@ function PriceForm({
             disabled={!valid || sendPrice.isPending}
             onClick={handleSend}
           >
+            <IconSend aria-hidden="true" />
             {request.status === "Price sent"
               ? `Update price for ${firstName}`
               : `Send price to ${firstName}`}
@@ -238,6 +239,7 @@ function DeclineRequest({ request }: { request: AdminCakeRequest }) {
   return (
     <>
       <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+        <IconX aria-hidden="true" />
         Decline
       </Button>
       <Dialog

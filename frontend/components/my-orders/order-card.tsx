@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { IconCake, IconMapPin, IconStar } from "@tabler/icons-react";
+import {
+  IconCake,
+  IconLock,
+  IconMapPin,
+  IconPencil,
+  IconStar,
+} from "@tabler/icons-react";
 
 import { CakeMessage } from "@/components/bakeshop/cake-message";
 import { ProductImage } from "@/components/bakeshop/product-image";
@@ -190,6 +196,7 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
                   "rounded-full text-xs",
                 )}
               >
+                <IconLock className="size-3.5" aria-hidden="true" />
                 Pay {peso.format(order.total)}
               </a>
             )}
@@ -339,6 +346,7 @@ function OrderItemRow({
               aria-label={`Edit your review of ${item.name}`}
               onClick={onRate}
             >
+              <IconPencil className="size-3.5" aria-hidden="true" />
               Edit review
             </Button>
           </>

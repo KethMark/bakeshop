@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useParams, useSearchParams } from "next/navigation";
 import {
+  IconArrowBackUp,
   IconArrowLeft,
   IconBan,
   IconMapPin,
@@ -12,6 +13,7 @@ import {
   IconReceipt,
   IconShoppingBag,
   IconStar,
+  IconTrash,
 } from "@tabler/icons-react";
 
 import { ReviewPhotos } from "@/components/bakeshop/review-photos";
@@ -166,30 +168,35 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
         <div className="overflow-x-auto border-b">
           <TabsList variant="line">
             <TabsTrigger value="orders" className="px-3">
+              <IconReceipt aria-hidden="true" />
               Orders
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
                 {customer.orders.length}
               </span>
             </TabsTrigger>
             <TabsTrigger value="concerns" className="px-3">
+              <IconMessageCircle aria-hidden="true" />
               Concerns
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
                 {customer.concerns.length}
               </span>
             </TabsTrigger>
             <TabsTrigger value="reviews" className="px-3">
+              <IconStar aria-hidden="true" />
               Reviews
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
                 {customer.reviews.length}
               </span>
             </TabsTrigger>
             <TabsTrigger value="addresses" className="px-3">
+              <IconMapPin aria-hidden="true" />
               Addresses
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
                 {customer.addresses.length}
               </span>
             </TabsTrigger>
             <TabsTrigger value="cart" className="px-3">
+              <IconShoppingBag aria-hidden="true" />
               Cart
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
                 {customer.cart.length}
@@ -330,6 +337,7 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
                               className="text-destructive"
                               onClick={() => setRemoving({ review })}
                             >
+                              <IconTrash aria-hidden="true" />
                               Remove review
                             </Button>
                           </div>
@@ -490,6 +498,7 @@ function ResolvedConcern({ concern }: { concern: AdminConcern }) {
           disabled={setStatus.isPending}
           onClick={reopen}
         >
+          <IconArrowBackUp aria-hidden="true" />
           Reopen
         </Button>
       </div>

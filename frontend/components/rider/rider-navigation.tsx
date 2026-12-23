@@ -16,6 +16,7 @@ import {
   IconHome,
   IconVolume,
   IconVolumeOff,
+  IconX,
 } from "@tabler/icons-react";
 
 import {
@@ -248,6 +249,7 @@ export function RiderNavigation({
               )}
             </div>
             <Button variant="outline" size="lg" onClick={onExit}>
+              <IconX aria-hidden="true" />
               Exit
             </Button>
           </div>

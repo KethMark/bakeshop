@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "@tanstack/react-form";
-import { IconPlus, IconSparkles, IconX } from "@tabler/icons-react";
+import { IconPlus, IconSend, IconSparkles, IconX } from "@tabler/icons-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -410,6 +410,7 @@ export function CakeDetailsForm({
                     </div>
                     {signedIn ? (
                       <Button type="submit" disabled={!size || submitting}>
+                        <IconSend aria-hidden="true" />
                         {submitting ? "Sending..." : "Send request"}
                       </Button>
                     ) : (

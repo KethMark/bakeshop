@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
+  IconArrowLeft,
   IconCheck,
   IconChevronLeft,
   IconMap,
@@ -117,6 +118,7 @@ export function RiderTrip() {
             : "No orders on the way. Start a trip from My deliveries."}
         </p>
         <Link href="/rider" className={buttonVariants({ variant: "outline" })}>
+          <IconArrowLeft aria-hidden="true" />
           Back to my deliveries
         </Link>
       </div>

@@ -6,8 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   IconArrowBackUp,
+  IconCheck,
   IconChevronRight,
   IconCircleCheck,
+  IconClock,
   IconMail,
   IconSearch,
 } from "@tabler/icons-react";
@@ -491,6 +493,7 @@ function ConcernDetail({ concern }: { concern: AdminConcern }) {
               disabled={setStatus.isPending}
               onClick={() => move("In progress", "Reopened.")}
             >
+              <IconArrowBackUp aria-hidden="true" />
               Reopen
             </Button>
           </>
@@ -513,6 +516,7 @@ function ConcernDetail({ concern }: { concern: AdminConcern }) {
                 disabled={setStatus.isPending}
                 onClick={() => move("In progress", "Moved to In progress.")}
               >
+                <IconClock aria-hidden="true" />
                 Mark in progress
               </Button>
             )}
@@ -521,6 +525,7 @@ function ConcernDetail({ concern }: { concern: AdminConcern }) {
               disabled={setStatus.isPending}
               onClick={() => move("Resolved", "Marked resolved.")}
             >
+              <IconCheck aria-hidden="true" />
               Mark resolved
             </Button>
           </>
