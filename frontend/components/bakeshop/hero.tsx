@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useReducedMotion } from "motion/react";
 import {
   IconArrowRight,
-  IconCake,
   IconFlame,
   IconDiscount,
   IconHourglass,
@@ -499,15 +498,13 @@ function PriceTag({
 function WelcomeArt() {
   return (
     <>
-      <Glow className="left-[62%]" />
-      {/* Wider than its half on desktop, so it tucks in behind the text */}
-      <div className="absolute right-0 bottom-0 aspect-1349/627 w-full md:h-[72%] md:w-auto">
+      <div className="absolute top-1/2 left-[68%] aspect-square h-[124%] -translate-1/2 md:left-[44%] lg:left-[57%] lg:h-[89%] xl:left-[48%] xl:h-[124%]">
         <ProductImage
-          src="/images/whiskly-treats.webp"
+          src="/images/login-storefront.svg"
           alt=""
           loading="eager"
-          sizes="(min-width: 768px) 45vw, 100vw"
-          className="object-contain object-bottom-right mix-blend-normal"
+          sizes="448px"
+          className="mix-blend-normal"
         />
       </div>
       <Chip
@@ -515,12 +512,6 @@ function WelcomeArt() {
         title="Delivered by our riders"
         note="Track your order live"
         className="top-[12%] left-4 md:left-0"
-      />
-      <Chip
-        icon={<IconCake />}
-        title="Custom cakes"
-        note="Made to order"
-        className="top-[12%] right-6 max-md:hidden"
       />
     </>
   );

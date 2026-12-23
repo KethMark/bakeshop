@@ -85,7 +85,7 @@ export function SugarLauncher() {
             size="icon"
             data-sugar-launcher
             aria-label="Ask Sugar"
-            className="fixed right-4 bottom-4 z-40 size-12 rounded-full shadow-lg sm:right-6 sm:bottom-6"
+            className="fixed right-4 bottom-4 z-40 size-12 rounded-full shadow-lg sm:right-6 sm:bottom-6 print:hidden"
           />
         }
       >
