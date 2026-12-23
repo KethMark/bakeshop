@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toggleFavorite, useFavoriteIds } from "@/hooks/use-stored-ids";
 import { isNewProduct, peso, type Product } from "@/lib/products";
+import { isPromoted, usePromos } from "@/lib/promos";
 import { cn } from "@/lib/utils";
 import { ProductImage } from "./product-image";
 import { StarRating } from "./star-rating";
@@ -78,8 +79,10 @@ export function ProductCard({
   quantityInCart,
   onAddToCart,
 }: ProductCardProps) {
+  const { data: promos } = usePromos();
   const isSoldOut = product.stock <= 0;
-  const isNew = !isSoldOut && isNewProduct(product);
+  const isPromo = !isSoldOut && isPromoted(product, promos);
+  const isNew = !isSoldOut && !isPromo && isNewProduct(product);
   const inCart = quantityInCart > 0;
 
   return (
@@ -103,6 +106,11 @@ export function ProductCard({
           {isSoldOut && (
             <span className="absolute top-3 left-3 rounded-full bg-destructive px-2.5 py-0.5 text-[11px] leading-5 font-medium text-white">
               Sold out
+            </span>
+          )}
+          {isPromo && (
+            <span className="absolute top-3 left-3 rounded-full bg-brand-accent px-2.5 py-0.5 text-[11px] leading-5 font-semibold text-white shadow-sm">
+              Promo
             </span>
           )}
           {isNew && (

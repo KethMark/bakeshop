@@ -25,6 +25,7 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import { isNewProduct, type Product } from "@/lib/products";
+import { promoDay, type Promo } from "@/lib/promos";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "./product-card";
 import { ProductImage } from "./product-image";
@@ -49,10 +50,20 @@ const outlineButton = cn(
   "h-11 rounded-full bg-background px-6 text-[15px] font-semibold text-brand-caramel max-sm:hidden lg:h-12",
 );
 
-// The promo banner: slides filled from the menu (best sellers, what's new,
-// seasonal treats) that move on by themselves, with two shortcuts beside it
-export function Hero({ products }: { products: Product[] }) {
-  const slides = promoSlides(products);
+// The promo banner: the shop's own promos, then slides filled from the menu
+// (best sellers, what's new, seasonal treats). They move on by themselves,
+// with two shortcuts beside them.
+export function Hero({
+  products,
+  promos,
+}: {
+  products: Product[];
+  promos: Promo[];
+}) {
+  const slides = [
+    ...promos.flatMap((promo) => promoSlide(promo, products) ?? []),
+    ...menuSlides(products, promos),
+  ];
 
   return (
     <section
@@ -69,11 +80,86 @@ export function Hero({ products }: { products: Product[] }) {
   );
 }
 
-function promoSlides(products: Product[]): Slide[] {
+// A promo from the admin Promotions page as a slide, or null while everything
+// it promotes is sold out
+export function promoSlide(
+  promo: Omit<Promo, "startsOn">,
+  products: Product[],
+): Slide | null {
+  const { category, headline, highlight, endsOn } = promo;
+  const photo = products.find((product) => product.id === promo.productId);
+  const promoted = products.filter(
+    (product) =>
+      product.stock > 0 &&
+      (category ? product.category === category : product === photo),
+  );
+
+  if (!photo || promoted.length === 0) return null;
+
+  const redAt = highlight ? headline.indexOf(highlight) : -1;
+  const button = (
+    <>
+      {promo.buttonText} <IconArrowRight />
+    </>
+  );
+
+  return {
+    key: `promo-${promo.id}`,
+    label: promo.label,
+    title:
+      redAt === -1 ? (
+        headline
+      ) : (
+        <>
+          {headline.slice(0, redAt)}
+          <Highlight>{highlight}</Highlight>
+          {headline.slice(redAt + highlight.length)}
+        </>
+      ),
+    text: promo.text,
+    action: category ? (
+      <ProductsLink
+        href={`/?category=${category.toLowerCase()}`}
+        className={primaryButton}
+      >
+        {button}
+      </ProductsLink>
+    ) : (
+      <Link href={`/products/${photo.id}`} className={primaryButton}>
+        {button}
+      </Link>
+    ),
+    art: (
+      <>
+        <Glow />
+        <Plate product={photo} />
+        <PriceTag
+          label={promoted.length > 1 ? "From" : "Only"}
+          value={Math.min(...promoted.map((product) => product.price))}
+          className="top-[16%] right-[8%]"
+        />
+        {endsOn && (
+          <Chip
+            icon={<IconHourglass />}
+            title={`Until ${promoDay(endsOn)}`}
+            note="Limited time"
+            className="bottom-[16%] left-[6%]"
+          />
+        )}
+      </>
+    ),
+  };
+}
+
+// The automatic slides, without the ones the shop's promos already cover
+function menuSlides(products: Product[], promos: Promo[]): Slide[] {
   const inStock = products.filter((product) => product.stock > 0);
   const bestSellers = [...inStock].sort((a, b) => b.sold - a.sold).slice(0, 3);
   const newest = inStock
     .filter(isNewProduct)
+    .filter(
+      (product) => !promos.some(({ productId }) => productId === product.id),
+    )
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0];
   const seasonal = inStock.filter(
     (product) => product.category === "Seasonal",
@@ -149,7 +235,10 @@ function promoSlides(products: Product[]): Slide[] {
     });
   }
 
-  if (seasonal.length > 0) {
+  if (
+    seasonal.length > 0 &&
+    !promos.some(({ category }) => category === "Seasonal")
+  ) {
     slides.push({
       key: "seasonal",
       label: "Seasonal",
@@ -275,7 +364,7 @@ function PromoCarousel({ slides }: { slides: Slide[] }) {
   );
 }
 
-function PromoSlide({
+export function PromoSlide({
   slide,
   heading: Heading,
   active,

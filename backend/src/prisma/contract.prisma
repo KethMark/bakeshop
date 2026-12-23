@@ -194,6 +194,7 @@ model Product {
   cartItems   CartItem[]
   orderItems  OrderItem[]
   reviews     ProductReview[]
+  promos      Promo[]
 }
 
 model ProductReview {
@@ -493,4 +494,29 @@ model ConcernFollowUp {
   concern   Concern  @relation(fields: [concernId], references: [id], onDelete: Cascade)
 
   @@index([concernId])
+}
+
+// A slide the shop adds to the home page banner from the admin Promotions
+// page. It promotes one product, or a whole category when category is set. It
+// doesn't change any price.
+model Promo {
+  id         Int       @id @default(autoincrement())
+  // The product promoted. For a category, the treat in the photo.
+  productId  Int
+  category   Category?
+  label      String
+  headline   String
+  // The part of the headline shown in red; empty for none
+  highlight  String    @default("")
+  text       String
+  buttonText String
+  // First and last day it shows, in shop time, like "2026-12-26". No last day
+  // means it shows until it's turned off.
+  startsOn   String
+  endsOn     String?
+  // Off when the shop turned it off by hand
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
 }

@@ -21,6 +21,8 @@ import { concernRouter } from "./routers/concern.router.js";
 import { adminConcernRouter } from "./routers/admin-concern.router.js";
 import { feedbackRouter } from "./routers/feedback.router.js";
 import { adminFeedbackRouter } from "./routers/admin-feedback.router.js";
+import { promoRouter } from "./routers/promo.router.js";
+import { adminPromoRouter } from "./routers/admin-promo.router.js";
 import { sugarRouter } from "./routers/sugar.router.js";
 import { limitSugar } from "./middlewares/sugar-rate-limit.js";
 
@@ -61,6 +63,8 @@ app.use("/api/v1/admin/concerns", adminConcernRouter);
 app.use("/api/v1/concerns", concernRouter);
 app.use("/api/v1/admin/feedback", adminFeedbackRouter);
 app.use("/api/v1/feedback", feedbackRouter);
+app.use("/api/v1/admin/promos", adminPromoRouter);
+app.use("/api/v1/promos", promoRouter);
 app.use("/api/v1/rider", riderRouter);
 app.use("/post-login", postLoginRouter);
 
