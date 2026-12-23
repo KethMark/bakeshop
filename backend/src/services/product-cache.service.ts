@@ -1,12 +1,13 @@
 import { redis } from "../config/redis.js";
 import { db } from "../prisma/db.js";
 import { productImageUrl } from "./product-image.service.js";
+import { todaysPrices } from "./promo.service.js";
 import { ratingSummaries } from "./review.service.js";
 import { productSalesThisWeek } from "./sales.service.js";
 
 // The menu (GET /products, Sugar's menu tools and smart search) is kept in
 // Redis for a minute, so most visits skip the three database queries behind
-// it. Admin product changes clear it right away; orders and reviews show up
+// it. Admin product and promo changes clear it right away; orders and reviews show up
 // when the minute runs out. If Redis can't be reached the menu is read from
 // the database as usual.
 const KEY = "products:list";
@@ -27,12 +28,13 @@ export function cachedProductList(fresh = false) {
     KEY,
     TTL_SECONDS,
     async () => {
-      const [rows, ratings, weeklySales] = await Promise.all([
+      const [rows, ratings, weeklySales, priceToday] = await Promise.all([
         db.orm.public.Product.where({ customCake: false })
           .orderBy((product) => product.id.desc())
           .all(),
         ratingSummaries(),
         productSalesThisWeek(),
+        todaysPrices(),
       ]);
       const unitsThisWeek = new Map(
         weeklySales.map(({ productId, units }) => [productId, units]),
@@ -41,7 +43,8 @@ export function cachedProductList(fresh = false) {
       return Promise.all(
         rows.map(async (product) => ({
           ...product,
-          price: Number(product.price),
+          // What it costs today, and the regular price while a promo lowers it
+          ...priceToday(product),
           // Lists saved as JSON text; allergens stay null until filled in
           allergens: product.allergens === null
             ? null

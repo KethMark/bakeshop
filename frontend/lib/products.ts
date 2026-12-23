@@ -43,7 +43,10 @@ export type Product = {
   id: number;
   name: string;
   category: Category;
+  // What it costs today
   price: number;
+  // The regular price and percent off while a promo lowers the price
+  sale: { regularPrice: number; discount: number } | null;
   sold: number;
   parStock: number;
   soldThisWeek: number;

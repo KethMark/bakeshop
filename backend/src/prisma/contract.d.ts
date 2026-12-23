@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'f5d968d23ba527a6ad048918af4845ae0c4d50c2aa5aec32063047a7e547eaf2'>;
+  StorageHashBase<'7915d0582d4c26aeb0dc60ba2881e89f277ed45e9b155af24d6ac317a98ce4d5'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -311,6 +311,12 @@ type FieldTypeOverrides = {
           readonly input: 'Cakes' | 'Cupcakes' | 'Tarts' | 'Seasonal';
         };
       };
+      readonly Promo: {
+        readonly category: {
+          readonly output: 'Cakes' | 'Cupcakes' | 'Tarts' | 'Seasonal';
+          readonly input: 'Cakes' | 'Cupcakes' | 'Tarts' | 'Seasonal';
+        };
+      };
       readonly User: {
         readonly role: {
           readonly output: 'USER' | 'ADMIN' | 'RIDER';
@@ -367,6 +373,12 @@ type ColumnTypeOverrides = {
       };
     };
     readonly Product: {
+      readonly category: {
+        readonly output: 'Cakes' | 'Cupcakes' | 'Tarts' | 'Seasonal';
+        readonly input: 'Cakes' | 'Cupcakes' | 'Tarts' | 'Seasonal';
+      };
+    };
+    readonly Promo: {
       readonly category: {
         readonly output: 'Cakes' | 'Cupcakes' | 'Tarts' | 'Seasonal';
         readonly input: 'Cakes' | 'Cupcakes' | 'Tarts' | 'Seasonal';
@@ -591,8 +603,9 @@ export namespace Models {
     takesMessage: FieldOutputTypes['public']['Product']['takesMessage'];
     cartItems: public_CartItem[];
     orderItems: public_OrderItem[];
+    promos: public_Promo[];
     reviews: public_ProductReview[];
-    readonly [RelationKeys]?: 'cartItems' | 'orderItems' | 'reviews';
+    readonly [RelationKeys]?: 'cartItems' | 'orderItems' | 'promos' | 'reviews';
   };
   export type public_ProductReview = {
     comment: FieldOutputTypes['public']['ProductReview']['comment'];
@@ -606,6 +619,23 @@ export namespace Models {
     customer: public_Customer;
     product: public_Product;
     readonly [RelationKeys]?: 'customer' | 'product';
+  };
+  export type public_Promo = {
+    active: FieldOutputTypes['public']['Promo']['active'];
+    buttonText: FieldOutputTypes['public']['Promo']['buttonText'];
+    category: FieldOutputTypes['public']['Promo']['category'];
+    createdAt: FieldOutputTypes['public']['Promo']['createdAt'];
+    discount: FieldOutputTypes['public']['Promo']['discount'];
+    endsOn: FieldOutputTypes['public']['Promo']['endsOn'];
+    headline: FieldOutputTypes['public']['Promo']['headline'];
+    highlight: FieldOutputTypes['public']['Promo']['highlight'];
+    id: FieldOutputTypes['public']['Promo']['id'];
+    label: FieldOutputTypes['public']['Promo']['label'];
+    productId: FieldOutputTypes['public']['Promo']['productId'];
+    startsOn: FieldOutputTypes['public']['Promo']['startsOn'];
+    text: FieldOutputTypes['public']['Promo']['text'];
+    product: public_Product;
+    readonly [RelationKeys]?: 'product';
   };
   export type public_RiderLocation = {
     latitude: FieldOutputTypes['public']['RiderLocation']['latitude'];
@@ -742,6 +772,7 @@ export declare const models: {
     OrderItem: Models.public_OrderItem;
     Product: Models.public_Product;
     ProductReview: Models.public_ProductReview;
+    Promo: Models.public_Promo;
     RiderLocation: Models.public_RiderLocation;
     RiderProfile: Models.public_RiderProfile;
     RiderTrailPoint: Models.public_RiderTrailPoint;
@@ -2162,6 +2193,130 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly Promo: {
+              columns: {
+                readonly active: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly buttonText: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly category: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly discount: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly endsOn: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly headline: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly highlight: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', ''>;
+                  };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly label: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly productId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly startsOn: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly text: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Promo_productId_idx_5858600a';
+                  readonly prefix: 'Promo_productId_idx';
+                  readonly columns: readonly ['productId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Promo';
+                    readonly columns: readonly ['productId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Product';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly RiderLocation: {
               columns: {
                 readonly latitude: {
@@ -2842,6 +2997,7 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ProductReview';
     };
+    readonly Promo: { readonly namespace: 'public' & NamespaceId; readonly model: 'Promo' };
     readonly RiderLocation: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'RiderLocation';
@@ -4060,6 +4216,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['productId'];
                 };
               };
+              readonly promos: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Promo';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['productId'];
+                };
+              };
               readonly reviews: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4174,6 +4341,99 @@ type ContractBase = Omit<
                 readonly productId: { readonly column: 'productId' };
                 readonly rating: { readonly column: 'rating' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly Promo: {
+            readonly fields: {
+              readonly active: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly buttonText: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly category: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly discount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly endsOn: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly headline: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly highlight: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly label: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly productId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly startsOn: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly text: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly product: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Product';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['productId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Promo';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly active: { readonly column: 'active' };
+                readonly buttonText: { readonly column: 'buttonText' };
+                readonly category: { readonly column: 'category' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly discount: { readonly column: 'discount' };
+                readonly endsOn: { readonly column: 'endsOn' };
+                readonly headline: { readonly column: 'headline' };
+                readonly highlight: { readonly column: 'highlight' };
+                readonly id: { readonly column: 'id' };
+                readonly label: { readonly column: 'label' };
+                readonly productId: { readonly column: 'productId' };
+                readonly startsOn: { readonly column: 'startsOn' };
+                readonly text: { readonly column: 'text' };
               };
             };
           };

@@ -21,6 +21,7 @@ import {
   IconMessageStar,
   IconMotorbike,
   IconSparkles,
+  IconSpeakerphone,
 } from "@tabler/icons-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { useSession } from "@/lib/auth";
@@ -34,6 +35,7 @@ const navItems = [
   { title: "Overview", url: "/admin", icon: IconLayoutDashboard },
   { title: "Orders", url: "/admin/orders", icon: IconClipboardList },
   { title: "Products", url: "/admin/products", icon: IconBox },
+  { title: "Promotions", url: "/admin/promotions", icon: IconSpeakerphone },
   { title: "Customers", url: "/admin/customers", icon: IconUsers },
   { title: "Inventory", url: "/admin/inventory", icon: IconPackage },
 ];

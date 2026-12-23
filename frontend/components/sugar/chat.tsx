@@ -73,7 +73,7 @@ import {
 import { productsQueryKey } from "@/hooks/use-products";
 import Link from "next/link";
 import { ProductImage } from "@/components/bakeshop/product-image";
-import { peso, tagList, type Category } from "@/lib/products";
+import { peso, tagList, type Category, type Product } from "@/lib/products";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { categoryLinks } from "@/lib/product-filters";
@@ -85,7 +85,7 @@ import { IconArrowUpRight } from "@tabler/icons-react"; // add to the existing t
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cartQueryKey } from "@/lib/cart";
 import { useSession } from "@/lib/auth";
-import { FavoriteButton } from "../bakeshop/product-card";
+import { FavoriteButton, RegularPrice } from "../bakeshop/product-card";
 import { usePathname } from "next/navigation";
 import { SAVED_CHAT_KEY } from "./sugar-launcher";
 
@@ -93,6 +93,8 @@ type SuggestedProduct = {
   id: number;
   name: string;
   price: number;
+  // Missing on cards from chats saved before discounts
+  sale?: Product["sale"];
   inStock: boolean;
   rating: { average: number; count: number };
   image: string;
@@ -865,6 +867,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                         <ProductTags product={product} />
                       </span>
                       <span className="text-sm font-medium tabular-nums">
+                        <RegularPrice sale={product.sale} />{" "}
                         {peso.format(product.price)}
                       </span>
                       <IconArrowUpRight
@@ -915,6 +918,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                           <ProductTags product={product} />
                         </span>
                         <span className="text-sm font-medium tabular-nums">
+                          <RegularPrice sale={product.sale} />{" "}
                           {peso.format(product.price)}
                         </span>
                       </Link>

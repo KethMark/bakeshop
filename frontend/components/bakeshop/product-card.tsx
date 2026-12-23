@@ -36,6 +36,28 @@ export function Price({
   );
 }
 
+// The regular price, crossed out beside the lower price while a promo runs
+export function RegularPrice({
+  sale,
+  className,
+}: {
+  sale: Product["sale"] | undefined;
+  className?: string;
+}) {
+  if (!sale) return null;
+  return (
+    <s
+      className={cn(
+        "text-xs font-normal text-muted-foreground tabular-nums",
+        className,
+      )}
+    >
+      <span className="sr-only">Regular price </span>
+      {formatPrice(sale.regularPrice)}
+    </s>
+  );
+}
+
 export function FavoriteButton({
   product,
   className,
@@ -79,7 +101,8 @@ export function ProductCard({
   onAddToCart,
 }: ProductCardProps) {
   const isSoldOut = product.stock <= 0;
-  const isNew = !isSoldOut && isNewProduct(product);
+  const sale = isSoldOut ? null : product.sale;
+  const isNew = !isSoldOut && !sale && isNewProduct(product);
   const inCart = quantityInCart > 0;
 
   return (
@@ -103,6 +126,11 @@ export function ProductCard({
           {isSoldOut && (
             <span className="absolute top-3 left-3 rounded-full bg-destructive px-2.5 py-0.5 text-[11px] leading-5 font-medium text-white">
               Sold out
+            </span>
+          )}
+          {sale && (
+            <span className="absolute top-3 left-3 rounded-full bg-brand-accent px-2.5 py-0.5 text-[11px] leading-5 font-semibold text-white shadow-sm">
+              {sale.discount}% off
             </span>
           )}
           {isNew && (
@@ -132,7 +160,10 @@ export function ProductCard({
       </Link>
 
       <div className="mt-2 flex items-center justify-between gap-2">
-        <Price value={product.price} className="text-base sm:text-lg" />
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+          <Price value={product.price} className="text-base sm:text-lg" />
+          <RegularPrice sale={product.sale} className="sm:text-sm" />
+        </div>
 
         <Button
           type="button"

@@ -68,7 +68,8 @@ export function EditProductDialog({
     defaultValues: {
       name: product.name,
       category: product.category as string,
-      price: product.price.toFixed(2),
+      // The regular price, not what a promo lowers it to
+      price: (product.sale?.regularPrice ?? product.price).toFixed(2),
       description: product.description,
       allergens: product.allergens,
       dietTags: product.dietTags,

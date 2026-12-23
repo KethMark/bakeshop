@@ -86,6 +86,7 @@ export function CheckoutForm({
       const { orderId } = await placeOrder.mutateAsync({
         items,
         addressId: result.data.addressId,
+        total: subtotal + shippingFee,
         paymentMethod: result.data.paymentMethod,
       });
 
@@ -96,6 +97,8 @@ export function CheckoutForm({
       });
     } catch (error) {
       drawerToast.add({ title: orderErrorMessage(error), type: "warning" });
+      // Shows the current prices and stock
+      router.refresh();
     }
   }
 

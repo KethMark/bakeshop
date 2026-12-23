@@ -14,7 +14,7 @@ export async function placeOrder(req: Request, res: Response) {
     return;
   }
 
-  const { items, addressId, paymentMethod } = body.data;
+  const { items, addressId, paymentMethod, total } = body.data;
 
   try {
     const order = await orderService.placeOrder(
@@ -22,6 +22,7 @@ export async function placeOrder(req: Request, res: Response) {
       items,
       addressId,
       paymentMethod,
+      total,
     );
     res.status(201).json(order);
   } catch (error) {

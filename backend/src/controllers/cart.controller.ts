@@ -8,6 +8,7 @@ import {
 } from "../config/product-storage.js";
 import * as cartService from "../services/cart.service.js";
 import { takesMessage } from "../services/product-cache.service.js";
+import { todaysPrices } from "../services/promo.service.js";
 import {
   addCartItemSchema,
   updateCartItemSchema,
@@ -19,13 +20,16 @@ function parseProductId(value: unknown) {
 }
 
 export async function getCart(_req: Request, res: Response) {
-  const rows = await cartService.listCartItems(res.locals["userId"]);
+  const [rows, priceToday] = await Promise.all([
+    cartService.listCartItems(res.locals["userId"]),
+    todaysPrices(),
+  ]);
 
   const items = await Promise.all(
     rows.map(async ({ product, quantity, selected, message }) => ({
       product: {
         ...product!,
-        price: Number(product!.price),
+        ...priceToday(product!),
         takesMessage: takesMessage(product!),
         image: await getSignedUrl(
           productStorage,

@@ -24,7 +24,7 @@ export default async function CheckoutPage({
     ),
   );
   const entries = Array.isArray(item) ? item : item ? [item] : [];
-  const products = entries.length > 0 ? await getProducts() : [];
+  const products = entries.length > 0 ? await getProducts(true) : [];
   const seen = new Set<number>();
 
   const selectedItems = entries.flatMap((entry) => {

@@ -41,7 +41,7 @@ import { useShopActions } from "@/hooks/use-shop-actions";
 import { rememberViewed, useRecentIds } from "@/hooks/use-stored-ids";
 import { peso, type Product } from "@/lib/products";
 import { cn } from "@/lib/utils";
-import { FavoriteButton } from "./product-card";
+import { FavoriteButton, RegularPrice } from "./product-card";
 import { ProductImage } from "./product-image";
 import { ProductReviews } from "./product-reviews";
 import { ProductRow } from "./product-row";
@@ -209,8 +209,14 @@ function ProductInfo({ product }: { product: Product }) {
           <Separator />
 
           <div>
-            <p className="text-2xl font-semibold tabular-nums">
+            <p className="flex flex-wrap items-center gap-x-2 text-2xl font-semibold tabular-nums">
               {peso.format(product.price)}
+              <RegularPrice sale={product.sale} className="text-base" />
+              {product.sale && (
+                <span className="rounded-full bg-brand-accent px-2.5 py-0.5 text-xs leading-5 text-white">
+                  {product.sale.discount}% off
+                </span>
+              )}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {product.sold} sold

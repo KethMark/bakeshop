@@ -1,4 +1,5 @@
 import { CakeMessage } from "@/components/bakeshop/cake-message";
+import { RegularPrice } from "@/components/bakeshop/product-card";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { peso, type Product } from "@/lib/products";
 
@@ -39,7 +40,8 @@ export const CheckoutProducts = ({ selectedItems }: CheckoutProductsProps) => {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold wrap-anywhere">{product.name}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {peso.format(product.price)} each
+                  {peso.format(product.price)} each{" "}
+                  <RegularPrice sale={product.sale} />
                 </p>
                 <CakeMessage message={message} className="mt-1" />
               </div>

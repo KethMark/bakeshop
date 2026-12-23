@@ -16,6 +16,8 @@ export type OrderLine = {
 type NewOrder = {
   items: OrderLine[];
   addressId: number;
+  // The total shown, so the order isn't placed if a price just changed
+  total: number;
   paymentMethod: string;
 };
 

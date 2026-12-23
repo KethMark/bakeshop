@@ -15,6 +15,7 @@ import { useProducts } from "@/hooks/use-products";
 import { useShopActions } from "@/hooks/use-shop-actions";
 import { useFavoriteIds } from "@/hooks/use-stored-ids";
 import { categories, filterProducts } from "@/lib/product-filters";
+import { usePromos } from "@/lib/promos";
 import { cn } from "@/lib/utils";
 import { EmptyBanner } from "./empty-banner";
 import { Hero } from "./hero";
@@ -89,6 +90,7 @@ function BackToTop() {
 
 export function Storefront() {
   const { data: products, isPending, refetch } = useProducts();
+  const { data: promos = [], isFetched: promosReady } = usePromos();
   const params = useSearchParams();
   const favoriteIds = useFavoriteIds();
   const { addToCart, quantityInCart } = useShopActions();
@@ -96,7 +98,9 @@ export function Storefront() {
 
   useLayoutEffect(scrollAfterProductsLink, [params]);
 
-  if (isPending) return <StorefrontProductsSkeleton />;
+  // Waits for the promos too, so the banner doesn't change after it shows.
+  // isFetched also turns true when they can't load, so the shop still opens.
+  if (isPending || !promosReady) return <StorefrontProductsSkeleton />;
   if (!products) return <ProductsError onRetry={() => refetch()} />;
 
   const visible = filterProducts(products, params, favoriteIds);
@@ -109,7 +113,7 @@ export function Storefront() {
 
   return (
     <div className="flex flex-col gap-10">
-      <Hero products={products} />
+      <Hero products={products} promos={promos} />
 
       <section
         data-products
