@@ -22,7 +22,7 @@ export function CheckoutPayment({
   return (
     <section>
       <h3 id="payment-methods-heading" className="mb-3 text-sm font-semibold">
-        Payment Details
+        Payment details
       </h3>
 
       <RadioGroup

@@ -275,7 +275,7 @@ export function ProductCart({
                 disabled={selectedItems.length === 0}
                 onClick={() => onCheckout(selectedItems)}
               >
-                Proceed to Checkout
+                Proceed to checkout
                 <IconArrowRight className="size-5" stroke={1.5} />
               </Button>
             </>

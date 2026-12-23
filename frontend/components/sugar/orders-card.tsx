@@ -41,7 +41,7 @@ export function OrdersCard({
         href="/orders"
         className="flex items-center justify-center gap-1.5 rounded-xl border p-2.5 text-sm font-medium transition-colors hover:bg-muted"
       >
-        No orders here. Open My Orders
+        No orders here. Open My orders
         <IconArrowUpRight className="size-4" stroke={1.5} />
       </Link>
     );
@@ -110,8 +110,8 @@ export function OrdersCard({
         className="flex items-center justify-center gap-1.5 border-t p-2.5 text-sm font-medium transition-colors hover:bg-muted"
       >
         {totalOrders > shown.length
-          ? `See all ${totalOrders} orders on My Orders`
-          : "Open My Orders"}
+          ? `See all ${totalOrders} orders on My orders`
+          : "Open My orders"}
         <IconArrowUpRight className="size-4" stroke={1.5} />
       </Link>
     </div>

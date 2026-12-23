@@ -159,7 +159,7 @@ function menuSlides(products: Product[], promos: Promo[]): Slide[] {
   const inStock = products.filter((product) => product.stock > 0);
   const bestSellers = [...inStock].sort((a, b) => b.sold - a.sold).slice(0, 3);
   const newest = inStock
-    .filter(isNewProduct)
+    .filter((product) => isNewProduct(product, products))
     .filter(
       (product) => !promos.some(({ productId }) => productId === product.id),
     )
@@ -381,10 +381,10 @@ export function PromoSlide({
     cn(active && "motion-safe:animate-in motion-safe:fill-mode-both", delay);
 
   return (
-    <div className="relative h-132 overflow-hidden bg-brand-banner sm:h-136 md:h-80 lg:h-90">
+    <div className="relative h-106 overflow-hidden bg-brand-banner sm:h-136 md:h-80 lg:h-90">
       <div
         className={cn(
-          "relative z-10 flex flex-col items-start gap-3 px-5 pt-6 md:absolute md:inset-y-0 md:w-[46%] md:justify-center md:pt-0 md:pb-8 md:pl-10 lg:gap-4 lg:pl-14",
+          "relative z-10 flex flex-col items-start gap-2.5 px-5 pt-5 sm:gap-3 sm:pt-6 md:absolute md:inset-y-0 md:w-[46%] md:justify-center md:pt-0 md:pb-8 md:pl-10 lg:gap-4 lg:pl-14",
           enter("fade-in slide-in-from-bottom-3 duration-500"),
         )}
       >
@@ -402,7 +402,7 @@ export function PromoSlide({
 
       <div
         className={cn(
-          "absolute inset-x-0 bottom-10 h-56 sm:h-64 md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[56%]",
+          "absolute inset-x-0 bottom-9 h-42 sm:bottom-10 sm:h-64 md:inset-y-0 md:right-0 md:left-auto md:h-auto md:w-[56%]",
           enter("fade-in slide-in-from-right-4 delay-100 duration-700"),
         )}
       >
@@ -503,7 +503,7 @@ function WelcomeArt() {
       {/* Wider than its half on desktop, so it tucks in behind the text */}
       <div className="absolute right-0 bottom-0 aspect-1349/627 w-full md:h-[72%] md:w-auto">
         <ProductImage
-          src="/images/whiskly-promo.png"
+          src="/images/whiskly-treats.webp"
           alt=""
           loading="eager"
           sizes="(min-width: 768px) 45vw, 100vw"
@@ -514,13 +514,13 @@ function WelcomeArt() {
         icon={<IconMoped />}
         title="Delivered by our riders"
         note="Track your order live"
-        className="top-[4%] left-4 md:top-[12%] md:left-0"
+        className="top-[12%] left-4 md:left-0"
       />
       <Chip
         icon={<IconCake />}
         title="Custom cakes"
         note="Made to order"
-        className="right-4 bottom-[18%] md:right-6"
+        className="top-[12%] right-6 max-md:hidden"
       />
     </>
   );
@@ -530,8 +530,8 @@ function BestSellersArt({ products }: { products: Product[] }) {
   // The #1 in the middle, #2 on the left and #3 on the right
   const places = [
     "left-1/2 top-[6%] z-10 w-[33%] -translate-x-1/2",
-    "left-[3%] top-[16%] w-[30%] -rotate-6",
-    "right-[3%] top-[16%] w-[30%] rotate-6",
+    "left-[4.5%] top-[16%] w-[28.5%] -rotate-6 md:left-[3%] md:w-[30%]",
+    "right-[4.5%] top-[16%] w-[28.5%] rotate-6 md:right-[3%] md:w-[30%]",
   ];
 
   return (
@@ -580,7 +580,7 @@ function NewProductArt({ product }: { product: Product }) {
   return (
     <>
       <Plate product={product} />
-      <span className="absolute top-[4%] left-[10%] z-10 flex size-18 -rotate-12 flex-col items-center justify-center rounded-full border-3 border-dashed border-white/50 bg-brand-accent text-lg font-extrabold text-white shadow-lg outline-5 outline-brand-accent lg:size-24 lg:text-2xl">
+      <span className="absolute top-[34%] left-[5%] z-10 flex size-18 -rotate-12 flex-col items-center justify-center rounded-full border-3 border-dashed border-white/50 bg-brand-accent text-lg font-extrabold text-white shadow-lg outline-5 outline-brand-accent sm:top-[4%] sm:left-[10%] lg:size-24 lg:text-2xl">
         <span className="text-[9px] font-semibold tracking-widest lg:text-[10px]">
           JUST IN
         </span>

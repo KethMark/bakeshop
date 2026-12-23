@@ -64,14 +64,24 @@ export type Product = {
   takesMessage: boolean;
 };
 
-// How long a newly added product shows the "New" badge
+// How long a newly added product shows the "New" badge, and how many of the
+// newest can show it at once
 export const NEW_PRODUCT_DAYS = 14;
+const NEW_PRODUCT_COUNT = 8;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function isNewProduct(product: Pick<Product, "createdAt">) {
-  if (!product.createdAt) return false;
-  const added = new Date(product.createdAt).getTime();
-  return Date.now() - added < NEW_PRODUCT_DAYS * DAY_MS;
+export function isNewProduct(
+  { createdAt }: Pick<Product, "createdAt">,
+  products: Product[],
+) {
+  if (!createdAt) return false;
+  const added = new Date(createdAt).getTime();
+  if (Date.now() - added >= NEW_PRODUCT_DAYS * DAY_MS) return false;
+
+  const newer = products.filter(
+    (other) => other.createdAt && other.createdAt > createdAt,
+  );
+  return newer.length < NEW_PRODUCT_COUNT;
 }
 
 export const peso = new Intl.NumberFormat("en-PH", {

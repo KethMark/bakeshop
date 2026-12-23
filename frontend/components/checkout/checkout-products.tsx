@@ -14,7 +14,7 @@ type CheckoutProductsProps = {
 export const CheckoutProducts = ({ selectedItems }: CheckoutProductsProps) => {
   return (
     <section className="rounded-xl border p-5">
-      <h2 className="mb-4 text-lg font-bold">Review Items</h2>
+      <h2 className="mb-4 text-lg font-bold">Review items</h2>
 
       {selectedItems.length === 0 ? (
         <p className="text-sm text-muted-foreground">

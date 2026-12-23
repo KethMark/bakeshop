@@ -12,7 +12,7 @@ export const categoryLinks = categories.map(({ value, label }) => ({
   label,
 }));
 
-export const shopLinks = [{ href: "/?sort=sold", label: "Best Sellers" }];
+export const shopLinks = [{ href: "/?sort=sold", label: "Best sellers" }];
 
 export const priceRanges = [
   { value: "0-250", label: "Under ₱250", min: 0, max: 250 },

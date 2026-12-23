@@ -50,6 +50,10 @@ export function StarRating({
       ? "No reviews yet"
       : `Rated ${average} out of 5 from ${count} ${count === 1 ? "review" : "reviews"}`;
 
+  if (count === 0) {
+    return <p className="text-xs text-muted-foreground">No reviews yet</p>;
+  }
+
   return (
     <div role="img" aria-label={label} className="flex items-center gap-1">
       <Stars value={average} />

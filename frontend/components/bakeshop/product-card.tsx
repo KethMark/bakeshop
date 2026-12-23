@@ -9,6 +9,7 @@ import {
 } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
+import { useProducts } from "@/hooks/use-products";
 import { toggleFavorite, useFavoriteIds } from "@/hooks/use-stored-ids";
 import { isNewProduct, peso, type Product } from "@/lib/products";
 import { cn } from "@/lib/utils";
@@ -102,7 +103,8 @@ export function ProductCard({
 }: ProductCardProps) {
   const isSoldOut = product.stock <= 0;
   const sale = isSoldOut ? null : product.sale;
-  const isNew = !isSoldOut && !sale && isNewProduct(product);
+  const { data: products = [] } = useProducts();
+  const isNew = !isSoldOut && !sale && isNewProduct(product, products);
   const inCart = quantityInCart > 0;
 
   return (

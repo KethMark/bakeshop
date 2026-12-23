@@ -35,7 +35,7 @@ export function CheckoutOrderSummary({
         className="h-11 w-full rounded-full text-base"
         disabled={isPlacing}
       >
-        {isPlacing ? "Placing order…" : "Place Order"}
+        {isPlacing ? "Placing order…" : "Place order"}
       </Button>
     </section>
   );
