@@ -4,6 +4,8 @@ An online bakeshop for freshly baked cakes, cupcakes, tarts and seasonal treats,
 
 **[Visit the shop](https://bakeshop-beta.vercel.app)**
 
+https://github.com/user-attachments/assets/bbf2ceab-2c9a-440f-9cd3-baf0ac133067
+
 ## Key features
 
 ### For customers
