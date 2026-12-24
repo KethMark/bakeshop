@@ -19,13 +19,13 @@ import { cakeErrorMessage } from "@/lib/custom-cakes";
 import { useSendFeedback } from "@/lib/feedback";
 
 // How long a visitor browses before we ask for feedback
-const FEEDBACK_DELAY_MS = 5 * 60 * 1000;
+const FEEDBACK_DELAY_MS = 15 * 60 * 1000;
 // When this visit started, kept in this tab so a reload doesn't restart it
 const STARTED_KEY = "feedback-started-at";
 // Set once the visitor sends or closes the form, so we only ask once
 const DONE_KEY = "feedback-done";
 
-// Asks shoppers how the site is, 5 minutes after they open it. Not on
+// Asks shoppers how the site is, 15 minutes after they open it. Not on
 // checkout, so it never gets in the way of paying.
 export function FeedbackDialog() {
   const pathname = usePathname();
