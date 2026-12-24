@@ -46,7 +46,7 @@ export function Feedback() {
       <TableCell colSpan={4} className="p-4 whitespace-normal">
         <EmptyBanner
           title="No feedback yet"
-          description="Shoppers are asked for feedback 5 minutes into a visit. Their answers show up here."
+          description="Shoppers are asked for feedback 15 minutes into a visit. Their answers show up here."
         />
       </TableCell>
     </TableRow>
@@ -61,7 +61,7 @@ export function Feedback() {
           </p>
           <h1 className="font-serif text-4xl">Feedback</h1>
           <p className="text-xs text-muted-foreground">
-            What shoppers think of the site, from the pop-up 5 minutes into a
+            What shoppers think of the site, from the pop-up 15 minutes into a
             visit.
           </p>
         </div>

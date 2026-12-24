@@ -478,7 +478,7 @@ model Concern {
   @@index([status, id])
 }
 
-// A shopper's rating of the site, from the pop-up 5 minutes into a visit.
+// A shopper's rating of the site, from the pop-up 15 minutes into a visit.
 // Guests can send it too, so userId is null for them.
 model Feedback {
   id        Int      @id @default(autoincrement())
