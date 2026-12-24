@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Whiskly film</title>
+<style>body{margin:0;background:#222}canvas{width:100vw;display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+  import { makeFilm, DURATION } from "./src/film.js";
+  const q = new URLSearchParams(location.search);
+  window.makeFilm = makeFilm;
+  // Opened by hand: play it, or hold one moment with ?t=9.5
+  if (!q.has("render")) {
+    const film = await makeFilm(1280, 720);
+    document.body.append(film.canvas);
+    if (q.has("t")) await film.draw(+q.get("t"));
+    else {
+      const start = performance.now();
+      const tick = async () => { await film.draw(((performance.now() - start) / 1000) % DURATION); requestAnimationFrame(tick); };
+      tick();
+    }
+  }
+</script>
