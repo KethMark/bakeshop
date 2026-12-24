@@ -231,7 +231,6 @@ function PromoRow({
         disabled={setActive.isPending}
         onClick={handleToggle}
       >
-        <toggle.icon stroke={1.5} />
         {toggle.label}
       </Button>
 

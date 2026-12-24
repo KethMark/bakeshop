@@ -1,5 +1,5 @@
 "use client";
-import { IconPencil, IconPlus } from "@tabler/icons-react";
+import { IconPlus } from "@tabler/icons-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -102,7 +102,6 @@ export function AddressList({
                 aria-label={`Edit address: ${formatAddress(address)}`}
                 onClick={() => onEdit(address)}
               >
-                <IconPencil className="size-3.5" aria-hidden="true" />
                 Edit
               </Button>
             </div>

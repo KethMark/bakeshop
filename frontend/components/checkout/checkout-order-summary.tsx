@@ -1,5 +1,3 @@
-import { IconLock } from "@tabler/icons-react";
-
 import { Button } from "@/components/ui/button";
 import { peso } from "@/lib/products";
 
@@ -39,9 +37,6 @@ export function CheckoutOrderSummary({
         className="h-11 w-full rounded-full text-base"
         disabled={isPlacing}
       >
-        {payOnline && !isPlacing && (
-          <IconLock className="size-4.5" aria-hidden="true" />
-        )}
         {isPlacing
           ? "Placing order…"
           : payOnline

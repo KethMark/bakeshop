@@ -10,8 +10,6 @@ import {
   IconCircleX,
   IconClock,
   IconPrinter,
-  IconRefresh,
-  IconTruckDelivery,
 } from "@tabler/icons-react";
 
 import { CakeMessage } from "@/components/bakeshop/cake-message";
@@ -102,7 +100,6 @@ export function OrderSuccess() {
                 "h-11 rounded-full px-6 text-base",
               )}
             >
-              <IconRefresh className="size-4.5" aria-hidden="true" />
               Try again · {formatPrice(found.total)}
             </a>
           )}
@@ -197,7 +194,6 @@ export function OrderSuccess() {
             href={orderId ? myOrderHref(orderId) : "/orders"}
             className={cn(buttonVariants(), "h-11 rounded-full px-6 text-base")}
           >
-            <IconTruckDelivery className="size-4.5" aria-hidden="true" />
             Track my order
           </Link>
           <Link

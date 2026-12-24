@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { IconBan, IconCircleCheck } from "@tabler/icons-react";
+import { IconBan } from "@tabler/icons-react";
 
 import { Stars } from "@/components/bakeshop/star-rating";
 import { Button } from "@/components/ui/button";
@@ -71,7 +71,6 @@ export function BlockButton({ customer }: { customer: CustomerDetail }) {
           }).catch(() => {})
         }
       >
-        <IconCircleCheck aria-hidden="true" />
         Unblock
       </Button>
     );
