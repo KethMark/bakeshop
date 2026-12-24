@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="frontend/public/brand/whiskly-bakeshop.svg" alt="Whiskly Bakeshop" width="260">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/whiskly-logo-light.svg">
+    <img src="frontend/public/brand/whiskly-bakeshop.svg" alt="Whiskly Bakeshop" width="260">
+  </picture>
 </p>
 
 <p align="center">
@@ -9,11 +12,11 @@
 
 <p align="center">
   <a href="https://bakeshop-beta.vercel.app"><b>Visit the shop</b></a> ·
-  <a href="docs/whiskly-film.mp4"><b>Watch the film (44 s, with sound)</b></a>
+  <a href="docs/whiskly-film.mp4?raw=true"><b>Download the film</b></a> (44 s, with sound)
 </p>
 
 <p align="center">
-  <a href="docs/whiskly-film.mp4">
+  <a href="docs/whiskly-film.mp4?raw=true">
     <img src="docs/whiskly-film.gif" alt="Clips from the Whiskly film: finding a cake on the phone, ordering it, and the delivery" width="800">
   </a>
 </p>
