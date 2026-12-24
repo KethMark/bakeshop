@@ -5,12 +5,14 @@ type CheckoutOrderSummaryProps = {
   subtotal: number;
   shippingFee: number;
   isPlacing: boolean;
+  payOnline: boolean;
 };
 
 export function CheckoutOrderSummary({
   subtotal,
   shippingFee,
   isPlacing,
+  payOnline,
 }: CheckoutOrderSummaryProps) {
   return (
     <section
@@ -35,8 +37,17 @@ export function CheckoutOrderSummary({
         className="h-11 w-full rounded-full text-base"
         disabled={isPlacing}
       >
-        {isPlacing ? "Placing order…" : "Place order"}
+        {isPlacing
+          ? "Placing order…"
+          : payOnline
+            ? `Pay ${peso.format(subtotal + shippingFee)}`
+            : "Place order"}
       </Button>
+      {payOnline && (
+        <p className="-mt-2 text-center text-xs text-balance text-muted-foreground">
+          You&apos;ll pay on PayMongo&apos;s secure page, then come back here.
+        </p>
+      )}
     </section>
   );
 }

@@ -8,7 +8,7 @@ export type Customer = {
   email: string;
   joinedAt: string;
   orders: number;
-  // Delivered orders only: payment is cash on delivery
+  // Delivered orders only
   totalSpent: number;
   lastOrderAt: string | null;
   // Default address, or null when none is saved yet

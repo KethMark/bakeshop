@@ -41,7 +41,8 @@ function checkWeek(week: string) {
 
 // The week's numbers next to the week before. Same rules as the Overview:
 // sales are delivered orders (items plus delivery fee, cash on delivery),
-// orders are every placed order that wasn't cancelled.
+// orders are every placed order that wasn't cancelled. Online orders that
+// weren't paid are left out.
 async function weekStats(week: string) {
   const plan = db.raw.sql`
     WITH o AS (
@@ -61,6 +62,7 @@ async function weekStats(week: string) {
           >= ${week}::date - 7
         AND (o."createdAt" AT TIME ZONE ${SHOP_TIME_ZONE})::date
           < ${week}::date + 7
+        AND (o."paymentMethod" = 'cod' OR o."paidAt" IS NOT NULL)
     ),
     busiest AS (
       SELECT to_char(day, 'FMDay') AS weekday, count(*)::int4 AS orders
@@ -121,7 +123,7 @@ async function weekStats(week: string) {
 }
 
 // Units ordered per product in the week and the week before (cancelled
-// orders don't count), with the product's stock levels for the plan.
+// and unpaid orders don't count), with the product's stock levels for the plan.
 // Products that sold nothing in either week are left out.
 async function productUnits(week: string) {
   const plan = db.raw.sql`
@@ -139,6 +141,7 @@ async function productUnits(week: string) {
       FROM "public"."OrderItem" i
       JOIN "public"."CustomerOrder" o ON o."id" = i."orderId"
       WHERE o."status" <> ${ORDER_CANCELLED}
+        AND (o."paymentMethod" = 'cod' OR o."paidAt" IS NOT NULL)
         AND (o."createdAt" AT TIME ZONE ${SHOP_TIME_ZONE})::date
           >= ${week}::date - 7
         AND (o."createdAt" AT TIME ZONE ${SHOP_TIME_ZONE})::date

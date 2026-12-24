@@ -31,7 +31,7 @@ export let origin = "";
 
 // Starts the API for this test file, and empties the database before each
 // test so tests don't depend on each other
-export function startApi() {
+export function startApi(env: Record<string, string> = {}) {
   let server: ChildProcess;
 
   before(async () => {
@@ -55,6 +55,9 @@ export function startApi() {
         GOOGLE_CLIENT_SECRET: "test",
         // Never text real customers from a test run
         SEMAPHORE_API_KEY: "",
+        // Never call the real PayMongo; tests/payments.test.ts has a stand-in
+        PAYMONGO_SECRET_KEY: "",
+        ...env,
       },
     });
 

@@ -9,6 +9,7 @@ import {
 import { cacheUpToHere, claudeModel, claudeOptions } from "./ai-model.js";
 import { FOLLOW_UP_DAYS } from "./concern.service.js";
 import { LEAD_DAYS } from "./custom-cake.service.js";
+import { onlinePaymentsOn } from "./payment.service.js";
 import {
   adminApprovals,
   adminTools,
@@ -28,7 +29,11 @@ const MAX_STEPS = 15;
 
 const shopFacts = `Shop facts
 - Orders are delivered to the customer's address. Use getDeliveryFee for the fee.
-- Payment is cash on delivery only. GCash and card payments are not available yet.
+- ${
+  onlinePaymentsOn()
+    ? "Customers pay cash on delivery, or with GCash or a debit or credit card on the checkout page."
+    : "Payment is cash on delivery only. GCash and card payments are not available yet."
+}
 - Prices are in Philippine pesos (₱).
 - The shop's email is aseronberou@gmail.com. Customers can also use the Contact us form in the page footer.`;
 
@@ -103,7 +108,12 @@ Allergies and diets
 - Everything is made in one shared kitchen, so for a serious allergy or a health condition, suggest confirming with the shop before ordering. If nothing fits, offer a custom cake and put what they need (like "less sugar, no nuts") in its notes.
 
 Payment
-- Only cash on delivery is available. If the customer asks to pay by card or GCash, say those aren't available yet and that they can pay the rider in cash when it arrives.
+- You can only place cash on delivery orders. ${
+  onlinePaymentsOn()
+    ? "If the customer wants to pay by GCash or card, send them to the checkout page, where they can pick it."
+    : "If the customer asks to pay by card or GCash, say those aren't available yet and that they can pay the rider in cash when it arrives."
+}
+- An order with awaitingPayment true isn't placed until it's paid. They can pay it on My orders for about 30 minutes, then it's cancelled. Cancelling an order that was paid online refunds it in full.
 
 ${confirmRule}
 

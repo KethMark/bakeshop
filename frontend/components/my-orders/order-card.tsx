@@ -7,7 +7,7 @@ import { IconCake, IconMapPin, IconStar } from "@tabler/icons-react";
 import { CakeMessage } from "@/components/bakeshop/cake-message";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { Stars } from "@/components/bakeshop/star-rating";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -20,9 +20,12 @@ import {
 import { drawerToast } from "@/components/ui/toast";
 import {
   cancelOrderErrorMessage,
+  isAwaitingPayment,
   isCancelled,
   isDelivered,
-  paymentLabel,
+  paidWith,
+  payByTime,
+  paymentText,
   useCancelMyOrder,
   type MyOrder,
   type MyOrderItem,
@@ -52,6 +55,7 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
   const [expanded, setExpanded] = useState(false);
   const delivered = isDelivered(order);
   const cancelled = isCancelled(order);
+  const awaitingPayment = isAwaitingPayment(order);
   const status = orderStatusInfo[order.status];
   const StatusIcon = status.icon;
   const hidden = order.items.length - ITEMS_SHOWN;
@@ -74,7 +78,7 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
           </h2>
           <p className="text-xs text-muted-foreground">
             {placedAt.format(new Date(order.createdAt))} ·{" "}
-            {paymentLabel[order.paymentMethod]}
+            {paymentText(order)}
           </p>
         </div>
 
@@ -85,7 +89,7 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
           )}
         >
           <StatusIcon className="size-3.5" aria-hidden="true" />
-          {status.customerLabel}
+          {awaitingPayment ? "Waiting for payment" : status.customerLabel}
         </span>
       </header>
 
@@ -155,13 +159,55 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
         </p>
       </footer>
 
-      {canCustomerCancel(order.status) && <CancelOrder order={order} />}
+      {cancelled && order.payment && (
+        <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
+          {!order.payment.paid
+            ? "This order wasn't paid, so nothing was baked or delivered."
+            : order.payment.refunded
+              ? `We sent ${peso.format(order.total)} back to your ${paidWith[order.paymentMethod]}. ${
+                  order.paymentMethod === "gcash"
+                    ? "It can take up to 24 hours to show."
+                    : "It can take up to 30 days to show."
+                }`
+              : `Your ${peso.format(order.total)} refund is on the way.`}
+        </p>
+      )}
+
+      {canCustomerCancel(order.status) && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+          <p className="text-xs text-muted-foreground">
+            {awaitingPayment && order.payment?.payBy
+              ? `Pay by ${payByTime.format(new Date(order.payment.payBy))} to keep this order.`
+              : "You can cancel until we start baking."}
+          </p>
+          <div className="ml-auto flex gap-2">
+            <CancelOrder order={order} />
+            {awaitingPayment && order.payment?.checkoutUrl && (
+              <a
+                href={order.payment.checkoutUrl}
+                className={cn(
+                  buttonVariants({ size: "sm" }),
+                  "rounded-full text-xs",
+                )}
+              >
+                Pay {peso.format(order.total)}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
     </article>
   );
 }
 
-// Shown until the bakers start on the order
-function CancelOrder({ order }: { order: MyOrder }) {
+// The button and its "are you sure?", shown until the bakers start
+export function CancelOrder({
+  order,
+  className,
+}: {
+  order: MyOrder;
+  className?: string;
+}) {
   const cancel = useCancelMyOrder();
   const [open, setOpen] = useState(false);
 
@@ -181,15 +227,12 @@ function CancelOrder({ order }: { order: MyOrder }) {
   }
 
   return (
-    <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3">
-      <p className="text-xs text-muted-foreground">
-        You can cancel until we start baking.
-      </p>
+    <>
       <Button
         type="button"
         variant="outline"
         size="sm"
-        className="shrink-0 rounded-full text-xs"
+        className={cn("shrink-0 rounded-full text-xs", className)}
         onClick={() => setOpen(true)}
       >
         Cancel order
@@ -207,6 +250,8 @@ function CancelOrder({ order }: { order: MyOrder }) {
             <DialogDescription>
               We won&apos;t bake or deliver this order. You can&apos;t undo
               this, but you can always order again.
+              {order.payment?.paid &&
+                ` We'll send your ${peso.format(order.total)} back.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -225,7 +270,7 @@ function CancelOrder({ order }: { order: MyOrder }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7915d0582d4c26aeb0dc60ba2881e89f277ed45e9b155af24d6ac317a98ce4d5'>;
+  StorageHashBase<'ccb9c722b11ca2124819320040c8a10fd64354ce7de636dce91d6afafa40701a'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -526,11 +526,17 @@ export namespace Models {
     readonly [RelationKeys]?: 'customer';
   };
   export type public_CustomerOrder = {
+    checkoutId: FieldOutputTypes['public']['CustomerOrder']['checkoutId'];
+    checkoutUrl: FieldOutputTypes['public']['CustomerOrder']['checkoutUrl'];
     createdAt: FieldOutputTypes['public']['CustomerOrder']['createdAt'];
     customerId: FieldOutputTypes['public']['CustomerOrder']['customerId'];
     id: FieldOutputTypes['public']['CustomerOrder']['id'];
     orderId: FieldOutputTypes['public']['CustomerOrder']['orderId'];
+    paidAt: FieldOutputTypes['public']['CustomerOrder']['paidAt'];
+    payBy: FieldOutputTypes['public']['CustomerOrder']['payBy'];
+    paymentId: FieldOutputTypes['public']['CustomerOrder']['paymentId'];
     paymentMethod: FieldOutputTypes['public']['CustomerOrder']['paymentMethod'];
+    refundedAt: FieldOutputTypes['public']['CustomerOrder']['refundedAt'];
     shippingFee: FieldOutputTypes['public']['CustomerOrder']['shippingFee'];
     status: FieldOutputTypes['public']['CustomerOrder']['status'];
     cakeRequest: public_CustomCakeRequest | null;
@@ -1576,6 +1582,18 @@ type ContractBase = Omit<
             };
             readonly CustomerOrder: {
               columns: {
+                readonly checkoutId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly checkoutUrl: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1606,10 +1624,37 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly paidAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly payBy: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly paymentId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly paymentMethod: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly refundedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly shippingFee: {
@@ -1627,7 +1672,10 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['orderId'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['orderId'] },
+                { readonly columns: readonly ['checkoutId'] },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'CustomerOrder_createdAt_idx_9575dbd7';
@@ -3749,6 +3797,14 @@ type ContractBase = Omit<
           };
           readonly CustomerOrder: {
             readonly fields: {
+              readonly checkoutId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly checkoutUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -3769,9 +3825,37 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly paidAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly payBy: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly paymentId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly paymentMethod: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly refundedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly shippingFee: {
                 readonly nullable: false;
@@ -3850,11 +3934,17 @@ type ContractBase = Omit<
               readonly table: 'CustomerOrder';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly checkoutId: { readonly column: 'checkoutId' };
+                readonly checkoutUrl: { readonly column: 'checkoutUrl' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly customerId: { readonly column: 'customerId' };
                 readonly id: { readonly column: 'id' };
                 readonly orderId: { readonly column: 'orderId' };
+                readonly paidAt: { readonly column: 'paidAt' };
+                readonly payBy: { readonly column: 'payBy' };
+                readonly paymentId: { readonly column: 'paymentId' };
                 readonly paymentMethod: { readonly column: 'paymentMethod' };
+                readonly refundedAt: { readonly column: 'refundedAt' };
                 readonly shippingFee: { readonly column: 'shippingFee' };
                 readonly status: { readonly column: 'status' };
               };

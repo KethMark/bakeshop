@@ -18,6 +18,8 @@ export type Order = {
   orderId: string;
   status: OrderStatus;
   paymentMethod: "gcash" | "cod" | "card";
+  // The money of a cancelled online order was sent back
+  refunded: boolean;
   createdAt: string;
   customerName: string;
   recipientName: string | null;

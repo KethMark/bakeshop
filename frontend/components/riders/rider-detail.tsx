@@ -364,6 +364,11 @@ function RiderDeliveries({ riderId }: { riderId: string }) {
 
                           <td className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
                             {peso.format(order.total)}
+                            {order.paymentMethod !== "cod" && (
+                              <p className="text-xs font-normal text-muted-foreground">
+                                Paid online
+                              </p>
+                            )}
                           </td>
                         </tr>
                       ))}

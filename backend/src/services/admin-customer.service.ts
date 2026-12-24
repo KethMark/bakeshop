@@ -2,6 +2,7 @@ import { db } from "../prisma/db.js";
 import { listConcerns } from "./concern.service.js";
 import { ORDER_DONE } from "./order-status.js";
 import { orderTotalCents, type PricedOrder } from "./order.service.js";
+import { isUnpaid } from "./payment.service.js";
 import { todaysPrices } from "./promo.service.js";
 import { reviewPhotoUrls } from "./review.service.js";
 
@@ -14,7 +15,7 @@ export class AdminCustomerError extends Error {
   }
 }
 
-// Cash on delivery: only delivered ("Done") orders have been paid
+// Only delivered ("Done") orders count as sales, however they were paid
 function spentCents(orders: (PricedOrder & { status: string })[]) {
   return orders
     .filter((order) => order.status === ORDER_DONE)
@@ -51,7 +52,9 @@ export async function listCustomers() {
     .all();
 
   return users.map((user) => {
-    const orders = user.customer?.orders ?? [];
+    const orders = (user.customer?.orders ?? []).filter(
+      (order) => !isUnpaid(order),
+    );
     const addresses = user.customer?.addresses ?? [];
     // The default address, or the newest one for older data without a default
     const address =
@@ -92,7 +95,9 @@ export async function getCustomer(userId: string) {
   if (!user) throw new AdminCustomerError("Customer not found.");
 
   const customer = user.customer;
-  const orders = (customer?.orders ?? []).toSorted((a, b) => b.id - a.id);
+  const orders = (customer?.orders ?? [])
+    .filter((order) => !isUnpaid(order))
+    .toSorted((a, b) => b.id - a.id);
   const delivered = orders.filter((order) => order.status === ORDER_DONE);
   const totalSpentCents = spentCents(orders);
   const priceToday = await todaysPrices();
@@ -126,6 +131,7 @@ export async function getCustomer(userId: string) {
       orderId: order.orderId,
       status: order.status,
       paymentMethod: order.paymentMethod,
+      refunded: !!order.refundedAt,
       createdAt: order.createdAt,
       customerName: user.name,
       recipientName: order.delivery?.recipientName ?? null,

@@ -4,6 +4,7 @@ import { createColumnHelper, type Row } from "@tanstack/react-table";
 
 import { CakeMessage } from "@/components/bakeshop/cake-message";
 import { Checkbox } from "@/components/ui/checkbox";
+import { orderPaymentText } from "@/lib/admin-orders";
 import { orderStatusOptions } from "@/lib/order-status";
 import { peso } from "@/lib/products";
 
@@ -141,7 +142,14 @@ export function createOrderColumns(
 
     columnHelper.accessor("total", {
       header: "Amount",
-      cell: ({ row }) => <div>{peso.format(row.original.total)}</div>,
+      cell: ({ row }) => (
+        <div>
+          <p>{peso.format(row.original.total)}</p>
+          <p className="text-xs text-muted-foreground">
+            {orderPaymentText(row.original)}
+          </p>
+        </div>
+      ),
     }),
 
     columnHelper.accessor("status", {

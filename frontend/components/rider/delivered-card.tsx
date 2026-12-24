@@ -62,6 +62,7 @@ export function DeliveredCard({
         </p>
         <p className="text-sm font-semibold text-foreground/80 tabular-nums">
           {peso.format(order.total)}
+          {order.paymentMethod !== "cod" && " · paid online"}
         </p>
       </div>
     </li>

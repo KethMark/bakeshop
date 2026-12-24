@@ -1437,6 +1437,20 @@
           },
           "CustomerOrder": {
             "fields": {
+              "checkoutId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "checkoutUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1468,6 +1482,33 @@
                   "kind": "scalar"
                 }
               },
+              "paidAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "payBy": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "paymentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "paymentMethod": {
                 "nullable": false,
                 "type": {
@@ -1479,6 +1520,16 @@
                   "entityName": "PaymentMethod",
                   "namespaceId": "public",
                   "plane": "domain"
+                }
+              },
+              "refundedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "shippingFee": {
@@ -1588,6 +1639,12 @@
             },
             "storage": {
               "fields": {
+                "checkoutId": {
+                  "column": "checkoutId"
+                },
+                "checkoutUrl": {
+                  "column": "checkoutUrl"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -1600,8 +1657,20 @@
                 "orderId": {
                   "column": "orderId"
                 },
+                "paidAt": {
+                  "column": "paidAt"
+                },
+                "payBy": {
+                  "column": "payBy"
+                },
+                "paymentId": {
+                  "column": "paymentId"
+                },
                 "paymentMethod": {
                   "column": "paymentMethod"
+                },
+                "refundedAt": {
+                  "column": "refundedAt"
                 },
                 "shippingFee": {
                   "column": "shippingFee"
@@ -4449,6 +4518,16 @@
                 }
               ],
               "columns": {
+                "checkoutId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "checkoutUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -4480,6 +4559,27 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "paidAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "payBy": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "paymentId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "paymentMethod": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -4489,6 +4589,14 @@
                     "entityName": "PaymentMethod",
                     "namespaceId": "public",
                     "plane": "storage"
+                  }
+                },
+                "refundedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
                   }
                 },
                 "shippingFee": {
@@ -4560,6 +4668,11 @@
                 {
                   "columns": [
                     "orderId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "checkoutId"
                   ]
                 }
               ]
@@ -6207,7 +6320,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7915d0582d4c26aeb0dc60ba2881e89f277ed45e9b155af24d6ac317a98ce4d5"
+    "storageHash": "ccb9c722b11ca2124819320040c8a10fd64354ce7de636dce91d6afafa40701a"
   },
   "capabilities": {
     "postgres": {

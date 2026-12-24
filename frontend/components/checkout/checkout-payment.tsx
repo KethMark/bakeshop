@@ -43,6 +43,10 @@ export function CheckoutPayment({
               orientation="horizontal"
               data-disabled={method.disabled || undefined}
             >
+              <method.icon
+                className="mt-px size-5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
               <FieldContent>
                 <FieldTitle className="text-sm">{method.label}</FieldTitle>
                 <FieldDescription className="text-xs">

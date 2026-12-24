@@ -1,5 +1,6 @@
 import { or } from "@prisma/orm-postgres/orm-client";
 import { db } from "../prisma/db.js";
+import { isUnpaid, refundOrder, retryRefunds } from "./payment.service.js";
 import { riderStatus } from "./rider-status.js";
 import {
   orderTotalCents,
@@ -35,6 +36,7 @@ export class AdminOrderError extends Error {
 // The admin table filters, sorts, and pages in the browser. all includes
 // older finished orders too, for Sugar's order search.
 export async function listOrders({ all = false } = {}) {
+  await retryRefunds();
   const since = all
     ? new Date(0)
     : new Date(Date.now() - RECENT_ORDER_DAYS * 24 * 60 * 60 * 1000);
@@ -52,7 +54,8 @@ export async function listOrders({ all = false } = {}) {
     .orderBy((order) => order.id.desc())
     .all();
 
-  return orders.map((order) => {
+  // The shop only sees online orders once they're paid
+  return orders.filter((order) => !isUnpaid(order)).map((order) => {
     const items = order.items.map((item) => ({
       productId: item.productId,
       name: item.product.name,
@@ -66,6 +69,7 @@ export async function listOrders({ all = false } = {}) {
       orderId: order.orderId,
       status: order.status,
       paymentMethod: order.paymentMethod,
+      refunded: !!order.refundedAt,
       createdAt: order.createdAt,
       // A refined include is typed as nullable, though every order has a customer
       customerName: order.customer?.user.name ?? "Unknown customer",
@@ -103,16 +107,21 @@ export type DeliveredDetails = {
 };
 
 // Moves an order to a later step, or cancels it. Cancelling puts the items
-// back in stock. delivered is saved when it moves to Done.
+// back in stock and refunds an online payment. delivered is saved when it
+// moves to Done.
 export async function updateOrderStatus(
   id: number,
   to: OrderStatus,
   delivered: DeliveredDetails = {},
 ) {
-  return db.transaction(async (tx) => {
+  const updated = await db.transaction(async (tx) => {
     const order = await tx.orm.public.CustomerOrder.where({ id }).first();
 
     if (!order) throw new AdminOrderError(404, "Order not found.");
+
+    if (isUnpaid(order)) {
+      throw new AdminOrderError(409, `${order.orderId} hasn't been paid yet.`);
+    }
 
     const from = order.status;
     if (from === to) {
@@ -162,6 +171,9 @@ export async function updateOrderStatus(
 
     return { id: updated.id, orderId: updated.orderId, status: updated.status };
   });
+
+  if (to === ORDER_CANCELLED) await refundOrder(id);
+  return updated;
 }
 
 // Whether the rider has an order out for delivery right now
@@ -212,6 +224,9 @@ export async function assignRider(ids: number[], riderId: string | null) {
 
       if (!order || !current) {
         throw new AdminOrderError(404, "Order not found.");
+      }
+      if (isUnpaid(order)) {
+        throw new AdminOrderError(409, `${order.orderId} hasn't been paid yet.`);
       }
       if (isFinal(order.status)) {
         throw new AdminOrderError(

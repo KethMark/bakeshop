@@ -554,7 +554,7 @@ export function customerTools(userId: string | null): ToolSet {
 
     getMyOrders: tool({
       description:
-        "The customer's orders, newest first (up to 10): order code, status, date, items, total with delivery, where it's going, the rider's first name, whether the rider is near (about 500 m away), and whether the customer can still cancel it. The app shows them as order cards with a live map for orders on the way, so don't list them again. Use show \"active\" for orders not yet delivered or cancelled.",
+        "The customer's orders, newest first (up to 10): order code, status, date, items, total with delivery, whether it still has to be paid online, where it's going, the rider's first name, whether the rider is near (about 500 m away), and whether the customer can still cancel it. The app shows them as order cards with a live map for orders on the way, so don't list them again. Use show \"active\" for orders not yet delivered or cancelled.",
       inputSchema: z.object({ show: z.enum(["active", "all"]).nullish() }),
       execute: async ({ show }) => {
         if (!userId) return signedOut;
@@ -578,6 +578,7 @@ export function customerTools(userId: string | null): ToolSet {
               quantity,
             })),
             total: order.total,
+            awaitingPayment: !!order.payment?.checkoutUrl,
             deliverTo: order.delivery && {
               recipientName: order.delivery.recipientName,
               city: order.delivery.city,

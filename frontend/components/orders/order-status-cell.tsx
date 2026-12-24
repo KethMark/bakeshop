@@ -32,6 +32,7 @@ import {
   orderStatusInfo,
   orderStatusOptions,
 } from "@/lib/order-status";
+import { peso } from "@/lib/products";
 import { cn } from "@/lib/utils";
 
 import type { Order, OrderStatus } from "./schema";
@@ -53,7 +54,11 @@ function confirmation(order: Order, status: "Done" | "Cancelled") {
       }
     : {
         title: `Cancel ${order.orderId}?`,
-        body: `The items go back in stock and ${order.customerName} sees the order as cancelled. You can't undo this.`,
+        body: `The items go back in stock and ${order.customerName} sees the order as cancelled.${
+          order.paymentMethod === "cod"
+            ? ""
+            : ` Their ${peso.format(order.total)} is refunded in full.`
+        } You can't undo this.`,
         action: "Cancel order",
       };
 }
