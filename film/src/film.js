@@ -2,6 +2,7 @@
 import * as T from "three";
 import * as M from "./models.js";
 import { makeLogo } from "./logo.js";
+import { SHOP_FONT } from "./paint.js";
 import { BRAND } from "./util.js";
 
 export const DURATION = 44;
@@ -34,7 +35,11 @@ export async function makeFilm(W = 1920, H = 1080) {
   renderer.localClippingEnabled = true;
 
   const logo = await makeLogo(await (await fetch("/assets/logo.svg")).text());
-  const ids = [24, 2, 3, 4, 5, 17, 52, 32, 33, 34, 40, 54, 46, 13];
+  // The shop's own font files, for everything on the phone
+  for (const [file, unicodeRange] of [["Inter-shop-latin", "U+0-FF,U+2000-206F"], ["Inter-shop-latin-ext", "U+20B1"]])
+    document.fonts.add(await new FontFace(SHOP_FONT, `url(/assets/fonts/${file}.woff2)`, { weight: "100 900", unicodeRange }).load());
+  const site = await (await fetch("/src/site.json")).json();
+  const ids = [...new Set([24, 2, 3, 4, 5, 17, 52, 32, 33, 34, 40, 54, 46, 13, "2-big", "24-big", ...Object.values(site).flat().filter((o) => o.src > 0 && o.w < 250).map((o) => o.src)])];
   const photos = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await image(`/assets/photos/${id}.webp`)])));
   // The shop picture, drawn once so crops of it stay reliable; `shop` is the
   // building and plant without the sky behind them
@@ -46,7 +51,7 @@ export async function makeFilm(W = 1920, H = 1080) {
   };
   const storefront = await drawing(svg);
   const shop = await drawing(svg.replace(/<circle cx="240" cy="240"[^>]*stroke="none"\/>/, "").replace(/<g clip-path[\s\S]*?<\/g>/, "").replace(/<!-- palm -->[\s\S]*?(?=<g transform)/, ""));
-  const kit = { renderer, env: M.studio(renderer), envDark: M.studio(renderer, 0.06), logo, photos, storefront, shop, size: [W, H] };
+  const kit = { renderer, env: M.studio(renderer), envDark: M.studio(renderer, 0.06), logo, photos, storefront, shop, site, size: [W, H] };
 
   // Scenes are built the first time they are needed
   const list = [
@@ -106,5 +111,5 @@ export async function makeFilm(W = 1920, H = 1080) {
     for (let j = 0; j < out.length; j++) out[j] = sum[j] / samples + (((j * 7919) % 13) / 13) * (samples > 1 ? 1 : 0);
     return out;
   }
-  return { canvas, draw, frame };
+  return { screen: (await import("./screen.js")).makeScreen(kit), canvas, draw, frame };
 }

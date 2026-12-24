@@ -11,7 +11,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = dirname(fileURLToPath(import.meta.url));
 const need = createRequire(import.meta.url);
 const playwright = () => { try { return need("playwright"); } catch { return createRequire("/")("playwright"); } };
-const TYPES = { html: "text/html", js: "text/javascript", svg: "image/svg+xml", webp: "image/webp", otf: "font/otf" };
+const TYPES = { html: "text/html", js: "text/javascript", svg: "image/svg+xml", webp: "image/webp", otf: "font/otf", woff2: "font/woff2", json: "application/json" };
+
+// Frames that move so fast that they need finer blur: scrolling, the flying cake, the whip
+const FAST = [[284, 317], [560, 605], [632, 653], [700, 729], [786, 816]];
 
 export async function openPages(count, W, H, onFrame) {
   const server = createServer((req, res) => {
@@ -71,9 +74,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       const ff = spawn("ffmpeg", ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${W}x${H}`, "-r", FPS, "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "fast", "-crf", "12", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", tmp], { stdio: ["pipe", "inherit", "inherit"] });
       sinks[w] = ff.stdin;
       const ended = new Promise((ok, no) => ff.on("close", (code) => (code ? no(new Error("ffmpeg")) : ok())));
-      await page.evaluate(async ([a, b, s, w]) => {
-        for (let n = a; n < b; n++) await fetch(`/?w=${w}`, { method: "POST", body: await film.frame(n, n >= 786 && n < 816 ? s * 3 : s) }); // the whip needs finer blur
-      }, [...c, samples, w]);
+      await page.evaluate(async ([a, b, s, w, FAST]) => {
+        for (let n = a; n < b; n++) await fetch(`/?w=${w}`, { method: "POST", body: await film.frame(n, FAST.some(([a, b]) => n >= a && n < b) ? s * 3 : s) });
+      }, [...c, samples, w, FAST]);
       ff.stdin.end();
       await ended;
       execFileSync("mv", [tmp, name(c)]);

@@ -41,9 +41,11 @@ Never reuse its footage, audio or logos.
 
 ## Keep it true
 
-Use real products, prices and wording from the shop. No made-up reviews, ratings
-or discounts, and no payment method the shop has not switched on. Tell the owner
-which details are only illustrative.
+Use real products, prices and wording from the shop. Phone screens come from the
+live site: run `node capture.mjs` and draw what it measured, rather than making
+up an interface. Compare each one with a screenshot at 390 px. No made-up
+reviews, ratings or discounts, and no payment method the shop has not switched
+on. Tell the owner which details are only illustrative.
 
 ## Steps
 

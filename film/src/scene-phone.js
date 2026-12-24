@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { BRAND, E, TAU, clamp, keys, lerp, seg, spring } from "./util.js";
 import * as M from "./models.js";
 import { headline, label, rr } from "./text.js";
-import { SH, SW, makeScreen } from "./screen.js";
+import { SH, SW, T as WHEN, makeScreen } from "./screen.js";
 
 export const PX = 108; // pixels per world unit at z = 0
 export const flatCamera = (fov = 20) => {
@@ -87,12 +87,12 @@ const CLOUD = [
 const HERO = [1400, 700];
 const TILT = 0.42;
 
-export function makePhoneScene({ renderer, env, envDark, logo, photos, storefront, size }) {
+export function makePhoneScene({ renderer, env, envDark, logo, photos, storefront, site, size }) {
   const scene = new T.Scene();
   const light = M.rig(scene, { env, size: 7.5, map: 1024, dir: [-4, 9, 10], intensity: 1.75, soft: 0.8 });
   const cam = flatCamera();
   const sc = document.createElement("canvas");
-  const K = 1.75;
+  const K = 2.25; // twice its size in the frame, so it stays sharp
   sc.width = SW * K;
   sc.height = SH * K;
   const sx = sc.getContext("2d");
@@ -100,7 +100,7 @@ export function makePhoneScene({ renderer, env, envDark, logo, photos, storefron
   tex.colorSpace = T.SRGBColorSpace;
   tex.generateMipmaps = false;
   tex.minFilter = T.LinearFilter;
-  const drawScreen = makeScreen({ logo, photos, storefront });
+  const drawScreen = makeScreen({ logo, photos, storefront, site });
   const phone = phoneModel(tex);
   // Metal and glass reflect the lamps, not the bright room
   phone.traverse((o) => { if (o.material?.isMeshStandardMaterial) { o.material.envMap = envDark; o.material.envMapIntensity = 1.5; } });
@@ -131,52 +131,21 @@ export function makePhoneScene({ renderer, env, envDark, logo, photos, storefron
   clip(fudge, planeA);
   clip(ube, planeB);
 
-  // The same cake for the product photo on the phone
-  const hc = document.createElement("canvas");
-  hc.width = hc.height = 460;
-  const hx = hc.getContext("2d");
-  const heroCam = new T.PerspectiveCamera(20, 1, 1, 60);
-
   return {
     draw(x, t, jit, lj) {
       const whip = seg(t, 13.12, 13.56, E.in3) * 26; // everything is whisked away to the left
       // --- hero cake
       const grow = spring(t - 8.08, 1.15, 0.72);
-      const into = seg(t, 11.72, 12.16, E.io3);
-      const land = spring(t - 11.98, 1.25, 0.8);
+      const into = seg(t, WHEN.land - 0.44, WHEN.land, E.io3);
       const spin = keys(t, [[4.4, 0], [8.1, 0.9, E.lin], [9.0, 1.45, E.lin], [9.9, 2.9, E.ioS], [11.7, 5.2, E.lin], [13.6, 7, E.lin]]);
-      const tilt = keys(t, [[8.5, TILT], [9.25, 0.95, E.io2], [9.95, 0.22, E.io2], [10.7, 0.5, E.io2], [11.7, 0.42]]);
-      const wipe = keys(t, [[9.9, -1.5], [10.36, 1.5, E.io2]]);
+      const tilt = keys(t, [[8.5, TILT], [9.25, 0.95, E.io2], [10.1, 0.22, E.io2], [10.85, 0.5, E.io2], [11.7, 0.42]]);
+      const wipe = keys(t, [[10.14, -1.5], [10.58, 1.5, E.io2]]);
       const heroMeshes = (vis) => { fudge.visible = vis && wipe < 1.45; ube.visible = vis && wipe > -1.45; };
       fudge.rotation.y = ube.rotation.y = spin;
 
       // --- the phone's screen
-      if (t > 8.7 && t < 13.6) {
-        for (const c of cloud) c.g.visible = false;
-        phone.visible = false;
-        heroMeshes(true);
-        shade.visible = true;
-        shade.position.y = mid - 0.02;
-        hero.position.set(0, 0, 0);
-        hero.scale.setScalar(1);
-        hero.rotation.set(tilt, 0, 0);
-        planeA.setComponents(0.94, 0.34, 0, -wipe);
-        planeB.setComponents(-0.94, -0.34, 0, wipe);
-        heroCam.position.set(0, 0.05, 9);
-        light.userData.at(0, 0, 0, lj);
-        const w = 460;
-        renderer.setViewport(0, 0, w, w);
-        renderer.setScissor(0, 0, w, w);
-        renderer.setScissorTest(true);
-        renderer.clear();
-        renderer.render(scene, heroCam);
-        hx.clearRect(0, 0, w, w);
-        hx.drawImage(renderer.domElement, 0, size[1] - w, w, w, 0, 0, w, w);
-        renderer.setScissorTest(false);
-        renderer.setViewport(0, 0, ...size);
-      }
       sx.setTransform(K, 0, 0, K, 0, 0);
-      drawScreen(sx, t, hc);
+      drawScreen(sx, t);
       tex.needsUpdate = true;
 
       // --- phone pose
@@ -210,17 +179,17 @@ export function makePhoneScene({ renderer, env, envDark, logo, photos, storefron
       // --- hero in the frame
       const first = spring(t - 4.6, 1.05, 0.66);
       heroMeshes(t > 4.6);
-      hero.visible = t > 4.6;
+      hero.visible = t > 4.6 && into < 1;
       const big = lerp(0.74, 2.62, grow) * lerp(0.12, 1, clamp(first, 0, 1.2));
-      // It lands in the order card on the phone and rides up with the sheet
-      const cardY = lerp(SH + 10, 330, land) + 234;
-      const cx = phone.position.x + ((84 - SW / 2) / SW) * PW * s;
+      // It flies into the check on the order page and is gone
+      const cardY = 329;
+      const cx = phone.position.x;
       const cy = phone.position.y - ((cardY - SH / 2) / SH) * PH * s;
       const hx0 = lerp(wx(700), wx(HERO[0]), first);
       const hy0 = lerp(wy(600), lerp(wy(HERO[1]), wy(680), clamp(grow)), first);
       const arc = Math.sin(into * Math.PI);
-      hero.position.set(lerp(hx0, cx, into) - (into < 1 ? whip : 0), lerp(hy0 + Math.sin(t * 1.4) * 0.05, cy, into) + arc * 1.1, lerp(-0.4, 0.75, into));
-      hero.scale.setScalar(Math.max(0.001, lerp(big, 0.4, into) * (1 + arc * 0.08)));
+      hero.position.set(lerp(hx0, cx, into) - (into < 1 ? whip : 0), lerp(hy0 + Math.sin(t * 1.4) * 0.05, cy, into) + arc * 1.1, lerp(-0.4, 0.6, into));
+      hero.scale.setScalar(Math.max(0.001, lerp(big, 0.1, into) * (1 + arc * 0.08)));
       hero.rotation.set(lerp(tilt, 0.42, into), 0, arc * 0.5);
       shade.position.y = mid - lerp(0.62, 0.3, clamp(grow)) * (1 - into) - 0.02;
       shade.material.opacity = 0.3 * clamp(first) * (1 - arc);
@@ -249,11 +218,12 @@ export function makePhoneScene({ renderer, env, envDark, logo, photos, storefron
         { at: 12.12, title: "Order confirmed", a: "Ube Coconut Cake, 1 item.", b: "Paying cash on delivery." },
         { at: 12.72, title: "Now baking", a: "Your cake is in the oven.", b: "You can follow it all the way." },
       ];
+      // The first card makes room before the second one drops in above it
       cards.forEach((c, i) => {
         const p = spring(t - c.at, 1.35, 0.68);
         if (p <= 0) return;
-        const push = i === 0 ? spring(t - 12.7, 1.35, 0.72) : 0;
-        const y = 470 + push * 184 + (1 - p) * 60;
+        const push = i === 0 ? spring(t - 12.5, 1.7, 0.85) : 0;
+        const y = 470 + push * 184 + (1 - p) * (i === 0 ? 60 : -40);
         x.save();
         x.globalAlpha = clamp((t - c.at) / 0.16);
         x.translate(958 + 365, y + 80);

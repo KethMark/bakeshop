@@ -29,9 +29,15 @@ the numbers in the names are frames).
 | 34 – 39.3 | Everything in one shop | `src/scene-bento.js` |
 | 39.3 – 44 | Back to the logo | `src/scene-logo.js` |
 
-Prices are in `MENU` in `src/screen.js`; the cakes are in `src/models.js`; music
+The phone shows the real shop. `node capture.mjs` opens the live site at phone
+width, measures every box, icon and line of text into `src/site.json`, and
+fetches the product photos; `src/paint.js` draws them and `src/screen.js` times
+them (`T`). Run it again after a redesign or a price change. It orders nothing
+and uses no AI search: those two replies are filled in inside its own browser.
+
+Other prices are in `MENU` in `src/screen.js`; the cakes are in `src/models.js`; music
 and sound effects are in `audio.mjs`.
 
-The rider "Paolo", the arrival times, the "More flavors" row and the automated
-bakery line are there for the story. Products, prices and the logo are the
+The rider "Paolo", the arrival times, the order number and the automated bakery
+line are there for the story. Products, prices and the logo are the
 shop's own. Fonts are Inter (SIL Open Font License).
