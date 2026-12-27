@@ -16,16 +16,18 @@ import { EmptyBanner } from "@/components/bakeshop/empty-banner";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { Paged } from "@/components/customers/paged-list";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -315,40 +317,38 @@ function DeletePromoDialog({
   }
 
   return (
-    <Dialog
+    <AlertDialog
       open={open}
       onOpenChange={(nextOpen) => {
         if (!deletePromo.isPending) setOpen(nextOpen);
       }}
     >
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Delete this promo?</DialogTitle>
-          <DialogDescription>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this promo?</AlertDialogTitle>
+          <AlertDialogDescription>
             &quot;{promo.headline}&quot; leaves the banner for good. The product
             itself stays on the menu.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
+        <AlertDialogFooter>
+          <AlertDialogCancel
             className="rounded-md"
             disabled={deletePromo.isPending}
-            onClick={() => setOpen(false)}
           >
             Cancel
-          </Button>
-          <Button
+          </AlertDialogCancel>
+          <AlertDialogAction
             variant="destructive"
             className="rounded-md"
             disabled={deletePromo.isPending}
             onClick={handleDelete}
           >
             Delete
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

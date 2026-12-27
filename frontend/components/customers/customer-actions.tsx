@@ -7,6 +7,16 @@ import { IconBan } from "@tabler/icons-react";
 import { Stars } from "@/components/bakeshop/star-rating";
 import { Button } from "@/components/ui/button";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -198,20 +208,20 @@ export function RemoveReviewDialog({
   }
 
   return (
-    <Dialog open={!!target} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+    <AlertDialog open={!!target} onOpenChange={(open) => !open && onClose()}>
+      <AlertDialogContent>
         {target && (
           <>
-            <DialogHeader>
-              <DialogTitle>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
                 {photo === null ? "Remove this review?" : "Remove this photo?"}
-              </DialogTitle>
-              <DialogDescription>
+              </AlertDialogTitle>
+              <AlertDialogDescription>
                 {photo === null
                   ? `The review${target.review.photos.length ? " and its photos come" : " comes"} off the shop for good. ${firstName} can write a new review later.`
                   : "Only this photo comes off. The rest of the review stays."}
-              </DialogDescription>
-            </DialogHeader>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
             {photo === null ? (
               <div className="rounded-lg border p-3 text-sm">
                 <p className="flex items-center gap-2 font-medium">
@@ -236,21 +246,19 @@ export function RemoveReviewDialog({
                 />
               </div>
             )}
-            <DialogFooter>
-              <DialogClose render={<Button variant="outline" />}>
-                Cancel
-              </DialogClose>
-              <Button
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
                 variant="destructive"
                 disabled={removeReview.isPending}
                 onClick={remove}
               >
                 {photo === null ? "Remove review" : "Remove photo"}
-              </Button>
-            </DialogFooter>
+              </AlertDialogAction>
+            </AlertDialogFooter>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

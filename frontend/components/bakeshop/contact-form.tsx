@@ -247,8 +247,9 @@ export function ContactForm({
           <p className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
             <IconArrowBackUp className="size-4 shrink-0" stroke={1.6} />
             <span>
-              Follow-up to <span className="font-semibold">{followUp.code}</span>{" "}
-              · sent {formatConcernDate(followUp.sentAt)} · no reply yet
+              Follow-up to{" "}
+              <span className="font-semibold">{followUp.code}</span> · sent{" "}
+              {formatConcernDate(followUp.sentAt)} · no reply yet
             </span>
           </p>
         )}
@@ -265,7 +266,12 @@ export function ContactForm({
             }
           >
             {concernTopics.map((item) => (
-              <ToggleGroupItem key={item} value={item} className={pickedClass}>
+              <ToggleGroupItem
+                key={item}
+                value={item}
+                aria-invalid={showErrors && !!errors.topic}
+                className={pickedClass}
+              >
                 {item}
               </ToggleGroupItem>
             ))}
@@ -293,7 +299,10 @@ export function ContactForm({
             onValueChange={(value) => setOrder(value ?? "")}
             disabled={busy || !!followUp}
           >
-            <SelectTrigger className="w-full **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate">
+            <SelectTrigger
+              aria-invalid={showErrors && !!errors.order}
+              className="w-full **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate"
+            >
               <SelectValue>
                 {pickedOrder
                   ? orderLabel(pickedOrder)
@@ -321,6 +330,7 @@ export function ContactForm({
           <FieldLabel htmlFor="concern-message">Message</FieldLabel>
           <Textarea
             id="concern-message"
+            aria-invalid={showErrors && !!errors.message}
             value={message}
             maxLength={1000}
             onChange={(event) => setMessage(event.target.value)}
@@ -373,6 +383,7 @@ export function ContactForm({
               </span>
               <input
                 id="concern-photo"
+                aria-invalid={showErrors && !!errors.photo}
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="sr-only"

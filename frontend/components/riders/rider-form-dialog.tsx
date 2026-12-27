@@ -20,6 +20,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -154,22 +163,25 @@ export function RiderFormDialog({
 
   async function save() {
     try {
-      const { name } = await drawerToast.promise(saveRider.mutateAsync(values), {
-        loading: { title: profile ? "Saving details..." : "Adding rider..." },
-        success: ({ name }) => ({
-          title: profile
-            ? `${name}'s details saved.`
-            : `${name} is now a rider.`,
-          description: values.verified
-            ? undefined
-            : "They stay Pending, so they can't be given orders until verified.",
-        }),
-        error: (error: unknown) => ({
-          title:
-            productApiIssues(error).message ??
-            "Could not save the rider. Please try again.",
-        }),
-      });
+      const { name } = await drawerToast.promise(
+        saveRider.mutateAsync(values),
+        {
+          loading: { title: profile ? "Saving details..." : "Adding rider..." },
+          success: ({ name }) => ({
+            title: profile
+              ? `${name}'s details saved.`
+              : `${name} is now a rider.`,
+            description: values.verified
+              ? undefined
+              : "They stay Pending, so they can't be given orders until verified.",
+          }),
+          error: (error: unknown) => ({
+            title:
+              productApiIssues(error).message ??
+              "Could not save the rider. Please try again.",
+          }),
+        },
+      );
       if (name) setOpen(false);
     } catch (error) {
       // Go back to the step with the first field the server named
@@ -217,10 +229,8 @@ export function RiderFormDialog({
     const id = `rider-${name}`;
 
     return (
-      <div className="grid content-start gap-1">
-        <label htmlFor={id} className="text-sm font-medium">
-          {label}
-        </label>
+      <Field data-invalid={!!error} className="gap-1.5">
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
         <Input
           id={id}
           value={values[name]}
@@ -230,12 +240,8 @@ export function RiderFormDialog({
           className="rounded-md"
           {...input}
         />
-        {error && (
-          <p id={`${id}-error`} className="text-xs text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
+        <FieldError id={`${id}-error`}>{error}</FieldError>
+      </Field>
     );
   }
 
@@ -339,7 +345,7 @@ export function RiderFormDialog({
           }}
         >
           {step === 0 && (
-            <div className="grid max-w-md gap-3">
+            <FieldGroup className="max-w-md gap-3">
               {textField("email", "Google email", {
                 type: "email",
                 autoComplete: "off",
@@ -347,11 +353,11 @@ export function RiderFormDialog({
                 // Riders added before details were asked for keep their account
                 readOnly: !!editing || !!email,
               })}
-              <p className="text-xs text-muted-foreground">
+              <FieldDescription className="text-xs">
                 They need to have signed in to Whiskly once with Google. Their
                 next sign-in opens the rider pages.
-              </p>
-            </div>
+              </FieldDescription>
+            </FieldGroup>
           )}
 
           {step === 1 && (
@@ -444,16 +450,13 @@ export function RiderFormDialog({
                   {textField("licenseExpiresAt", "License expires", {
                     type: "date",
                   })}
-                  <div className="grid content-start gap-1">
-                    <label
-                      htmlFor="rider-secondIdType"
-                      className="text-sm font-medium"
-                    >
-                      Second ID{" "}
+                  <Field className="gap-1.5">
+                    <FieldLabel htmlFor="rider-secondIdType" className="gap-1">
+                      Second ID
                       <span className="font-normal text-muted-foreground">
                         (optional)
                       </span>
-                    </label>
+                    </FieldLabel>
                     <Select
                       value={values.secondIdType}
                       onValueChange={(type) =>
@@ -485,7 +488,7 @@ export function RiderFormDialog({
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Field>
                 </div>
                 {values.secondIdType && (
                   <div className="grid gap-4">
@@ -512,7 +515,7 @@ export function RiderFormDialog({
           )}
 
           {step === 2 && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
               {textField("mobile", "Mobile number", {
                 type: "tel",
                 autoComplete: "off",
@@ -522,10 +525,13 @@ export function RiderFormDialog({
                 autoComplete: "off",
                 placeholder: "e.g. 123 ABC",
               })}
-              <div className="grid content-start gap-1 sm:col-span-2">
-                <label htmlFor="rider-location" className="text-sm font-medium">
+              <Field
+                data-invalid={!!errors.barangay}
+                className="gap-1.5 sm:col-span-2"
+              >
+                <FieldLabel htmlFor="rider-location">
                   Home: province, city or municipality, barangay
-                </label>
+                </FieldLabel>
                 <LocationPicker
                   id="rider-location"
                   value={values}
@@ -535,15 +541,10 @@ export function RiderFormDialog({
                   }
                   onChange={update}
                 />
-                {errors.barangay && (
-                  <p
-                    id="rider-location-error"
-                    className="text-xs text-destructive"
-                  >
-                    {errors.barangay[0]}
-                  </p>
-                )}
-              </div>
+                <FieldError id="rider-location-error">
+                  {errors.barangay?.[0]}
+                </FieldError>
+              </Field>
               <div className="sm:col-span-2">
                 {textField("street", "House no., street, or purok", {
                   autoComplete: "off",
@@ -555,11 +556,11 @@ export function RiderFormDialog({
                   Address on the ID: {idAddress}
                 </p>
               )}
-            </div>
+            </FieldGroup>
           )}
 
           {step === 3 && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
               {textField("emergencyName", "Emergency contact's name", {
                 autoComplete: "off",
               })}
@@ -572,24 +573,21 @@ export function RiderFormDialog({
                 autoComplete: "off",
                 placeholder: "09171234567",
               })}
-              <label className="flex items-start gap-2 rounded-md border p-3 text-sm sm:col-span-2">
-                <Checkbox
-                  className="mt-0.5"
+              <div className="sm:col-span-2">
+                <CheckRow
+                  id="rider-emergencyConfirmed"
                   checked={values.emergencyConfirmed}
-                  onCheckedChange={(checked) =>
-                    update({ emergencyConfirmed: checked === true })
+                  onChange={(emergencyConfirmed) =>
+                    update({ emergencyConfirmed })
                   }
-                />
-                <span>
-                  <span className="font-medium">Confirmed by phone</span>
-                  <span className="block text-xs text-muted-foreground">
-                    I called this number and they confirmed they know{" "}
-                    {firstName}. We don&apos;t ask for their ID, since it&apos;s
-                    a third person&apos;s private information.
-                  </span>
-                </span>
-              </label>
-            </div>
+                  title="Confirmed by phone"
+                >
+                  I called this number and they confirmed they know {firstName}.
+                  We don&apos;t ask for their ID, since it&apos;s a third
+                  person&apos;s private information.
+                </CheckRow>
+              </div>
+            </FieldGroup>
           )}
 
           {step === 4 && (
@@ -629,6 +627,7 @@ export function RiderFormDialog({
 
               <div className="grid content-start gap-3">
                 <CheckRow
+                  id="rider-consent"
                   checked={values.consent}
                   onChange={(consent) => update({ consent })}
                   error={errors.consent?.[0]}
@@ -639,6 +638,7 @@ export function RiderFormDialog({
                   stop riding for the shop.
                 </CheckRow>
                 <CheckRow
+                  id="rider-verified"
                   checked={values.verified}
                   onChange={(verified) => update({ verified })}
                   error={errors.verified?.[0]}
@@ -718,12 +718,14 @@ function Summary({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function CheckRow({
+  id,
   checked,
   onChange,
   error,
   title,
   children,
 }: {
+  id: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   error?: string;
@@ -731,27 +733,23 @@ function CheckRow({
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-1">
-      <label
-        className={cn(
-          "flex items-start gap-2 rounded-md border p-3 text-sm",
-          error && "border-destructive",
-        )}
-      >
-        <Checkbox
-          className="mt-0.5"
-          checked={checked}
-          aria-invalid={!!error}
-          onCheckedChange={(next) => onChange(next === true)}
-        />
-        <span>
-          <span className="font-medium">{title}</span>
-          <span className="block text-xs text-muted-foreground">
-            {children}
-          </span>
-        </span>
-      </label>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+    <div className="grid gap-1.5">
+      <FieldLabel htmlFor={id} className={cn(error && "border-destructive!")}>
+        <Field orientation="horizontal" data-invalid={!!error} className="p-3!">
+          <Checkbox
+            id={id}
+            checked={checked}
+            aria-invalid={!!error}
+            aria-describedby={error ? `${id}-error` : undefined}
+            onCheckedChange={(next) => onChange(next === true)}
+          />
+          <FieldContent>
+            <FieldTitle>{title}</FieldTitle>
+            <FieldDescription className="text-xs">{children}</FieldDescription>
+          </FieldContent>
+        </Field>
+      </FieldLabel>
+      <FieldError id={`${id}-error`}>{error}</FieldError>
     </div>
   );
 }
@@ -786,7 +784,7 @@ function IdPhoto({
   const src = file ? preview : savedUrl;
 
   return (
-    <div className="grid content-start gap-1">
+    <Field data-invalid={!!error} className="gap-1.5">
       <label
         htmlFor={id}
         className={cn(
@@ -815,9 +813,11 @@ function IdPhoto({
         type="file"
         accept="image/jpeg,image/png,image/webp"
         className="sr-only"
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
         onChange={(event) => onChange(event.target.files?.[0])}
       />
-      {error && <p className="text-xs text-destructive">{error}</p>}
-    </div>
+      <FieldError id={`${id}-error`}>{error}</FieldError>
+    </Field>
   );
 }

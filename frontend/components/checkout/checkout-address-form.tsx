@@ -9,6 +9,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { drawerToast } from "@/components/ui/toast";
@@ -174,188 +183,175 @@ export function AddressForm({
         </DialogDescription>
       </DialogHeader>
 
-      <form
-        noValidate
-        onSubmit={handleSave}
-        className="grid gap-x-3 gap-y-4 sm:grid-cols-2"
-      >
-        {addressFields.map((field) => {
-          const { name, label } = field;
-          const error = errors[name]?.[0];
+      <form noValidate onSubmit={handleSave}>
+        <FieldGroup className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+          {addressFields.map((field) => {
+            const { name, label } = field;
+            const error = errors[name]?.[0];
 
-          return (
-            <Fragment key={name}>
-              {name === "street" && (
-                <div className="grid content-start gap-1 sm:col-span-2">
-                  <label
-                    htmlFor="delivery-location"
-                    className="text-sm font-medium"
+            return (
+              <Fragment key={name}>
+                {name === "street" && (
+                  <Field
+                    data-invalid={!!locationError}
+                    className="gap-1.5 sm:col-span-2"
                   >
-                    Province, city or municipality, barangay
-                  </label>
-                  <LocationPicker
-                    id="delivery-location"
-                    value={location}
-                    invalid={!!locationError}
-                    describedBy={
-                      locationError ? "delivery-location-error" : undefined
-                    }
-                    onChange={(next) => {
-                      // A pin from another barangay would be in the wrong place
-                      if (next.barangay !== location.barangay) setPin(null);
-                      setLocation(next);
-                    }}
-                  />
-                  {locationError && (
-                    <p
-                      id="delivery-location-error"
-                      className="text-xs text-destructive"
-                    >
+                    <FieldLabel htmlFor="delivery-location">
+                      Province, city or municipality, barangay
+                    </FieldLabel>
+                    <LocationPicker
+                      id="delivery-location"
+                      value={location}
+                      invalid={!!locationError}
+                      describedBy={
+                        locationError ? "delivery-location-error" : undefined
+                      }
+                      onChange={(next) => {
+                        // A pin from another barangay would be in the wrong place
+                        if (next.barangay !== location.barangay) setPin(null);
+                        setLocation(next);
+                      }}
+                    />
+                    <FieldError id="delivery-location-error">
                       {locationError}
-                    </p>
-                  )}
-                </div>
-              )}
-              <div
-                className={cn(
-                  "grid content-start gap-1",
-                  "wide" in field && "sm:col-span-2",
+                    </FieldError>
+                  </Field>
                 )}
-              >
-                <label
-                  htmlFor={`delivery-${name}`}
-                  className="text-sm font-medium"
+                <Field
+                  data-invalid={!!error}
+                  className={cn("gap-1.5", "wide" in field && "sm:col-span-2")}
                 >
-                  {label}
-                </label>
+                  <FieldLabel htmlFor={`delivery-${name}`}>{label}</FieldLabel>
 
-                <Input
-                  id={`delivery-${name}`}
-                  name={name}
-                  defaultValue={editing?.[name] ?? ""}
-                  placeholder={
-                    "placeholder" in field ? field.placeholder : undefined
-                  }
-                  required
-                  autoFocus={needsName && name === "recipientName"}
-                  aria-invalid={!!error}
-                  aria-describedby={
-                    error ? `delivery-${name}-error` : undefined
-                  }
-                  className="rounded-md aria-invalid:border-destructive!"
-                />
-
-                {error && (
-                  <p
-                    id={`delivery-${name}-error`}
-                    className="text-xs text-destructive"
-                  >
-                    {error}
-                  </p>
-                )}
-              </div>
-              {name === "street" && (
-                <div className="grid content-start gap-1 sm:col-span-2">
-                  <p id="delivery-pin-label" className="text-sm font-medium">
-                    Pin your house on the map
-                  </p>
-                  <PinMap
-                    value={pin}
-                    barangayCenter={barangayCenter}
-                    invalid={!!pinError}
-                    onChange={setPin}
+                  <Input
+                    id={`delivery-${name}`}
+                    name={name}
+                    defaultValue={editing?.[name] ?? ""}
+                    placeholder={
+                      "placeholder" in field ? field.placeholder : undefined
+                    }
+                    required
+                    autoFocus={needsName && name === "recipientName"}
+                    aria-invalid={!!error}
+                    aria-describedby={
+                      error ? `delivery-${name}-error` : undefined
+                    }
+                    className="rounded-md aria-invalid:border-destructive!"
                   />
-                  <p
-                    className={cn(
-                      "text-xs",
-                      pinError ? "text-destructive" : "text-muted-foreground",
-                    )}
+
+                  <FieldError id={`delivery-${name}-error`}>{error}</FieldError>
+                </Field>
+                {name === "street" && (
+                  <Field
+                    data-invalid={!!pinError}
+                    aria-labelledby="delivery-pin-label"
+                    className="gap-1.5 sm:col-span-2"
                   >
-                    {pinError ??
-                      "Helps our rider find you. Tap the target button to use your current location."}
-                  </p>
-                </div>
-              )}
-            </Fragment>
-          );
-        })}
+                    <FieldTitle id="delivery-pin-label">
+                      Pin your house on the map
+                    </FieldTitle>
+                    <PinMap
+                      value={pin}
+                      barangayCenter={barangayCenter}
+                      invalid={!!pinError}
+                      onChange={setPin}
+                    />
+                    {pinError ? (
+                      <FieldError>{pinError}</FieldError>
+                    ) : (
+                      <FieldDescription className="text-xs">
+                        Helps our rider find you. Tap the target button to use
+                        your current location.
+                      </FieldDescription>
+                    )}
+                  </Field>
+                )}
+              </Fragment>
+            );
+          })}
 
-        <div className="grid content-start gap-1">
-          <label id="delivery-label-label" className="text-sm font-medium">
-            Label (optional)
-          </label>
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor="delivery-label">Label (optional)</FieldLabel>
 
-          <Select
-            items={labelItems}
-            value={label}
-            onValueChange={(next) => setLabel(next)}
-          >
-            <SelectTrigger
-              aria-labelledby="delivery-label-label"
-              className="h-8 w-full rounded-md"
+            <Select
+              items={labelItems}
+              value={label}
+              onValueChange={(next) => setLabel(next)}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false} align="start">
-              <SelectGroup>
-                {labelItems.map((item) => (
-                  <SelectItem key={item.label} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
+              <SelectTrigger
+                id="delivery-label"
+                className="h-8 w-full rounded-md"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false} align="start">
+                <SelectGroup>
+                  {labelItems.map((item) => (
+                    <SelectItem key={item.label} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
 
-        <div className="grid gap-1 sm:col-span-2">
-          <label className="flex items-center gap-2 text-sm font-medium">
+          <Field
+            orientation="horizontal"
+            data-disabled={defaultLocked || undefined}
+            className="gap-2 sm:col-span-2"
+          >
             <Checkbox
+              id="delivery-default"
               checked={isDefault}
               disabled={defaultLocked}
               onCheckedChange={(checked) => setIsDefault(checked === true)}
             />
-            Set as default address
-          </label>
-          {defaultLocked && (
-            <p className="pl-6 text-xs text-muted-foreground">
-              {isFirstAddress
-                ? "Your first address becomes your default."
-                : "This is your default. Set another address as default to change it."}
-            </p>
-          )}
-        </div>
+            <FieldContent>
+              <FieldLabel htmlFor="delivery-default">
+                Set as default address
+              </FieldLabel>
+              {defaultLocked && (
+                <FieldDescription className="text-xs">
+                  {isFirstAddress
+                    ? "Your first address becomes your default."
+                    : "This is your default. Set another address as default to change it."}
+                </FieldDescription>
+              )}
+            </FieldContent>
+          </Field>
 
-        <div className="flex items-center gap-2 sm:col-span-2">
-          {editing && (
+          <div className="flex items-center gap-2 sm:col-span-2">
+            {editing && (
+              <Button
+                type="button"
+                variant="destructive"
+                className={cn(
+                  "mr-auto rounded-md",
+                  !confirmingDelete && "text-destructive",
+                )}
+                disabled={isBusy}
+                onClick={handleDelete}
+              >
+                {confirmingDelete ? "Confirm delete" : "Delete"}
+              </Button>
+            )}
+
             <Button
               type="button"
-              variant="destructive"
-              className={cn(
-                "mr-auto rounded-md",
-                !confirmingDelete && "text-destructive",
-              )}
+              variant="outline"
+              className="ml-auto rounded-md"
               disabled={isBusy}
-              onClick={handleDelete}
+              onClick={onBack}
             >
-              {confirmingDelete ? "Confirm delete" : "Delete"}
+              {isFirstAddress ? "Cancel" : "Back"}
             </Button>
-          )}
 
-          <Button
-            type="button"
-            variant="outline"
-            className="ml-auto rounded-md"
-            disabled={isBusy}
-            onClick={onBack}
-          >
-            {isFirstAddress ? "Cancel" : "Back"}
-          </Button>
-
-          <Button type="submit" className="rounded-md" disabled={isBusy}>
-            Save
-          </Button>
-        </div>
+            <Button type="submit" className="rounded-md" disabled={isBusy}>
+              Save
+            </Button>
+          </div>
+        </FieldGroup>
       </form>
     </>
   );

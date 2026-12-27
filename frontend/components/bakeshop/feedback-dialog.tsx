@@ -13,6 +13,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { drawerToast } from "@/components/ui/toast";
 import { cakeErrorMessage } from "@/lib/custom-cakes";
@@ -40,8 +48,7 @@ export function FeedbackDialog() {
   useEffect(() => {
     try {
       if (localStorage.getItem(DONE_KEY)) return;
-      const started =
-        Number(sessionStorage.getItem(STARTED_KEY)) || Date.now();
+      const started = Number(sessionStorage.getItem(STARTED_KEY)) || Date.now();
       sessionStorage.setItem(STARTED_KEY, String(started));
       const timer = setTimeout(
         () => setDue(true),
@@ -110,7 +117,10 @@ export function FeedbackDialog() {
         {sent ? (
           <div className="grid gap-4">
             <p className="flex gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-900">
-              <IconCircleCheck className="mt-0.5 size-4 shrink-0" stroke={1.5} />
+              <IconCircleCheck
+                className="mt-0.5 size-4 shrink-0"
+                stroke={1.5}
+              />
               Thank you! Your feedback helps us bake a better shop.
             </p>
             <Button className="justify-self-end" onClick={close}>
@@ -118,73 +128,75 @@ export function FeedbackDialog() {
             </Button>
           </div>
         ) : (
-          <form noValidate onSubmit={handleSubmit} className="grid gap-4">
-            <fieldset className="grid gap-1">
-              <legend className="mb-1 text-sm font-medium">
-                Rate your experience
-              </legend>
-              <StarPicker
-                value={rating}
-                onChange={setRating}
-                errorId={
-                  showErrors && errors.rating
-                    ? "feedback-rating-error"
-                    : undefined
-                }
-              />
-              {showErrors && errors.rating && (
-                <p
-                  id="feedback-rating-error"
-                  role="alert"
-                  className="text-xs text-destructive"
+          <form noValidate onSubmit={handleSubmit}>
+            <FieldGroup className="gap-4">
+              <FieldSet>
+                <FieldLegend variant="label" className="mb-2">
+                  Rate your experience
+                </FieldLegend>
+                <Field
+                  data-invalid={showErrors && !!errors.rating}
+                  className="gap-1"
                 >
-                  {errors.rating}
-                </p>
-              )}
-            </fieldset>
+                  <StarPicker
+                    value={rating}
+                    onChange={setRating}
+                    errorId={
+                      showErrors && errors.rating
+                        ? "feedback-rating-error"
+                        : undefined
+                    }
+                  />
+                  {showErrors && (
+                    <FieldError id="feedback-rating-error">
+                      {errors.rating}
+                    </FieldError>
+                  )}
+                </Field>
+              </FieldSet>
 
-            <div className="grid gap-1">
-              <label htmlFor="feedback-comment" className="text-sm font-medium">
-                Anything we could do better?
-              </label>
-              <Textarea
-                id="feedback-comment"
-                value={comment}
-                maxLength={1000}
-                onChange={(event) => setComment(event.target.value)}
-                placeholder="Finding cakes, ordering, delivery..."
-                aria-invalid={showErrors && !!errors.comment}
-                aria-describedby={
-                  showErrors && errors.comment
-                    ? "feedback-comment-error"
-                    : undefined
-                }
-                className="min-h-20 rounded-md text-sm"
-              />
-              {showErrors && errors.comment && (
-                <p
-                  id="feedback-comment-error"
-                  role="alert"
-                  className="text-xs text-destructive"
-                >
-                  {errors.comment}
-                </p>
-              )}
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={sendFeedback.isPending}
-                onClick={close}
+              <Field
+                data-invalid={showErrors && !!errors.comment}
+                className="gap-1.5"
               >
-                Not now
-              </Button>
-              <Button type="submit" disabled={sendFeedback.isPending}>
-                Send feedback
-              </Button>
-            </div>
+                <FieldLabel htmlFor="feedback-comment">
+                  Anything we could do better?
+                </FieldLabel>
+                <Textarea
+                  id="feedback-comment"
+                  value={comment}
+                  maxLength={1000}
+                  onChange={(event) => setComment(event.target.value)}
+                  placeholder="Finding cakes, ordering, delivery..."
+                  aria-invalid={showErrors && !!errors.comment}
+                  aria-describedby={
+                    showErrors && errors.comment
+                      ? "feedback-comment-error"
+                      : undefined
+                  }
+                  className="min-h-20 rounded-md text-sm"
+                />
+                {showErrors && (
+                  <FieldError id="feedback-comment-error">
+                    {errors.comment}
+                  </FieldError>
+                )}
+              </Field>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={sendFeedback.isPending}
+                  onClick={close}
+                >
+                  Not now
+                </Button>
+                <Button type="submit" disabled={sendFeedback.isPending}>
+                  Send feedback
+                </Button>
+              </div>
+            </FieldGroup>
           </form>
         )}
       </DialogContent>

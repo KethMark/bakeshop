@@ -146,6 +146,7 @@ export function CakeDetailsForm({
                         <ToggleGroupItem
                           key={size.id}
                           value={size.id}
+                          aria-invalid={invalid}
                           className={pickedClass}
                         >
                           {size.label} ({size.serves})
@@ -172,7 +173,11 @@ export function CakeDetailsForm({
                           field.handleChange(value ?? "")
                         }
                       >
-                        <SelectTrigger id="flavor" className="w-full">
+                        <SelectTrigger
+                          id="flavor"
+                          aria-invalid={invalid}
+                          className="w-full"
+                        >
                           <SelectValue placeholder="Choose a flavor" />
                         </SelectTrigger>
                         <SelectContent>
@@ -315,6 +320,7 @@ export function CakeDetailsForm({
                       </FieldLabel>
                       <Input
                         id="message"
+                        aria-invalid={invalid}
                         placeholder="Happy birthday, Ana"
                         maxLength={40}
                         value={field.state.value}
@@ -343,6 +349,7 @@ export function CakeDetailsForm({
                       <FieldLabel htmlFor="needBy">Need it by</FieldLabel>
                       <Input
                         id="needBy"
+                        aria-invalid={invalid}
                         type="datetime-local"
                         min={`${options.earliestDay}T00:00`}
                         value={field.state.value}
@@ -371,6 +378,7 @@ export function CakeDetailsForm({
                   <FieldLabel htmlFor="notes">Anything else?</FieldLabel>
                   <Textarea
                     id="notes"
+                    aria-invalid={!field.state.meta.isValid}
                     placeholder="Less sweet, no nuts, a color to match the party..."
                     maxLength={300}
                     value={field.state.value}

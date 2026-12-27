@@ -12,16 +12,17 @@ import {
   IconPhone,
 } from "@tabler/icons-react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { adminOrderErrorMessage } from "@/lib/admin-orders";
@@ -398,41 +399,37 @@ export function RiderTrip() {
         />
       )}
 
-      <Dialog
+      <AlertDialog
         open={confirmOpen}
         onOpenChange={(open) => {
           if (!delivered.isPending) setConfirmOpen(open);
         }}
       >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
               Delivered to {confirming?.recipientName ?? "the customer"}?
-            </DialogTitle>
-            <DialogDescription>
+            </AlertDialogTitle>
+            <AlertDialogDescription>
               Do this once they have the order
               {confirming?.paymentMethod === "cod" &&
                 ` and you collected ${peso.format(confirming.total)}`}
               . You can&apos;t undo this.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose
-              render={
-                <Button variant="outline" disabled={delivered.isPending} />
-              }
-            >
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={delivered.isPending}>
               Not yet
-            </DialogClose>
-            <Button
+            </AlertDialogCancel>
+            <AlertDialogAction
               disabled={delivered.isPending || !confirming}
               onClick={() => confirming && markDelivered(confirming)}
             >
               Mark as delivered
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -480,9 +477,7 @@ function StopRow({
               : `${order.street}, ${order.barangay}`}
           </span>
         </span>
-        <span className="shrink-0 tabular-nums">
-          {collectText(order)}
-        </span>
+        <span className="shrink-0 tabular-nums">{collectText(order)}</span>
       </button>
     </li>
   );

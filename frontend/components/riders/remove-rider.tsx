@@ -1,14 +1,15 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { drawerToast } from "@/components/ui/toast";
 import { adminOrderErrorMessage } from "@/lib/admin-orders";
 import { useRemoveRider } from "@/lib/admin-riders";
@@ -48,39 +49,35 @@ export function RemoveRiderDialog({
   }
 
   return (
-    <Dialog
+    <AlertDialog
       open={open}
       onOpenChange={(nextOpen) => {
         if (!removeRider.isPending) setOpen(nextOpen);
       }}
     >
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Remove {rider.name}?</DialogTitle>
-          <DialogDescription>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove {rider.name}?</AlertDialogTitle>
+          <AlertDialogDescription>
             They go back to a regular customer account.
             {rider.assigned > 0 &&
               ` Their ${rider.assigned} undelivered order${rider.assigned === 1 ? "" : "s"} will need another rider.`}
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
-            disabled={removeRider.isPending}
-            onClick={() => setOpen(false)}
-          >
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={removeRider.isPending}>
             Keep rider
-          </Button>
-          <Button
+          </AlertDialogCancel>
+          <AlertDialogAction
             variant="destructive"
             disabled={removeRider.isPending}
             onClick={handleRemove}
           >
             Remove rider
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
