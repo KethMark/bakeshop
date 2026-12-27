@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useParams, useSearchParams } from "next/navigation";
 import {
+  IconAlertCircle,
   IconArrowLeft,
   IconBan,
   IconMapPin,
@@ -17,10 +18,25 @@ import {
 import { ReviewPhotos } from "@/components/bakeshop/review-photos";
 import { Stars } from "@/components/bakeshop/star-rating";
 import { OrderStatusCell } from "@/components/orders/order-status-cell";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { drawerToast } from "@/components/ui/toast";
 import { formatDate, useAdminCustomer } from "@/lib/admin-customers";
@@ -51,9 +67,11 @@ export function initials(name: string) {
 
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: customer, isPending, isError } = useAdminCustomer(
-    decodeURIComponent(id),
-  );
+  const {
+    data: customer,
+    isPending,
+    isError,
+  } = useAdminCustomer(decodeURIComponent(id));
 
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
@@ -72,10 +90,13 @@ export function CustomerDetailPage() {
           <Skeleton className="h-64 w-full rounded-lg" />
         </>
       ) : isError ? (
-        <p role="alert" className="rounded-lg border p-5 text-sm text-destructive">
-          Could not load this customer. They may not exist, or you may need to
-          sign in again.
-        </p>
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load this customer</AlertTitle>
+          <AlertDescription>
+            They may not exist, or you may need to sign in again.
+          </AlertDescription>
+        </Alert>
       ) : (
         <CustomerDetailView customer={customer} />
       )}
@@ -128,26 +149,18 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
       </header>
 
       {customer.block && (
-        <p
-          role="status"
-          className="flex gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
-        >
-          <IconBan
-            className="mt-0.5 size-5 shrink-0 text-destructive"
-            aria-hidden="true"
-          />
-          <span>
-            <span className="font-semibold">
-              Blocked on {formatDate(customer.block.blockedAt)}
-            </span>{" "}
-            · {customer.block.reason}
-            {customer.block.note && (
-              <span className="block text-xs text-muted-foreground wrap-anywhere">
-                Note: {customer.block.note}
-              </span>
-            )}
-          </span>
-        </p>
+        <Alert variant="destructive" role="status">
+          <IconBan aria-hidden="true" />
+          <AlertTitle>
+            Blocked on {formatDate(customer.block.blockedAt)} ·{" "}
+            {customer.block.reason}
+          </AlertTitle>
+          {customer.block.note && (
+            <AlertDescription className="wrap-anywhere">
+              Note: {customer.block.note}
+            </AlertDescription>
+          )}
+        </Alert>
       )}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -200,53 +213,51 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
         <TabsContent value="orders" className="pt-2">
           <Section title="Orders" count={customer.orders.length}>
             {customer.orders.length === 0 ? (
-              <Empty icon={<IconReceipt />}>No orders yet.</Empty>
+              <SectionEmpty icon={<IconReceipt />} title="No orders yet" />
             ) : (
               <Paged items={customer.orders} label="orders">
                 {(orders) => (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="text-left text-xs text-muted-foreground">
-                        <tr className="border-b">
-                          <th className="px-4 py-2 font-medium">Order</th>
-                          <th className="px-4 py-2 font-medium">Items</th>
-                          <th className="px-4 py-2 text-right font-medium">Total</th>
-                          <th className="px-4 py-2 font-medium">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
-                        {orders.map((order) => (
-                          <tr key={order.id} className="align-middle">
-                            <td className="px-4 py-3 whitespace-nowrap">
-                              <p className="font-medium">{order.orderId}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {placedAt.format(new Date(order.createdAt))}
-                              </p>
-                            </td>
-                            <td className="px-4 py-3 text-muted-foreground">
-                              {order.items
-                                .map(
-                                  (item) =>
-                                    `${item.name} ×${item.quantity}` +
-                                    (item.message ? ` “${item.message}”` : ""),
-                                )
-                                .join(", ")}
-                            </td>
-                            <td className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
-                              {peso.format(order.total)}
-                              <p className="text-xs font-normal text-muted-foreground">
-                                {orderPaymentText(order)}
-                              </p>
-                            </td>
-                            <td className="w-1 px-4 py-3">
-                              {/* The same control as the Orders page */}
-                              <OrderStatusCell order={order} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="px-4">Order</TableHead>
+                        <TableHead className="px-4">Items</TableHead>
+                        <TableHead className="px-4 text-right">Total</TableHead>
+                        <TableHead className="px-4">Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {orders.map((order) => (
+                        <TableRow key={order.id}>
+                          <TableCell className="px-4 py-3">
+                            <p className="font-medium">{order.orderId}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {placedAt.format(new Date(order.createdAt))}
+                            </p>
+                          </TableCell>
+                          <TableCell className="min-w-48 px-4 py-3 whitespace-normal text-muted-foreground">
+                            {order.items
+                              .map(
+                                (item) =>
+                                  `${item.name} ×${item.quantity}` +
+                                  (item.message ? ` “${item.message}”` : ""),
+                              )
+                              .join(", ")}
+                          </TableCell>
+                          <TableCell className="px-4 py-3 text-right font-medium tabular-nums">
+                            {peso.format(order.total)}
+                            <p className="text-xs font-normal text-muted-foreground">
+                              {orderPaymentText(order)}
+                            </p>
+                          </TableCell>
+                          <TableCell className="w-1 px-4 py-3">
+                            {/* The same control as the Orders page */}
+                            <OrderStatusCell order={order} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 )}
               </Paged>
             )}
@@ -255,160 +266,166 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
         <TabsContent value="concerns" className="pt-2">
           <Section title="Resolved concerns" count={customer.concerns.length}>
             {customer.concerns.length === 0 ? (
-              <Empty icon={<IconMessageCircle />}>No resolved concerns.</Empty>
+              <SectionEmpty
+                icon={<IconMessageCircle />}
+                title="No resolved concerns"
+              />
             ) : (
               <Paged items={customer.concerns} label="concerns">
-          {(concerns) => (
-            <ul className="divide-y">
-              {concerns.map((concern) => (
-                <ResolvedConcern key={concern.id} concern={concern} />
-              ))}
-            </ul>
-          )}
+                {(concerns) => (
+                  <ul className="divide-y">
+                    {concerns.map((concern) => (
+                      <ResolvedConcern key={concern.id} concern={concern} />
+                    ))}
+                  </ul>
+                )}
               </Paged>
             )}
           </Section>
         </TabsContent>
         <TabsContent value="reviews" className="pt-2">
           <Section title="Reviews" count={customer.reviews.length}>
-              {customer.reviews.length === 0 ? (
-                <Empty icon={<IconStar />}>No reviews yet.</Empty>
-              ) : (
-                <Paged items={customer.reviews} label="reviews">
-                  {(reviews) => (
-                    <ul className="divide-y">
-                      {reviews.map((review) => (
-                        <li
-                          key={review.id}
-                          id={`review-${review.id}`}
-                          className="scroll-mt-20 px-4 py-3 target:bg-brand-banner"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <Link
-                              href={`/products/${review.productId}`}
-                              className="truncate text-sm font-medium hover:underline"
-                            >
-                              {review.productName}
-                            </Link>
-                            <span
-                              role="img"
-                              aria-label={`${review.rating} out of 5 stars`}
-                              className="shrink-0"
-                            >
-                              <Stars value={review.rating} />
-                            </span>
-                          </div>
-                          {review.comment && (
-                            <p className="mt-1 text-xs wrap-anywhere text-foreground/80">
-                              &ldquo;{review.comment}&rdquo;
-                            </p>
-                          )}
-                          <ReviewPhotos
-                            photos={review.photos}
-                            name={customer.name}
-                            onRemove={(index) => setRemoving({ review, index })}
-                            caption={
-                              <>
-                                <span className="font-semibold">
-                                  {review.productName}
-                                </span>
-                                {review.comment && (
-                                  <p className="mx-auto mt-1 max-w-md text-foreground/80 wrap-anywhere">
-                                    {review.comment}
-                                  </p>
-                                )}
-                              </>
-                            }
-                          />
-                          <div className="mt-0.5 flex items-center justify-between gap-2">
-                            <p className="text-xs text-muted-foreground">
-                              {formatDate(review.createdAt)}
-                            </p>
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              className="text-destructive"
-                              onClick={() => setRemoving({ review })}
-                            >
-                              Remove review
-                            </Button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Paged>
-              )}
-            </Section>
+            {customer.reviews.length === 0 ? (
+              <SectionEmpty icon={<IconStar />} title="No reviews yet" />
+            ) : (
+              <Paged items={customer.reviews} label="reviews">
+                {(reviews) => (
+                  <ul className="divide-y">
+                    {reviews.map((review) => (
+                      <li
+                        key={review.id}
+                        id={`review-${review.id}`}
+                        className="scroll-mt-20 px-4 py-3 target:bg-brand-banner"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <Link
+                            href={`/products/${review.productId}`}
+                            className="truncate text-sm font-medium hover:underline"
+                          >
+                            {review.productName}
+                          </Link>
+                          <span
+                            role="img"
+                            aria-label={`${review.rating} out of 5 stars`}
+                            className="shrink-0"
+                          >
+                            <Stars value={review.rating} />
+                          </span>
+                        </div>
+                        {review.comment && (
+                          <p className="mt-1 text-xs wrap-anywhere text-foreground/80">
+                            &ldquo;{review.comment}&rdquo;
+                          </p>
+                        )}
+                        <ReviewPhotos
+                          photos={review.photos}
+                          name={customer.name}
+                          onRemove={(index) => setRemoving({ review, index })}
+                          caption={
+                            <>
+                              <span className="font-semibold">
+                                {review.productName}
+                              </span>
+                              {review.comment && (
+                                <p className="mx-auto mt-1 max-w-md text-foreground/80 wrap-anywhere">
+                                  {review.comment}
+                                </p>
+                              )}
+                            </>
+                          }
+                        />
+                        <div className="mt-0.5 flex items-center justify-between gap-2">
+                          <p className="text-xs text-muted-foreground">
+                            {formatDate(review.createdAt)}
+                          </p>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            className="text-destructive"
+                            onClick={() => setRemoving({ review })}
+                          >
+                            Remove review
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Paged>
+            )}
+          </Section>
         </TabsContent>
         <TabsContent value="addresses" className="pt-2">
           <Section title="Saved addresses" count={customer.addresses.length}>
-              {customer.addresses.length === 0 ? (
-                <Empty icon={<IconMapPin />}>No saved addresses.</Empty>
-              ) : (
-                <Paged items={customer.addresses} label="addresses">
-                  {(addresses) => (
+            {customer.addresses.length === 0 ? (
+              <SectionEmpty icon={<IconMapPin />} title="No saved addresses" />
+            ) : (
+              <Paged items={customer.addresses} label="addresses">
+                {(addresses) => (
+                  <ul className="divide-y">
+                    {addresses.map((address) => (
+                      <li key={address.id} className="px-4 py-3">
+                        <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                          {address.recipientName ?? "No recipient name"}
+                          {address.isDefault && (
+                            <Badge variant="secondary">Default</Badge>
+                          )}
+                          {address.label && (
+                            <Badge variant="outline">{address.label}</Badge>
+                          )}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
+                          {address.street}, {address.barangay}, {address.city},{" "}
+                          {address.province}
+                        </p>
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                          {address.phone}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Paged>
+            )}
+          </Section>
+        </TabsContent>
+        <TabsContent value="cart" className="pt-2">
+          <Section title="In cart now" count={customer.cart.length}>
+            {customer.cart.length === 0 ? (
+              <SectionEmpty
+                icon={<IconShoppingBag />}
+                title="Their cart is empty"
+              />
+            ) : (
+              <>
+                <Paged items={customer.cart} label="cart items">
+                  {(cart) => (
                     <ul className="divide-y">
-                      {addresses.map((address) => (
-                        <li key={address.id} className="px-4 py-3">
-                          <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                            {address.recipientName ?? "No recipient name"}
-                            {address.isDefault && (
-                              <Badge variant="secondary">Default</Badge>
-                            )}
-                            {address.label && (
-                              <Badge variant="outline">{address.label}</Badge>
-                            )}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
-                            {address.street}, {address.barangay}, {address.city},{" "}
-                            {address.province}
-                          </p>
-                          <p className="text-xs text-muted-foreground tabular-nums">
-                            {address.phone}
-                          </p>
+                      {cart.map((item) => (
+                        <li
+                          key={item.productId}
+                          className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                        >
+                          <span className="min-w-0 truncate">
+                            {item.name}{" "}
+                            <span className="text-muted-foreground">
+                              ×{item.quantity}
+                            </span>
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            {peso.format(item.price * item.quantity)}
+                          </span>
                         </li>
                       ))}
                     </ul>
                   )}
                 </Paged>
-              )}
-            </Section>
-        </TabsContent>
-        <TabsContent value="cart" className="pt-2">
-          <Section title="In cart now" count={customer.cart.length}>
-              {customer.cart.length === 0 ? (
-                <Empty icon={<IconShoppingBag />}>Their cart is empty.</Empty>
-              ) : (
-                <>
-                  <Paged items={customer.cart} label="cart items">
-                    {(cart) => (
-                      <ul className="divide-y">
-                        {cart.map((item) => (
-                          <li
-                            key={item.productId}
-                            className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
-                          >
-                            <span className="min-w-0 truncate">
-                              {item.name}{" "}
-                              <span className="text-muted-foreground">
-                                ×{item.quantity}
-                              </span>
-                            </span>
-                            <span className="shrink-0 tabular-nums">
-                              {peso.format(item.price * item.quantity)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </Paged>
-                  <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-                    Added but not ordered yet, at today&apos;s prices.
-                  </p>
-                </>
-              )}
-            </Section>
+                <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+                  Added but not ordered yet, at today&apos;s prices.
+                </p>
+              </>
+            )}
+          </Section>
         </TabsContent>
       </Tabs>
 
@@ -444,7 +461,10 @@ function ResolvedConcern({ concern }: { concern: AdminConcern }) {
   }
 
   return (
-    <li id={`concern-${concern.id}`} className="scroll-mt-20 px-4 py-3 target:bg-brand-banner">
+    <li
+      id={`concern-${concern.id}`}
+      className="scroll-mt-20 px-4 py-3 target:bg-brand-banner"
+    >
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 text-sm font-medium wrap-anywhere">
           {concern.code} · {concern.topic}
@@ -547,11 +567,22 @@ export function Section({
   );
 }
 
-export function Empty({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+// Nothing to list in a section
+export function SectionEmpty({
+  icon,
+  title,
+}: {
+  icon: ReactNode;
+  title: string;
+}) {
   return (
-    <p className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground [&_svg]:size-4">
-      <span aria-hidden="true">{icon}</span>
-      {children}
-    </p>
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon" aria-hidden="true">
+          {icon}
+        </EmptyMedia>
+        <EmptyTitle>{title}</EmptyTitle>
+      </EmptyHeader>
+    </Empty>
   );
 }

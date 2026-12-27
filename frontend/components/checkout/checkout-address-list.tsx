@@ -116,7 +116,7 @@ export function AddressList({
         disabled={isFull}
         onClick={onAdd}
       >
-        <IconPlus className="size-4" aria-hidden="true" />
+        <IconPlus data-icon="inline-start" className="size-4" aria-hidden="true" />
         Add new address ({addresses.length}/{MAX_ADDRESSES})
       </Button>
       {isFull && (

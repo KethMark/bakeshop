@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -109,7 +110,7 @@ export function CakeDetailsForm({
               variant="outline"
               className="border-brand-caramel/30 bg-brand-banner text-brand-caramel"
             >
-              <IconSparkles /> Sugar fills this in
+              <IconSparkles data-icon="inline-start" /> Sugar fills this in
             </Badge>
           )}
         </CardTitle>
@@ -181,11 +182,13 @@ export function CakeDetailsForm({
                           <SelectValue placeholder="Choose a flavor" />
                         </SelectTrigger>
                         <SelectContent>
-                          {options.flavors.map((flavor) => (
-                            <SelectItem key={flavor} value={flavor}>
-                              {flavor}
-                            </SelectItem>
-                          ))}
+                          <SelectGroup>
+                            {options.flavors.map((flavor) => (
+                              <SelectItem key={flavor} value={flavor}>
+                                {flavor}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
                         </SelectContent>
                       </Select>
                       {invalid ? (
@@ -294,7 +297,7 @@ export function CakeDetailsForm({
                             className="rounded-full"
                             onClick={() => setNewDecoration("")}
                           >
-                            <IconPlus /> Add
+                            <IconPlus data-icon="inline-start" /> Add
                           </Button>
                         )
                       )}

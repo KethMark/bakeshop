@@ -299,7 +299,7 @@ export function OrderTracking({ order, delivery }: OrderTrackingProps) {
                 "w-full sm:w-auto",
               )}
             >
-              <IconPhone aria-hidden="true" />
+              <IconPhone data-icon="inline-start" aria-hidden="true" />
               Call the shop
             </a>
           </DialogFooter>

@@ -31,6 +31,7 @@ import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -82,7 +83,7 @@ export function Promotions() {
         setFormOpen(true);
       }}
     >
-      <IconPlus />
+      <IconPlus data-icon="inline-start" />
       New promo
     </Button>
   );
@@ -249,28 +250,30 @@ function PromoRow({
           }
         />
         <DropdownMenuContent align="end">
-          {!ended && (
-            <DropdownMenuItem onClick={openForm}>
-              <IconPencil stroke={1.5} />
-              Edit
+          <DropdownMenuGroup>
+            {!ended && (
+              <DropdownMenuItem onClick={openForm}>
+                <IconPencil stroke={1.5} />
+                Edit
+              </DropdownMenuItem>
+            )}
+            {/* On phones the button beside this menu is hidden */}
+            <DropdownMenuItem
+              className="sm:hidden"
+              disabled={setActive.isPending}
+              onClick={handleToggle}
+            >
+              <toggle.icon stroke={1.5} />
+              {toggle.label}
             </DropdownMenuItem>
-          )}
-          {/* On phones the button beside this menu is hidden */}
-          <DropdownMenuItem
-            className="sm:hidden"
-            disabled={setActive.isPending}
-            onClick={handleToggle}
-          >
-            <toggle.icon stroke={1.5} />
-            {toggle.label}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <IconTrash stroke={1.5} />
-            Delete
-          </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <IconTrash stroke={1.5} />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 

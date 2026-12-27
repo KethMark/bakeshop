@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -128,14 +129,16 @@ export const customerColumns = columnHelper.columns([
             <IconDotsVertical />
             <span className="sr-only">Open menu for {customer.name}</span>
           </DropdownMenuTrigger>
- 
+
           <DropdownMenuContent align="end" className="w-40">
-            <DropdownMenuItem
-              render={<Link href={customerHref(customer.id)} />}
-            >
-              <IconEye />
-             View customer
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                render={<Link href={customerHref(customer.id)} />}
+              >
+                <IconEye />
+                View customer
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       );

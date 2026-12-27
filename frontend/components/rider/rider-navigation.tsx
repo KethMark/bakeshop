@@ -249,7 +249,7 @@ export function RiderNavigation({
               )}
             </div>
             <Button variant="outline" size="lg" onClick={onExit}>
-              <IconX aria-hidden="true" />
+              <IconX data-icon="inline-start" aria-hidden="true" />
               Exit
             </Button>
           </div>
@@ -266,7 +266,7 @@ export function RiderNavigation({
           </div>
           {canDeliver && (
             <Button size="lg" className="w-full" onClick={onDeliver}>
-              <IconCheck aria-hidden="true" />
+              <IconCheck data-icon="inline-start" aria-hidden="true" />
               Mark as delivered
             </Button>
           )}

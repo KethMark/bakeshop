@@ -41,7 +41,7 @@ export function NavUser({
 }) {
   const { isMobile } = useSidebar();
   const queryClient = useQueryClient();
-  const router  = useRouter();
+  const router = useRouter();
 
   async function handleLogout() {
     await signOut();
@@ -127,10 +127,12 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={handleLogout}>
-              <IconLogout stroke={1.5} />
-              Log out
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem variant="destructive" onClick={handleLogout}>
+                <IconLogout stroke={1.5} />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

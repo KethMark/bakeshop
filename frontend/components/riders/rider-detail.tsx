@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
+  IconAlertCircle,
   IconArrowLeft,
   IconEdit,
   IconId,
@@ -12,9 +13,9 @@ import {
 } from "@tabler/icons-react";
 
 import {
-  Empty,
   initials,
   Section,
+  SectionEmpty,
   Stat,
 } from "@/components/customers/customer-detail";
 import {
@@ -22,10 +23,19 @@ import {
   DeliveredCard,
   dropOff,
 } from "@/components/rider/delivered-card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   useAdminRider,
   useAdminRiderDay,
@@ -74,13 +84,13 @@ export function RiderDetailPage() {
         {isPending ? (
           <Skeleton className="h-96 rounded-xl" />
         ) : isError ? (
-          <p
-            role="alert"
-            className="rounded-lg border p-5 text-sm text-destructive"
-          >
-            Could not load this rider. They may have been removed, or you may
-            need to sign in again.
-          </p>
+          <Alert variant="destructive">
+            <IconAlertCircle aria-hidden="true" />
+            <AlertTitle>Could not load this rider</AlertTitle>
+            <AlertDescription>
+              They may have been removed, or you may need to sign in again.
+            </AlertDescription>
+          </Alert>
         ) : (
           <RiderProfile rider={rider} />
         )}
@@ -202,9 +212,9 @@ function RiderProfile({ rider }: { rider: RiderDetails }) {
 
       <Button variant="outline" onClick={() => setEditing(true)}>
         {profile ? (
-          <IconEdit aria-hidden="true" />
+          <IconEdit data-icon="inline-start" aria-hidden="true" />
         ) : (
-          <IconId aria-hidden="true" />
+          <IconId data-icon="inline-start" aria-hidden="true" />
         )}
         {profile
           ? rider.status === "Verified"
@@ -254,12 +264,11 @@ function RiderDeliveries({ riderId }: { riderId: string }) {
       {isPending ? (
         <Skeleton className="h-64 rounded-xl" />
       ) : isError ? (
-        <p
-          role="alert"
-          className="rounded-lg border p-5 text-sm text-destructive"
-        >
-          Could not load this day. Refresh the page to try again.
-        </p>
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load this day</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -294,7 +303,10 @@ function RiderDeliveries({ riderId }: { riderId: string }) {
 
           <Section title="Delivered orders" count={data.delivered}>
             {data.deliveries.length === 0 ? (
-              <Empty icon={<IconPackage />}>Nothing delivered this day.</Empty>
+              <SectionEmpty
+                icon={<IconPackage />}
+                title="Nothing delivered this day"
+              />
             ) : (
               <>
                 <ul className="grid gap-3 p-3 md:hidden">
@@ -302,36 +314,32 @@ function RiderDeliveries({ riderId }: { riderId: string }) {
                     <DeliveredCard key={order.id} order={order} />
                   ))}
                 </ul>
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-muted-foreground">
-                      <tr className="border-b">
-                        <th className="px-4 py-2 font-medium">Order</th>
-                        <th className="px-4 py-2 font-medium">Customer</th>
-                        <th className="px-4 py-2 text-right font-medium">
-                          Items
-                        </th>
-                        <th className="px-4 py-2 font-medium">Left shop</th>
-                        <th className="px-4 py-2 font-medium">Delivered</th>
-                        <th className="px-4 py-2 font-medium">Took</th>
-                        <th className="px-4 py-2 text-right font-medium">
-                          Total
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
+                <div className="hidden md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="px-4">Order</TableHead>
+                        <TableHead className="px-4">Customer</TableHead>
+                        <TableHead className="px-4 text-right">Items</TableHead>
+                        <TableHead className="px-4">Left shop</TableHead>
+                        <TableHead className="px-4">Delivered</TableHead>
+                        <TableHead className="px-4">Took</TableHead>
+                        <TableHead className="px-4 text-right">Total</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {data.deliveries.map((order) => (
-                        <tr key={order.id}>
-                          <td className="px-4 py-3 font-medium whitespace-nowrap">
+                        <TableRow key={order.id}>
+                          <TableCell className="px-4 py-3 font-medium">
                             {order.orderId}
-                          </td>
-                          <td className="px-4 py-3">
+                          </TableCell>
+                          <TableCell className="px-4 py-3 whitespace-normal">
                             <p>{order.recipientName ?? "Customer"}</p>
                             <p className="text-xs text-muted-foreground">
                               {order.barangay}, {order.city}
                             </p>
-                          </td>
-                          <td
+                          </TableCell>
+                          <TableCell
                             className="px-4 py-3 text-right tabular-nums"
                             title={order.items
                               .map(
@@ -340,40 +348,40 @@ function RiderDeliveries({ riderId }: { riderId: string }) {
                               .join(", ")}
                           >
                             {order.itemCount}
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                          </TableCell>
+                          <TableCell className="px-4 py-3 tabular-nums">
                             {order.outForDeliveryAt
                               ? clockTime.format(
                                   new Date(order.outForDeliveryAt),
                                 )
                               : "—"}
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                          </TableCell>
+                          <TableCell className="px-4 py-3 tabular-nums">
                             <p>
                               {clockTime.format(new Date(order.deliveredAt))}
                             </p>
                             <p className="text-xs whitespace-normal text-muted-foreground">
                               {dropOff(order)}
                             </p>
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                          </TableCell>
+                          <TableCell className="px-4 py-3 tabular-nums">
                             {order.minutes === null
                               ? "—"
                               : `${order.minutes} min`}
-                          </td>
+                          </TableCell>
 
-                          <td className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
+                          <TableCell className="px-4 py-3 text-right font-medium tabular-nums">
                             {peso.format(order.total)}
                             {order.paymentMethod !== "cod" && (
                               <p className="text-xs font-normal text-muted-foreground">
                                 Paid online
                               </p>
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </>
             )}

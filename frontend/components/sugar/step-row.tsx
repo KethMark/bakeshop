@@ -2,8 +2,8 @@ import {
   IconAlertCircle,
   IconCircleCheck,
   IconHandStop,
-  IconLoader2,
 } from "@tabler/icons-react";
+import { Spinner } from "@/components/ui/spinner";
 import {
   TraceCollapsible,
   TraceCollapsibleContent,
@@ -135,7 +135,7 @@ function ReasoningRow({ text, running }: { text: string; running: boolean }) {
         <TraceLine status={running ? "running" : undefined}>
           <TraceIcon>
             {running ? (
-              <IconLoader2 stroke={1.5} className="animate-spin" />
+              <Spinner strokeWidth={1.5} />
             ) : (
               <IconCircleCheck stroke={1.5} />
             )}
@@ -170,7 +170,7 @@ function ToolRow({ part, streaming }: { part: ToolPart; streaming: boolean }) {
         ) : done ? (
           <IconCircleCheck stroke={1.5} />
         ) : (
-          <IconLoader2 stroke={1.5} className="animate-spin" />
+          <Spinner strokeWidth={1.5} />
         )}
       </TraceIcon>
       <TraceTitle>
@@ -311,7 +311,7 @@ function ChangeRow({ part }: { part: ApprovalPart }) {
         ) : waiting ? (
           <IconHandStop stroke={1.5} />
         ) : (
-          <IconLoader2 stroke={1.5} className="animate-spin" />
+          <Spinner strokeWidth={1.5} />
         )}
       </TraceIcon>
       <TraceTitle>
@@ -351,7 +351,7 @@ function CartChangeRow({
         ) : changed ? (
           <IconCircleCheck stroke={1.5} />
         ) : (
-          <IconLoader2 stroke={1.5} className="animate-spin" />
+          <Spinner strokeWidth={1.5} />
         )}
       </TraceIcon>
       <TraceTitle>

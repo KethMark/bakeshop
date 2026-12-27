@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
+  IconAlertCircle,
   IconArrowLeft,
   IconCheck,
   IconChevronLeft,
@@ -12,6 +13,7 @@ import {
   IconPhone,
 } from "@tabler/icons-react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -119,7 +121,7 @@ export function RiderTrip() {
             : "No orders on the way. Start a trip from My deliveries."}
         </p>
         <Link href="/rider" className={buttonVariants({ variant: "outline" })}>
-          <IconArrowLeft aria-hidden="true" />
+          <IconArrowLeft data-icon="inline-start" aria-hidden="true" />
           Back to my deliveries
         </Link>
       </div>
@@ -274,12 +276,10 @@ export function RiderTrip() {
           </div>
 
           {delivered.rejected && (
-            <p
-              role="alert"
-              className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm"
-            >
-              {delivered.rejected}
-            </p>
+            <Alert variant="destructive">
+              <IconAlertCircle aria-hidden="true" />
+              <AlertDescription>{delivered.rejected}</AlertDescription>
+            </Alert>
           )}
 
           <div className="grid gap-3 rounded-xl border p-4">
@@ -305,7 +305,7 @@ export function RiderTrip() {
                   className="col-span-2"
                   onClick={() => setNavigating(true)}
                 >
-                  <IconNavigation aria-hidden="true" />
+                  <IconNavigation data-icon="inline-start" aria-hidden="true" />
                   Navigate
                 </Button>
               )}
@@ -313,7 +313,7 @@ export function RiderTrip() {
                 href={`tel:${current.phone}`}
                 className={buttonVariants({ variant: "outline" })}
               >
-                <IconPhone aria-hidden="true" />
+                <IconPhone data-icon="inline-start" aria-hidden="true" />
                 Call
               </a>
               {home && (
@@ -323,7 +323,7 @@ export function RiderTrip() {
                   rel="noreferrer"
                   className={buttonVariants({ variant: "outline" })}
                 >
-                  <IconMap aria-hidden="true" />
+                  <IconMap data-icon="inline-start" aria-hidden="true" />
                   Google Maps
                 </a>
               )}
@@ -374,7 +374,7 @@ export function RiderTrip() {
               disabled={!!blocked || delivered.isPending}
               onClick={confirmDelivered}
             >
-              <IconCheck aria-hidden="true" />
+              <IconCheck data-icon="inline-start" aria-hidden="true" />
               Mark as delivered
             </Button>
             {blocked && (

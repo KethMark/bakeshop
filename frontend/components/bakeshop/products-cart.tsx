@@ -276,7 +276,11 @@ export function ProductCart({
                 onClick={() => onCheckout(selectedItems)}
               >
                 Proceed to checkout
-                <IconArrowRight className="size-5" stroke={1.5} />
+                <IconArrowRight
+                  data-icon="inline-end"
+                  className="size-5"
+                  stroke={1.5}
+                />
               </Button>
             </>
           )}

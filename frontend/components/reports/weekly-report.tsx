@@ -60,7 +60,7 @@ export function WeeklyReportView() {
           <h1 className="flex items-center gap-2 font-serif text-4xl">
             Weekly report
             <Badge variant="outline" className={`font-sans ${sugarBadge}`}>
-              <IconSparkles /> Written by Sugar
+              <IconSparkles data-icon="inline-start" /> Written by Sugar
             </Badge>
           </h1>
           <p className="text-xs text-muted-foreground">

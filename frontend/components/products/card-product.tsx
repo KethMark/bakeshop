@@ -51,7 +51,7 @@ export function ProductCards({ products }: { products: Product[] }) {
                         size="sm"
                         className="rounded-full"
                       >
-                        <IconPlus />
+                        <IconPlus data-icon="inline-start" />
                         Add {emptyWords[category.label].one}
                       </Button>
                     }

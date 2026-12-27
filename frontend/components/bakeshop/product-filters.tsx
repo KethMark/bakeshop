@@ -135,7 +135,7 @@ export function ProductFilters() {
           className="rounded-full"
           onClick={() => router.push("/", { scroll: false })}
         >
-          <IconX stroke={1.5} />
+          <IconX data-icon="inline-start" stroke={1.5} />
           Clear
         </Button>
       )}

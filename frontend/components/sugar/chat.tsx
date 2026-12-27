@@ -2,6 +2,7 @@
 
 import { Chat, useChat } from "@ai-sdk/react";
 import {
+  IconAlertCircle,
   IconArrowUp,
   IconDownload,
   IconMail,
@@ -13,6 +14,7 @@ import {
 } from "@tabler/icons-react";
 import Image from "next/image";
 import { getMessageText, shrinkPhoto } from "@/lib/ai";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   InputGroup,
   InputGroupAddon,
@@ -84,6 +86,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { refreshAfterOrderChange } from "@/lib/admin-orders";
 import type { OrderStatus } from "@/lib/order-status";
 import { IconArrowUpRight } from "@tabler/icons-react"; // add to the existing tabler import
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cartQueryKey } from "@/lib/cart";
 import { useSession } from "@/lib/auth";
@@ -150,8 +161,7 @@ export type OrderStatusResult =
   | { orderCode: string; status: OrderStatus }
   | { orderCode: string; error: string };
 export type ConcernStatusResult =
-  | { code: string; status: ConcernStatus }
-  | { code: string; error: string };
+  { code: string; status: ConcernStatus } | { code: string; error: string };
 // A reply Sugar wrote for the admin to send from their own email app
 type ConcernReplyDraft = Omit<AdminConcern, "photo" | "review"> & {
   reply: string;
@@ -274,8 +284,7 @@ export type ChatMessage = UIMessage<
       output:
         | SignedOut
         | ({ signedIn: true } & (
-            | (ToolError & { needsAddress?: true })
-            | CheckoutPreview
+            (ToolError & { needsAddress?: true }) | CheckoutPreview
           ));
     };
     placeOrder: {
@@ -289,8 +298,7 @@ export type ChatMessage = UIMessage<
       output:
         | SignedOut
         | ({ signedIn: true } & (
-            | ToolError
-            | { orderCode: string; total: number }
+            ToolError | { orderCode: string; total: number }
           ));
     };
     draftCustomCake: {
@@ -303,7 +311,12 @@ export type ChatMessage = UIMessage<
       input: { topic: ConcernTopic; order: string | null; message: string };
       output:
         | SignedOut
-        | { signedIn: true; topic: ConcernTopic; order: string | null; message: string };
+        | {
+            signedIn: true;
+            topic: ConcernTopic;
+            order: string | null;
+            message: string;
+          };
     };
     getMyConcerns: {
       input: Record<string, never>;
@@ -817,7 +830,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     href={replyMailto(replyDraft, replyDraft.reply)}
                     className={cn(buttonVariants({ size: "sm" }), "w-fit")}
                   >
-                    <IconMail aria-hidden="true" />
+                    <IconMail data-icon="inline-start" aria-hidden="true" />
                     Open in email app
                   </a>
                 </div>
@@ -946,7 +959,11 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                     className={buttonVariants({ size: "sm" })}
                   >
                     Sign in
-                    <IconArrowUpRight className="size-4" stroke={1.5} />
+                    <IconArrowUpRight
+                      data-icon="inline-end"
+                      className="size-4"
+                      stroke={1.5}
+                    />
                   </Link>
                 </div>
               )}
@@ -957,47 +974,45 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                       Your cart is empty.
                     </p>
                   ) : (
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-                        <tr>
-                          <th className="px-3 py-2 font-medium">Item</th>
-                          <th className="px-3 py-2 text-right font-medium">
-                            Qty
-                          </th>
-                          <th className="px-3 py-2 text-right font-medium">
+                    <Table>
+                      <TableHeader className="bg-muted/50">
+                        <TableRow>
+                          <TableHead className="px-3">Item</TableHead>
+                          <TableHead className="px-3 text-right">Qty</TableHead>
+                          <TableHead className="px-3 text-right">
                             Subtotal
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {cart.items.map((item) => (
-                          <tr key={item.productId}>
-                            <td className="px-3 py-2">
+                          <TableRow key={item.productId}>
+                            <TableCell className="px-3 whitespace-normal">
                               {item.name}
                               <span className="block text-xs text-muted-foreground">
                                 {peso.format(item.price)} each
                               </span>
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums">
+                            </TableCell>
+                            <TableCell className="px-3 text-right tabular-nums">
                               {item.quantity}
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums">
+                            </TableCell>
+                            <TableCell className="px-3 text-right tabular-nums">
                               {peso.format(item.subtotal)}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                      <tfoot className="border-t font-medium">
-                        <tr>
-                          <td className="px-3 py-2" colSpan={2}>
+                      </TableBody>
+                      <TableFooter>
+                        <TableRow>
+                          <TableCell className="px-3" colSpan={2}>
                             Items total
-                          </td>
-                          <td className="px-3 py-2 text-right tabular-nums">
+                          </TableCell>
+                          <TableCell className="px-3 text-right tabular-nums">
                             {peso.format(cart.total)}
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
+                          </TableCell>
+                        </TableRow>
+                      </TableFooter>
+                    </Table>
                   )}
                   <Link
                     href="/?cart=open"
@@ -1210,9 +1225,7 @@ export function SugarChat() {
     setIsPreviewOpen(true);
   }, []);
 
-  async function handleImageSelect(
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) {
+  async function handleImageSelect(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const files = Array.from(input.files ?? []).filter((file) =>
       file.type.startsWith("image/"),
@@ -1325,12 +1338,10 @@ export function SugarChat() {
 
         <div className="mx-auto w-full max-w-175 px-4 pt-2 @md:px-8">
           {error && (
-            <p
-              role="alert"
-              className="mb-2 rounded-2xl bg-muted px-4 py-2.5 text-sm text-muted-foreground"
-            >
-              {sugarErrorMessage(error)}
-            </p>
+            <Alert className="mb-2">
+              <IconAlertCircle aria-hidden="true" />
+              <AlertDescription>{sugarErrorMessage(error)}</AlertDescription>
+            </Alert>
           )}
           <form ref={formRef} onSubmit={onSubmit} className="w-full">
             <Input

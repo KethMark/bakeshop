@@ -24,7 +24,11 @@ export function SugarPageHeader() {
         className="justify-self-start rounded-md"
         onClick={goBack}
       >
-        <IconArrowLeft className="size-4" stroke={1.5} />
+        <IconArrowLeft
+          data-icon="inline-start"
+          className="size-4"
+          stroke={1.5}
+        />
         Back
       </Button>
       <div className="flex items-center gap-2">

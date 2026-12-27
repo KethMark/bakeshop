@@ -126,7 +126,10 @@ export function OrdersMap({ orders }: { orders: Order[] }) {
                         buttonVariants({ variant: "outline", size: "sm" }),
                       )}
                     >
-                      <IconNavigation aria-hidden="true" />
+                      <IconNavigation
+                        data-icon="inline-start"
+                        aria-hidden="true"
+                      />
                       Directions
                     </a>
                   )}

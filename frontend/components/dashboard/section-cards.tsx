@@ -118,12 +118,12 @@ export function SectionCards() {
         badge={
           needsRestock > 0 ? (
             <Badge variant="outline" className={`shrink-0 ${badgeTones.alert}`}>
-              <IconAlertTriangle />
+              <IconAlertTriangle data-icon="inline-start" />
               Alert
             </Badge>
           ) : (
             <Badge variant="outline" className={`shrink-0 ${badgeTones.up}`}>
-              <IconCircleCheck />
+              <IconCircleCheck data-icon="inline-start" />
               All good
             </Badge>
           )
@@ -197,7 +197,11 @@ export function ChangeBadge({
       variant="outline"
       className={`shrink-0 tabular-nums ${good ? badgeTones.up : badgeTones.down}`}
     >
-      {up ? <IconTrendingUp /> : <IconTrendingDown />}
+      {up ? (
+        <IconTrendingUp data-icon="inline-start" />
+      ) : (
+        <IconTrendingDown data-icon="inline-start" />
+      )}
       {change > 0 ? "+" : ""}
       {change}
       {suffix}
