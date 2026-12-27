@@ -149,7 +149,11 @@ function CustomerDetailView({ customer }: { customer: CustomerDetail }) {
       </header>
 
       {customer.block && (
-        <Alert variant="destructive" role="status">
+        <Alert
+          variant="destructive"
+          role="status"
+          className="border-destructive/30 bg-destructive/5"
+        >
           <IconBan aria-hidden="true" />
           <AlertTitle>
             Blocked on {formatDate(customer.block.blockedAt)} ·{" "}
