@@ -7,16 +7,17 @@ import { IconCake, IconMapPin, IconStar } from "@tabler/icons-react";
 import { CakeMessage } from "@/components/bakeshop/cake-message";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { Stars } from "@/components/bakeshop/star-rating";
-import { Button, buttonVariants } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { drawerToast } from "@/components/ui/toast";
 import {
   cancelOrderErrorMessage,
@@ -77,8 +78,7 @@ export function OrderCard({ order, onRate }: OrderCardProps) {
             {order.orderId}
           </h2>
           <p className="text-xs text-muted-foreground">
-            {placedAt.format(new Date(order.createdAt))} ·{" "}
-            {paymentText(order)}
+            {placedAt.format(new Date(order.createdAt))} · {paymentText(order)}
           </p>
         </div>
 
@@ -238,38 +238,36 @@ export function CancelOrder({
         Cancel order
       </Button>
 
-      <Dialog
+      <AlertDialog
         open={open}
         onOpenChange={(next) => {
           if (!cancel.isPending) setOpen(next);
         }}
       >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Cancel {order.orderId}?</DialogTitle>
-            <DialogDescription>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel {order.orderId}?</AlertDialogTitle>
+            <AlertDialogDescription>
               We won&apos;t bake or deliver this order. You can&apos;t undo
               this, but you can always order again.
               {order.payment?.paid &&
                 ` We'll send your ${peso.format(order.total)} back.`}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose
-              render={<Button variant="outline" disabled={cancel.isPending} />}
-            >
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancel.isPending}>
               Keep order
-            </DialogClose>
-            <Button
+            </AlertDialogCancel>
+            <AlertDialogAction
               variant="destructive"
               onClick={handleCancel}
               disabled={cancel.isPending}
             >
               Cancel order
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

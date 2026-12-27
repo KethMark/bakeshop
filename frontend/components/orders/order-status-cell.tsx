@@ -3,16 +3,16 @@
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -146,43 +146,36 @@ export function OrderStatusCell({ order }: { order: Order }) {
         </SelectContent>
       </Select>
 
-      <Dialog
+      <AlertDialog
         open={confirming !== null}
         onOpenChange={(open) => {
           if (!open && !updateStatus.isPending) setConfirming(null);
         }}
       >
-        <DialogContent className="sm:max-w-sm">
+        <AlertDialogContent>
           {asked && (
             <>
-              <DialogHeader>
-                <DialogTitle>{asked.title}</DialogTitle>
-                <DialogDescription>{asked.body}</DialogDescription>
-              </DialogHeader>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{asked.title}</AlertDialogTitle>
+                <AlertDialogDescription>{asked.body}</AlertDialogDescription>
+              </AlertDialogHeader>
 
-              <DialogFooter>
-                <DialogClose
-                  render={
-                    <Button
-                      variant="outline"
-                      disabled={updateStatus.isPending}
-                    />
-                  }
-                >
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={updateStatus.isPending}>
                   Keep as {order.status}
-                </DialogClose>
-                <Button
+                </AlertDialogCancel>
+                <AlertDialogAction
                   variant={confirming === "Cancelled" ? "destructive" : "default"}
                   onClick={() => confirming && changeTo(confirming)}
                   disabled={updateStatus.isPending}
                 >
                   {asked.action}
-                </Button>
-              </DialogFooter>
+                </AlertDialogAction>
+              </AlertDialogFooter>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

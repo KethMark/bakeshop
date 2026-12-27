@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { IconArrowRight } from "@tabler/icons-react";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
   InputGroupAddon,
@@ -113,7 +114,10 @@ export default function LoginPage() {
       setResendIn(RESEND_WAIT);
       return true;
     } catch (error) {
-      const { status, code } = (error ?? {}) as { status?: number; code?: string };
+      const { status, code } = (error ?? {}) as {
+        status?: number;
+        code?: string;
+      };
       drawerToast.add(
         code === "ACCOUNT_BLOCKED"
           ? { title: blockedMessage, type: "error", timeout: 0 }
@@ -200,40 +204,41 @@ export default function LoginPage() {
                 To get started, <br /> sign in below
               </p>
 
-              <form onSubmit={submitEmail} noValidate className="space-y-2">
-                <InputGroup className="h-11">
-                  <InputGroupInput
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    aria-label="Email"
-                    placeholder="Enter your email"
-                    value={email}
-                    onChange={(event) => {
-                      setEmail(event.target.value);
-                      setEmailError(null);
-                    }}
-                    aria-invalid={emailError !== null}
-                    aria-describedby={emailError ? "email-error" : undefined}
-                    className="pl-3"
-                  />
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton
-                      type="submit"
-                      variant="default"
-                      size="icon-sm"
-                      aria-label="Send sign-in code"
-                      disabled={sending}
-                    >
-                      <IconArrowRight />
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                </InputGroup>
-                {emailError && (
-                  <p id="email-error" className="text-destructive text-sm">
-                    {emailError}
-                  </p>
-                )}
+              <form onSubmit={submitEmail} noValidate>
+                <Field data-invalid={emailError !== null} className="gap-2">
+                  <FieldLabel htmlFor="email" className="sr-only">
+                    Email
+                  </FieldLabel>
+                  <InputGroup className="h-11">
+                    <InputGroupInput
+                      id="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="Enter your email"
+                      value={email}
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+                        setEmailError(null);
+                      }}
+                      aria-invalid={emailError !== null}
+                      aria-describedby={emailError ? "email-error" : undefined}
+                      className="pl-3"
+                    />
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupButton
+                        type="submit"
+                        variant="default"
+                        size="icon-sm"
+                        aria-label="Send sign-in code"
+                        disabled={sending}
+                      >
+                        <IconArrowRight />
+                      </InputGroupButton>
+                    </InputGroupAddon>
+                  </InputGroup>
+                  <FieldError id="email-error">{emailError}</FieldError>
+                </Field>
               </form>
 
               <div className="text-muted-foreground flex items-center gap-3 text-xs before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
@@ -299,56 +304,58 @@ export default function LoginPage() {
               >
                 {/* One real input over six boxes, so paste and the phone's
                     "from Messages/Mail" code suggestion both work */}
-                <div className="relative mx-auto w-fit">
-                  <div aria-hidden className="flex gap-2">
-                    {Array.from({ length: CODE_LENGTH }, (_, index) => {
-                      const active =
-                        index === Math.min(code.length, CODE_LENGTH - 1);
-                      return (
-                        <div
-                          key={index}
-                          className={cn(
-                            "bg-input/50 flex h-13 w-11 items-center justify-center rounded-xl border border-transparent text-xl font-semibold",
-                            codeError
-                              ? "border-destructive ring-destructive/20 ring-3"
-                              : active &&
-                                  codeFocused &&
-                                  "border-ring ring-ring/30 ring-3",
-                          )}
-                        >
-                          {code[index] ?? ""}
-                        </div>
-                      );
-                    })}
+                <Field
+                  data-invalid={codeError !== null}
+                  className="items-center *:w-fit"
+                >
+                  <FieldLabel htmlFor="code" className="sr-only">
+                    6-digit code
+                  </FieldLabel>
+                  <div className="relative">
+                    <div aria-hidden className="flex gap-2">
+                      {Array.from({ length: CODE_LENGTH }, (_, index) => {
+                        const active =
+                          index === Math.min(code.length, CODE_LENGTH - 1);
+                        return (
+                          <div
+                            key={index}
+                            className={cn(
+                              "bg-input/50 flex h-13 w-11 items-center justify-center rounded-xl border border-transparent text-xl font-semibold",
+                              codeError
+                                ? "border-destructive ring-destructive/20 ring-3"
+                                : active &&
+                                    codeFocused &&
+                                    "border-ring ring-ring/30 ring-3",
+                            )}
+                          >
+                            {code[index] ?? ""}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <input
+                      id="code"
+                      ref={codeInput}
+                      autoFocus
+                      value={code}
+                      onChange={(event) => changeCode(event.target.value)}
+                      onFocus={() => setCodeFocused(true)}
+                      onBlur={() => setCodeFocused(false)}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]*"
+                      maxLength={CODE_LENGTH}
+                      aria-invalid={codeError !== null}
+                      aria-describedby={codeError ? "code-error" : undefined}
+                      disabled={verifying}
+                      className="absolute inset-0 rounded-xl text-transparent caret-transparent opacity-0 outline-none"
+                    />
                   </div>
-                  <input
-                    ref={codeInput}
-                    autoFocus
-                    value={code}
-                    onChange={(event) => changeCode(event.target.value)}
-                    onFocus={() => setCodeFocused(true)}
-                    onBlur={() => setCodeFocused(false)}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    pattern="[0-9]*"
-                    maxLength={CODE_LENGTH}
-                    aria-label="6-digit code"
-                    aria-invalid={codeError !== null}
-                    aria-describedby={codeError ? "code-error" : undefined}
-                    disabled={verifying}
-                    className="absolute inset-0 rounded-xl text-transparent caret-transparent opacity-0 outline-none"
-                  />
-                </div>
 
-                {codeError && (
-                  <p
-                    id="code-error"
-                    role="alert"
-                    className="text-destructive text-center text-sm"
-                  >
+                  <FieldError id="code-error" className="text-center">
                     {codeError}
-                  </p>
-                )}
+                  </FieldError>
+                </Field>
 
                 <Button
                   type="submit"

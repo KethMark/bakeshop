@@ -4,6 +4,12 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from "@/components/ui/field";
+import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
@@ -44,44 +50,44 @@ export function DropOffRange() {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
-    >
-      <div className="min-w-0">
-        <label htmlFor="drop-off-range" className="text-sm font-medium">
-          Drop-off range
-        </label>
-        <p className="text-xs text-muted-foreground">
-          Riders can mark an order delivered only this close to the
-          customer&apos;s pin. From 25 to 1000 m.
-        </p>
-      </div>
-      <div className="flex items-center gap-2">
-        <InputGroup className="w-28">
-          <InputGroupInput
-            id="drop-off-range"
-            type="number"
-            inputMode="numeric"
-            min={25}
-            max={1000}
-            required
-            value={value}
-            disabled={saved === undefined}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <InputGroupAddon align="inline-end">
-            <InputGroupText>m</InputGroupText>
-          </InputGroupAddon>
-        </InputGroup>
-        <Button
-          type="submit"
-          variant="outline"
-          disabled={draft === null || save.isPending}
-        >
-          Save
-        </Button>
-      </div>
+    <form onSubmit={submit} className="rounded-lg border p-4">
+      <Field
+        orientation="horizontal"
+        className="flex-wrap has-[>[data-slot=field-content]]:items-center"
+      >
+        <FieldContent className="min-w-0 flex-auto">
+          <FieldLabel htmlFor="drop-off-range">Drop-off range</FieldLabel>
+          <FieldDescription className="text-xs">
+            Riders can mark an order delivered only this close to the
+            customer&apos;s pin. From 25 to 1000 m.
+          </FieldDescription>
+        </FieldContent>
+        <div className="flex items-center gap-2">
+          <InputGroup className="w-28">
+            <InputGroupInput
+              id="drop-off-range"
+              type="number"
+              inputMode="numeric"
+              min={25}
+              max={1000}
+              required
+              value={value}
+              disabled={saved === undefined}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>m</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={draft === null || save.isPending}
+          >
+            Save
+          </Button>
+        </div>
+      </Field>
     </form>
   );
 }

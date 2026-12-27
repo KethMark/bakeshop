@@ -11,6 +11,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { drawerToast } from "@/components/ui/toast";
 import { shrinkPhoto } from "@/lib/ai";
@@ -140,166 +150,174 @@ export function ReviewForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="wrap-anywhere">Review {productName}</DialogTitle>
+        <DialogTitle className="wrap-anywhere">
+          Review {productName}
+        </DialogTitle>
         <DialogDescription>
           Your name shows as &ldquo;{displayName}&rdquo;.
         </DialogDescription>
       </DialogHeader>
 
-      <form noValidate onSubmit={handleSave} className="grid gap-4">
-        <fieldset className="grid gap-1">
-          <legend className="mb-1 text-sm font-medium">Your rating</legend>
+      <form noValidate onSubmit={handleSave}>
+        <FieldGroup className="gap-4">
+          <FieldSet>
+            <FieldLegend variant="label" className="mb-2">
+              Your rating
+            </FieldLegend>
+            <Field data-invalid={ratingError} className="gap-1">
+              <StarPicker
+                value={rating}
+                onChange={(star) => {
+                  setRating(star);
+                  setRatingError(false);
+                }}
+                errorId={ratingError ? "rating-error" : undefined}
+              />
 
-          <StarPicker
-            value={rating}
-            onChange={(star) => {
-              setRating(star);
-              setRatingError(false);
-            }}
-            errorId={ratingError ? "rating-error" : undefined}
-          />
+              {ratingError && (
+                <FieldError id="rating-error">
+                  Pick from 1 to 5 stars.
+                </FieldError>
+              )}
+            </Field>
+          </FieldSet>
 
-          {ratingError && (
-            <p id="rating-error" role="alert" className="text-xs text-destructive">
-              Pick from 1 to 5 stars.
-            </p>
-          )}
-        </fieldset>
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor="review-comment">Comment (optional)</FieldLabel>
+            <Textarea
+              id="review-comment"
+              value={comment}
+              maxLength={MAX_COMMENT_LENGTH}
+              onChange={(event) => setComment(event.target.value)}
+              placeholder="How was it? Taste, freshness, packaging..."
+              aria-describedby="review-comment-count"
+              className="min-h-20 rounded-md text-sm"
+            />
+            <FieldDescription
+              id="review-comment-count"
+              className="text-right text-xs tabular-nums"
+            >
+              {comment.length} / {MAX_COMMENT_LENGTH}
+            </FieldDescription>
+          </Field>
 
-        <div className="grid gap-1">
-          <label htmlFor="review-comment" className="text-sm font-medium">
-            Comment (optional)
-          </label>
-          <Textarea
-            id="review-comment"
-            value={comment}
-            maxLength={MAX_COMMENT_LENGTH}
-            onChange={(event) => setComment(event.target.value)}
-            placeholder="How was it? Taste, freshness, packaging..."
-            aria-describedby="review-comment-count"
-            className="min-h-20 rounded-md text-sm"
-          />
-          <p
-            id="review-comment-count"
-            className="text-right text-xs text-muted-foreground tabular-nums"
-          >
-            {comment.length} / {MAX_COMMENT_LENGTH}
-          </p>
-        </div>
-
-        <div className="grid gap-2">
-          <div className="flex items-baseline justify-between">
-            <span id="review-photos-label" className="text-sm font-medium">
-              Photos (optional)
-            </span>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {photoCount} / {MAX_REVIEW_PHOTOS}
-            </span>
-          </div>
-
-          <div
-            role="group"
+          <Field
             aria-labelledby="review-photos-label"
             aria-describedby="review-photos-hint"
-            className="flex flex-wrap gap-2.5"
+            className="gap-2"
           >
-            {[
-              ...keptPhotos.map((photo) => ({
-                url: photo.url,
-                remove: () =>
-                  setKeptPhotos((photos) =>
-                    photos.filter((kept) => kept.key !== photo.key),
-                  ),
-              })),
-              ...newPhotos.map((photo) => ({
-                url: photo.url,
-                remove: () => removeNewPhoto(photo.url),
-              })),
-            ].map((photo, index) => (
-              <div key={photo.url} className="relative size-19">
-                <div className="relative size-full overflow-hidden rounded-md border bg-muted">
-                  <Image
-                    src={photo.url}
-                    alt={`Photo ${index + 1}`}
-                    fill
-                    sizes="76px"
-                    unoptimized
-                    className="object-cover"
-                  />
+            <div className="flex items-baseline justify-between">
+              <FieldTitle id="review-photos-label">
+                Photos (optional)
+              </FieldTitle>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {photoCount} / {MAX_REVIEW_PHOTOS}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              {[
+                ...keptPhotos.map((photo) => ({
+                  url: photo.url,
+                  remove: () =>
+                    setKeptPhotos((photos) =>
+                      photos.filter((kept) => kept.key !== photo.key),
+                    ),
+                })),
+                ...newPhotos.map((photo) => ({
+                  url: photo.url,
+                  remove: () => removeNewPhoto(photo.url),
+                })),
+              ].map((photo, index) => (
+                <div key={photo.url} className="relative size-19">
+                  <div className="relative size-full overflow-hidden rounded-md border bg-muted">
+                    <Image
+                      src={photo.url}
+                      alt={`Photo ${index + 1}`}
+                      fill
+                      sizes="76px"
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    onClick={photo.remove}
+                    disabled={isBusy}
+                    aria-label={`Remove photo ${index + 1}`}
+                    className="absolute -top-1.5 -right-1.5 size-5.5 rounded-full border-2 border-background"
+                  >
+                    <IconX />
+                  </Button>
                 </div>
+              ))}
+
+              {photoCount < MAX_REVIEW_PHOTOS && (
                 <Button
                   type="button"
-                  size="icon-xs"
-                  onClick={photo.remove}
+                  variant="outline"
+                  onClick={() => photoInputRef.current?.click()}
                   disabled={isBusy}
-                  aria-label={`Remove photo ${index + 1}`}
-                  className="absolute -top-1.5 -right-1.5 size-5.5 rounded-full border-2 border-background"
+                  className="size-19 flex-col gap-1 rounded-md border-[1.5px] border-dashed border-muted-foreground/30 text-[11px] font-normal text-muted-foreground"
                 >
-                  <IconX />
+                  <IconPhotoPlus
+                    className="size-5"
+                    stroke={1.6}
+                    aria-hidden="true"
+                  />
+                  Add photo
                 </Button>
-              </div>
-            ))}
+              )}
+              <input
+                ref={photoInputRef}
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => {
+                  void addPhotos(event.target.files);
+                  event.target.value = "";
+                }}
+              />
+            </div>
+            <FieldDescription id="review-photos-hint" className="text-xs">
+              Up to {MAX_REVIEW_PHOTOS} photos. JPEG, PNG or WebP.
+            </FieldDescription>
+          </Field>
 
-            {photoCount < MAX_REVIEW_PHOTOS && (
+          <div className="flex items-center gap-2">
+            {existing && (
               <Button
                 type="button"
-                variant="outline"
-                onClick={() => photoInputRef.current?.click()}
+                variant={confirmingDelete ? "destructive" : "ghost"}
+                className={cn(
+                  "mr-auto rounded-md",
+                  !confirmingDelete && "text-destructive",
+                )}
                 disabled={isBusy}
-                className="size-19 flex-col gap-1 rounded-md border-[1.5px] border-dashed border-muted-foreground/30 text-[11px] font-normal text-muted-foreground"
+                onClick={handleDelete}
               >
-                <IconPhotoPlus className="size-5" stroke={1.6} aria-hidden="true" />
-                Add photo
+                {confirmingDelete ? "Confirm delete" : "Delete review"}
               </Button>
             )}
-            <input
-              ref={photoInputRef}
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => {
-                void addPhotos(event.target.files);
-                event.target.value = "";
-              }}
-            />
-          </div>
-          <p id="review-photos-hint" className="text-xs text-muted-foreground">
-            Up to {MAX_REVIEW_PHOTOS} photos. JPEG, PNG or WebP.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2">
-          {existing && (
             <Button
               type="button"
-              variant={confirmingDelete ? "destructive" : "ghost"}
-              className={cn(
-                "mr-auto rounded-md",
-                !confirmingDelete && "text-destructive",
-              )}
+              variant="outline"
+              className="ml-auto rounded-md"
               disabled={isBusy}
-              onClick={handleDelete}
+              onClick={onDone}
             >
-              {confirmingDelete ? "Confirm delete" : "Delete review"}
+              Cancel
             </Button>
-          )}
-
-          <Button
-            type="button"
-            variant="outline"
-            className="ml-auto rounded-md"
-            disabled={isBusy}
-            onClick={onDone}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" className="rounded-md" disabled={isBusy}>
-            Save review
-          </Button>
-        </div>
+            <Button type="submit" className="rounded-md" disabled={isBusy}>
+              Save review
+            </Button>
+          </div>
+        </FieldGroup>
       </form>
     </>
   );

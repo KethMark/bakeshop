@@ -32,6 +32,8 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Message, MessageAvatar, MessageContent } from "../ui/message";
 import { motion, useReducedMotion } from "motion/react";
@@ -1441,9 +1443,12 @@ export function SugarChat() {
             }}
           >
             <DialogContent className="w-[calc(100vw-3rem)] max-h-[calc(100dvh-1rem)] max-w-5xl gap-3 overflow-y-auto border-none bg-background/95 p-3 shadow-xl sm:gap-6 sm:p-4 [&_button]:cursor-pointer">
-              <DialogDescription className="sr-only">
-                Preview and download your attached image.
-              </DialogDescription>
+              <DialogHeader className="sr-only">
+                <DialogTitle>Image preview</DialogTitle>
+                <DialogDescription>
+                  Preview and download your attached image.
+                </DialogDescription>
+              </DialogHeader>
 
               {previewImage && (
                 <>
