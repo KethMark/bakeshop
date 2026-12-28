@@ -12,10 +12,10 @@ export function SugarChatSkeleton() {
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6">
         <Skeleton className="size-11 rounded-full" />
         <Skeleton className="h-6 w-48" />
-        <div className="flex flex-col items-center gap-2">
-          <Skeleton className="h-8 w-40 rounded-full" />
-          <Skeleton className="h-8 w-44 rounded-full" />
-          <Skeleton className="h-8 w-36 rounded-full" />
+        <div className="flex w-full max-w-72 flex-col gap-2">
+          <Skeleton className="h-10 w-full rounded-2xl" />
+          <Skeleton className="h-10 w-full rounded-2xl" />
+          <Skeleton className="h-10 w-full rounded-2xl" />
         </div>
       </div>
       <div className="space-y-3 px-4 pt-2 pb-3">

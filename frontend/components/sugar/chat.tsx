@@ -4,9 +4,14 @@ import { Chat, useChat } from "@ai-sdk/react";
 import {
   IconAlertCircle,
   IconArrowUp,
+  IconCake,
+  IconChartBar,
+  IconCookie,
   IconDownload,
   IconMail,
   IconMaximize,
+  IconMoped,
+  IconPackage,
   IconPlayerStopFilled,
   IconPlus,
   IconShoppingBag,
@@ -1195,14 +1200,14 @@ function greeting(hour: number | null, name?: string) {
 // What Sugar can help with, shown before the first message
 const suggestions = {
   admin: [
-    "What should I restock?",
-    "Which orders need a rider?",
-    "How did last week go?",
+    { icon: IconPackage, question: "What should I restock?" },
+    { icon: IconMoped, question: "Which orders need a rider?" },
+    { icon: IconChartBar, question: "How did last week go?" },
   ],
   customer: [
-    "Help me pick a treat",
-    "Where's my order?",
-    "Design a custom cake",
+    { icon: IconCookie, question: "Help me pick a treat" },
+    { icon: IconMoped, question: "Where's my order?" },
+    { icon: IconCake, question: "Design a custom cake" },
   ],
 };
 
@@ -1469,20 +1474,23 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
               </EmptyTitle>
             </EmptyHeader>
             {/* Waits for the session, so staff don't see the shop's questions */}
-            <EmptyContent className="min-h-25 gap-2">
+            <EmptyContent className="min-h-34 max-w-72 items-stretch gap-2">
               {!sessionPending &&
-                suggestions[isAdmin ? "admin" : "customer"].map((question) => (
-                  <Button
-                    key={question}
-                    type="button"
-                    variant="outline"
-                    className="rounded-full font-normal"
-                    disabled={isBusy}
-                    onClick={() => void sendMessage({ text: question })}
-                  >
-                    {question}
-                  </Button>
-                ))}
+                suggestions[isAdmin ? "admin" : "customer"].map(
+                  ({ icon: Icon, question }) => (
+                    <Button
+                      key={question}
+                      type="button"
+                      variant="outline"
+                      className="h-10 justify-start gap-2.5 px-3.5 font-normal"
+                      disabled={isBusy}
+                      onClick={() => void sendMessage({ text: question })}
+                    >
+                      <Icon className="text-brand-caramel" stroke={1.5} />
+                      {question}
+                    </Button>
+                  ),
+                )}
             </EmptyContent>
           </Empty>
         ) : (
