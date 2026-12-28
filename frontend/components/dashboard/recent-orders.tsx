@@ -44,7 +44,7 @@ export function RecentOrders() {
               columns={3}
               isPending={isPending}
               title={isError ? "Couldn't load orders" : "No orders yet"}
-              description={isError ? "Refresh to try again." : undefined}
+              isError={isError}
             />
           ) : (
             orders.map((order) => {

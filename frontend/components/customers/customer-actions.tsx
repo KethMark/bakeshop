@@ -103,7 +103,7 @@ export function BlockButton({ customer }: { customer: CustomerDetail }) {
       <DialogTrigger
         render={<Button variant="outline" className="text-destructive" />}
       >
-        <IconBan aria-hidden="true" />
+        <IconBan data-icon="inline-start" aria-hidden="true" />
         Block account
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

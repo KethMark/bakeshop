@@ -162,6 +162,8 @@ export function MyOrders() {
           <AlertTitle>Could not load your orders</AlertTitle>
           <AlertDescription>Refresh the page to try again.</AlertDescription>
         </Alert>
+      ) : all.length === 0 && cakeRequests.isLoadingError ? (
+        cakeRequestsError
       ) : all.length === 0 && requests.length === 0 ? (
         <EmptyCard
           icon={<IconReceipt aria-hidden="true" />}
@@ -171,6 +173,10 @@ export function MyOrders() {
         />
       ) : (
         <>
+          {cakeRequests.isLoadingError && (
+            <div className="mb-4">{cakeRequestsError}</div>
+          )}
+
           <div className="-mx-1 -mt-1 mb-3 overflow-x-auto p-1">
             <ToggleGroup
               aria-label="Filter orders"
@@ -184,7 +190,7 @@ export function MyOrders() {
                 <ToggleGroupItem
                   key={value}
                   value={value}
-                  className="rounded-full text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                  className="rounded-full text-xs aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                 >
                   {label}
                 </ToggleGroupItem>
@@ -251,6 +257,14 @@ export function MyOrders() {
   );
 }
 
+const cakeRequestsError = (
+  <Alert variant="destructive">
+    <IconAlertCircle aria-hidden="true" />
+    <AlertTitle>Could not load your custom cake requests</AlertTitle>
+    <AlertDescription>Refresh the page to try again.</AlertDescription>
+  </Alert>
+);
+
 type EmptyCardProps = {
   icon: ReactNode;
   title: string;
@@ -263,7 +277,9 @@ function EmptyCard({ icon, title, body, action }: EmptyCardProps) {
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">{icon}</EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyTitle>
+          <h2>{title}</h2>
+        </EmptyTitle>
         <EmptyDescription>{body}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

@@ -41,7 +41,7 @@ export function TopProducts() {
                   ? "Couldn't load best sellers"
                   : "No orders in the last 7 days"
               }
-              description={isError ? "Refresh to try again." : undefined}
+              isError={isError}
             />
           ) : (
             products.map((product) => (

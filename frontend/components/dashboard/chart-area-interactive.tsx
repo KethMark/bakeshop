@@ -1,8 +1,9 @@
 "use client";
 
-import { IconChartAreaLine } from "@tabler/icons-react";
+import { IconAlertCircle, IconChartAreaLine } from "@tabler/icons-react";
 import * as React from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Card,
   CardAction,
@@ -19,7 +20,6 @@ import {
 } from "@/components/ui/chart";
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -151,20 +151,19 @@ export function ChartAreaInteractive() {
       <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
         {isPending ? (
           <Skeleton className="h-62.5 w-full rounded-xl" />
-        ) : isError || !hasOrders ? (
+        ) : isError ? (
+          <Alert variant="destructive">
+            <IconAlertCircle aria-hidden="true" />
+            <AlertTitle>Couldn&apos;t load the chart</AlertTitle>
+            <AlertDescription>Refresh to try again.</AlertDescription>
+          </Alert>
+        ) : !hasOrders ? (
           <Empty className="h-62.5 border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <IconChartAreaLine aria-hidden="true" />
               </EmptyMedia>
-              <EmptyTitle>
-                {isError
-                  ? "Couldn't load the chart"
-                  : "No orders in this period yet"}
-              </EmptyTitle>
-              {isError && (
-                <EmptyDescription>Refresh to try again.</EmptyDescription>
-              )}
+              <EmptyTitle>No orders in this period yet</EmptyTitle>
             </EmptyHeader>
           </Empty>
         ) : (

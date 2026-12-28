@@ -80,7 +80,11 @@ export function ProductReviews({ product }: { product: Product }) {
                 />
               }
             >
-              <IconPencil className="size-3.5" aria-hidden="true" />
+              <IconPencil
+                data-icon="inline-start"
+                className="size-3.5"
+                aria-hidden="true"
+              />
               {mine.data.review ? "Edit your review" : "Write a review"}
             </DialogTrigger>
 

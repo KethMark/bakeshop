@@ -70,7 +70,9 @@ function saveErrorTitle(error: unknown) {
 
 // The admin Promotions page: slides the shop adds to the home page banner
 export function Promotions() {
-  const { data: products } = useProducts({ fresh: true });
+  const { data: products, isLoadingError: productsFailed } = useProducts({
+    fresh: true,
+  });
   const { data: promos, isError } = useAdminPromos();
   const [formOpen, setFormOpen] = useState(false);
   // A new key each time the form opens, so it starts empty
@@ -106,7 +108,7 @@ export function Promotions() {
         {newPromo}
       </div>
 
-      {isError ? (
+      {isError || productsFailed ? (
         <Alert variant="destructive">
           <IconAlertCircle aria-hidden="true" />
           <AlertTitle>Could not load promos</AlertTitle>

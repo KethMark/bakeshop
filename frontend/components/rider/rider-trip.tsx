@@ -15,7 +15,7 @@ import {
 } from "@tabler/icons-react";
 
 import { EmptyBanner } from "@/components/bakeshop/empty-banner";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -78,7 +78,7 @@ const MIN_ACCURACY = 100;
 // order, the next one on top with "Mark as delivered". Sharing the position
 // can't be turned off while an order is on the way.
 export function RiderTrip() {
-  const { data, isPending } = useRiderOrders();
+  const { data, isPending, isLoadingError } = useRiderOrders();
   const delivered = useMarkDelivered();
   const [chosenId, setChosenId] = useState<number | null>(null);
   // The stop being confirmed, kept while the dialog closes even after the
@@ -113,6 +113,21 @@ export function RiderTrip() {
   const { data: leg = null } = useRoute(sharing.position, home);
 
   if (isPending) return <Skeleton className="m-4 h-96 rounded-xl" />;
+
+  // Keeps trying on its own; a trip already on screen stays when it fails
+  if (isLoadingError) {
+    return (
+      <div className="px-4 py-6 sm:px-6">
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load your trip</AlertTitle>
+          <AlertDescription>
+            Check your signal and refresh the page to try again.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   if (!current) {
     return (

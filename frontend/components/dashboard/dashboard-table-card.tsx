@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { IconArrowUpRight, IconReceipt } from "@tabler/icons-react";
+import {
+  IconAlertCircle,
+  IconArrowUpRight,
+  IconReceipt,
+} from "@tabler/icons-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -67,33 +71,38 @@ export function DashboardTableCard({
 type TableStateRowsProps = {
   columns: number;
   isPending: boolean;
-  // Shown in one row when not loading, e.g. an error or "No orders yet"
+  isError: boolean;
+  // Shown in one row when not loading, e.g. "No orders yet"
   title: string;
-  description?: string;
 };
 
 // Placeholder rows while loading, or one message row
 export function TableStateRows({
   columns,
   isPending,
+  isError,
   title,
-  description,
 }: TableStateRowsProps) {
   if (!isPending) {
     return (
       <TableRow className="hover:bg-transparent">
         <TableCell colSpan={columns} className="whitespace-normal">
-          <Empty className="p-6">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <IconReceipt aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>{title}</EmptyTitle>
-              {description && (
-                <EmptyDescription>{description}</EmptyDescription>
-              )}
-            </EmptyHeader>
-          </Empty>
+          {isError ? (
+            <Alert variant="destructive">
+              <IconAlertCircle aria-hidden="true" />
+              <AlertTitle>{title}</AlertTitle>
+              <AlertDescription>Refresh to try again.</AlertDescription>
+            </Alert>
+          ) : (
+            <Empty className="p-6">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <IconReceipt aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>{title}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          )}
         </TableCell>
       </TableRow>
     );
