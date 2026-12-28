@@ -28,7 +28,9 @@ export default async function Admin({
         {/* Around the sidebar too, so its Concerns count updates with the page */}
         <AdminQueryProvider>
           <AppSidebar />
-          <SidebarInset>
+          {/* min-w-0 lets a wide table scroll in its own box, instead of
+              stretching the page under the sidebar */}
+          <SidebarInset className="min-w-0">
             <SiteHeader />
             <TooltipProvider>{children}</TooltipProvider>
             <SugarLauncher />
