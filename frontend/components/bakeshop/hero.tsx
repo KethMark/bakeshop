@@ -8,7 +8,7 @@ import {
   IconFlame,
   IconDiscount,
   IconHourglass,
-  IconMessageChatbot,
+  IconMessageCircle,
   IconMoped,
   IconSparkles,
   IconStarFilled,
@@ -683,7 +683,7 @@ function SugarTile() {
         </span>
       </span>
       <span className="inline-flex items-center gap-1 text-xs font-semibold lg:text-sm">
-        <IconMessageChatbot className="size-4" />
+        <IconMessageCircle className="size-4" />
         Chat now
       </span>
       <span

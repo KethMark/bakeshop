@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   IconArrowsDiagonal,
   IconEdit,
-  IconMessageChatbot,
+  IconMessageCircle,
   IconX,
 } from "@tabler/icons-react";
 
@@ -92,7 +92,7 @@ export function SugarLauncher() {
         {open ? (
           <IconX className="size-6!" stroke={1.5} />
         ) : (
-          <IconMessageChatbot className="size-6!" stroke={1.5} />
+          <IconMessageCircle className="size-6!" stroke={1.5} />
         )}
       </PopoverTrigger>
 
