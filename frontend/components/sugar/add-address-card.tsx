@@ -22,7 +22,7 @@ export function AddAddressCard({ onSaved }: { onSaved: () => void }) {
     <div className="flex items-center justify-between gap-3 rounded-xl border p-3">
       <p className="text-sm">Add a delivery address to check out.</p>
       <Button type="button" size="sm" onClick={() => setOpen(true)}>
-        <IconMapPin className="size-4" stroke={1.5} />
+        <IconMapPin data-icon="inline-start" className="size-4" stroke={1.5} />
         Add address
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

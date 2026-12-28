@@ -2,9 +2,10 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { IconLock, IconReceipt } from "@tabler/icons-react";
+import { IconAlertCircle, IconLock, IconReceipt } from "@tabler/icons-react";
 
 import { ReviewForm } from "@/components/bakeshop/review-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,7 +16,16 @@ import {
 } from "@/components/ui/breadcrumb";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSession } from "@/lib/auth";
 import { useMyCakeRequests } from "@/lib/custom-cakes";
 import {
@@ -141,48 +151,51 @@ export function MyOrders() {
         </div>
       ) : !session ? (
         <EmptyCard
-          icon={<IconLock className="size-7" stroke={1.5} />}
+          icon={<IconLock aria-hidden="true" />}
           title="Sign in to see your orders"
           body="Track deliveries and rate what you received."
           action={{ href: "/login", label: "Sign in" }}
         />
       ) : orders.isError ? (
-        <p
-          role="alert"
-          className="rounded-xl border p-5 text-sm text-destructive"
-        >
-          Could not load your orders. Refresh the page to try again.
-        </p>
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load your orders</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
+      ) : all.length === 0 && cakeRequests.isLoadingError ? (
+        cakeRequestsError
       ) : all.length === 0 && requests.length === 0 ? (
         <EmptyCard
-          icon={<IconReceipt className="size-7" stroke={1.5} />}
+          icon={<IconReceipt aria-hidden="true" />}
           title="No orders yet"
           body="Your orders and their status will show here."
           action={{ href: "/", label: "Start shopping" }}
         />
       ) : (
         <>
-          <div
-            role="group"
-            aria-label="Filter orders"
-            className="mb-4 flex gap-2 overflow-x-auto pb-1"
-          >
-            {filters.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-                className={cn(
-                  "shrink-0 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors",
-                  filter === value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted",
-                )}
-              >
-                {label}
-              </button>
-            ))}
+          {cakeRequests.isLoadingError && (
+            <div className="mb-4">{cakeRequestsError}</div>
+          )}
+
+          <div className="-mx-1 -mt-1 mb-3 overflow-x-auto p-1">
+            <ToggleGroup
+              aria-label="Filter orders"
+              variant="outline"
+              size="sm"
+              value={[filter]}
+              // Tapping the picked filter again keeps it on
+              onValueChange={([value]) => value && setFilter(value as Filter)}
+            >
+              {filters.map(({ value, label }) => (
+                <ToggleGroupItem
+                  key={value}
+                  value={value}
+                  className="rounded-full text-xs aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
+                  {label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
 
           {shownRequests.length > 0 && (
@@ -195,13 +208,20 @@ export function MyOrders() {
 
           {shown.length === 0 ? (
             shownRequests.length > 0 ? null : (
-              <p className="rounded-xl border p-5 text-sm text-muted-foreground">
-                {filter === "active"
-                  ? "Nothing in progress right now."
-                  : filter === "cancelled"
-                    ? "No cancelled orders."
-                    : "No delivered orders yet."}
-              </p>
+              <Empty className="border">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <IconReceipt aria-hidden="true" />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {filter === "active"
+                      ? "Nothing in progress right now"
+                      : filter === "cancelled"
+                        ? "No cancelled orders"
+                        : "No delivered orders yet"}
+                  </EmptyTitle>
+                </EmptyHeader>
+              </Empty>
             )
           ) : (
             <div className="space-y-4">
@@ -237,6 +257,14 @@ export function MyOrders() {
   );
 }
 
+const cakeRequestsError = (
+  <Alert variant="destructive">
+    <IconAlertCircle aria-hidden="true" />
+    <AlertTitle>Could not load your custom cake requests</AlertTitle>
+    <AlertDescription>Refresh the page to try again.</AlertDescription>
+  </Alert>
+);
+
 type EmptyCardProps = {
   icon: ReactNode;
   title: string;
@@ -246,16 +274,22 @@ type EmptyCardProps = {
 
 function EmptyCard({ icon, title, body, action }: EmptyCardProps) {
   return (
-    <section className="flex flex-col items-center gap-2 rounded-xl border px-6 py-12 text-center">
-      <span className="text-muted-foreground">{icon}</span>
-      <h2 className="text-base font-semibold">{title}</h2>
-      <p className="text-sm text-muted-foreground">{body}</p>
-      <Link
-        href={action.href}
-        className={cn(buttonVariants(), "mt-2 rounded-full px-5")}
-      >
-        {action.label}
-      </Link>
-    </section>
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">{icon}</EmptyMedia>
+        <EmptyTitle>
+          <h2>{title}</h2>
+        </EmptyTitle>
+        <EmptyDescription>{body}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Link
+          href={action.href}
+          className={cn(buttonVariants(), "rounded-full px-5")}
+        >
+          {action.label}
+        </Link>
+      </EmptyContent>
+    </Empty>
   );
 }

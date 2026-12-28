@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -164,7 +165,9 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
           allergens: JSON.stringify(values.allergens),
           dietTags: JSON.stringify(values.dietTags),
           takesMessage:
-            values.takesMessage === null ? undefined : String(values.takesMessage),
+            values.takesMessage === null
+              ? undefined
+              : String(values.takesMessage),
         },
         {
           withCredentials: true,
@@ -192,7 +195,6 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
         form.setErrorMap({ onSubmit: { fields } });
         setStep(stepOf(first.field));
       }
-
     },
   });
 
@@ -218,7 +220,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
         render={
           trigger ?? (
             <Button className="rounded-md">
-              <IconPlus />
+              <IconPlus data-icon="inline-start" />
               <span>Add Product</span>
             </Button>
           )
@@ -333,11 +335,13 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                           sideOffset={4}
                           className="w-(--anchor-width)"
                         >
-                          {categories.map((category) => (
-                            <SelectItem key={category} value={category}>
-                              {category}
-                            </SelectItem>
-                          ))}
+                          <SelectGroup>
+                            {categories.map((category) => (
+                              <SelectItem key={category} value={category}>
+                                {category}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
                         </SelectContent>
                       </Select>
                       {isInvalid && (
@@ -416,13 +420,11 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                   <form.Field name="stock">
                     {(field) => {
                       const isInvalid =
-                        field.state.meta.isTouched &&
-                        !field.state.meta.isValid;
+                        field.state.meta.isTouched && !field.state.meta.isValid;
                       return (
                         <Field data-invalid={isInvalid} className="gap-1.5">
                           <FieldLabel htmlFor={field.name} className="gap-1">
-                            In stock{" "}
-                            <span className="text-destructive">*</span>
+                            In stock <span className="text-destructive">*</span>
                           </FieldLabel>
                           <Input
                             id={field.name}
@@ -431,9 +433,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                             placeholder="e.g. 4"
                             onBlur={field.handleBlur}
                             inputMode="numeric"
-                            onChange={(e) =>
-                              field.handleChange(e.target.value)
-                            }
+                            onChange={(e) => field.handleChange(e.target.value)}
                             className="rounded-md"
                             aria-invalid={isInvalid}
                           />
@@ -447,8 +447,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                   <form.Field name="parStock">
                     {(field) => {
                       const isInvalid =
-                        field.state.meta.isTouched &&
-                        !field.state.meta.isValid;
+                        field.state.meta.isTouched && !field.state.meta.isValid;
                       return (
                         <Field data-invalid={isInvalid} className="gap-1.5">
                           <FieldLabel htmlFor={field.name} className="gap-1">
@@ -462,9 +461,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
                             placeholder="e.g. 20"
                             onBlur={field.handleBlur}
                             inputMode="numeric"
-                            onChange={(e) =>
-                              field.handleChange(e.target.value)
-                            }
+                            onChange={(e) => field.handleChange(e.target.value)}
                             className="rounded-md"
                             aria-invalid={isInvalid}
                           />
@@ -597,7 +594,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
               onClick={() => setStep(step - 1)}
               className="rounded-md"
             >
-              <IconArrowLeft stroke={1.5} />
+              <IconArrowLeft data-icon="inline-start" stroke={1.5} />
               Back
             </Button>
           )}
@@ -625,7 +622,7 @@ export function AddProduct({ category, trigger }: AddProductProps = {}) {
               className="ml-auto flex-1 rounded-md sm:flex-none"
             >
               Next: {steps[step + 1].title}
-              <IconArrowRight stroke={1.5} />
+              <IconArrowRight data-icon="inline-end" stroke={1.5} />
             </Button>
           )}
         </DialogFooter>

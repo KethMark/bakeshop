@@ -103,7 +103,7 @@ function StepActions({
 
     return step.done ? (
       <Badge variant="outline" className={doneBadge}>
-        <IconCheck /> Par level set
+        <IconCheck data-icon="inline-start" /> Par level set
       </Badge>
     ) : (
       <ParLevelDialog
@@ -125,7 +125,7 @@ function StepActions({
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
           {page.label}
-          <IconArrowUpRight />
+          <IconArrowUpRight data-icon="inline-end" />
         </Link>
       )}
       <Button

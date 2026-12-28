@@ -1,14 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { IconMapPin } from "@tabler/icons-react";
+import { IconAlertCircle, IconMapPin } from "@tabler/icons-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import {
   Item,
   ItemActions,
@@ -17,11 +14,7 @@ import {
   ItemMedia,
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  pickAddress,
-  useAddresses,
-  type SavedAddress,
-} from "@/lib/addresses";
+import { pickAddress, useAddresses, type SavedAddress } from "@/lib/addresses";
 import { type AddressFormValues } from "@/lib/checkout-schema";
 import { isDeliveryLocation } from "@/lib/delivery-locations";
 import { cn } from "@/lib/utils";
@@ -139,13 +132,13 @@ export function CheckoutAddress({
 
   if (isLoadingError) {
     return (
-      <p
-        role="alert"
-        className="rounded-xl border p-5 text-xs text-destructive"
-      >
-        Could not load your addresses. Make sure you&apos;re signed in, then
-        refresh.
-      </p>
+      <Alert variant="destructive">
+        <IconAlertCircle aria-hidden="true" />
+        <AlertTitle>Could not load your addresses</AlertTitle>
+        <AlertDescription>
+          Make sure you&apos;re signed in, then refresh.
+        </AlertDescription>
+      </Alert>
     );
   }
 

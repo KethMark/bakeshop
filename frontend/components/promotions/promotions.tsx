@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  IconAlertCircle,
   IconCalendar,
   IconDots,
   IconPencil,
@@ -15,6 +16,7 @@ import {
 import { EmptyBanner } from "@/components/bakeshop/empty-banner";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { Paged } from "@/components/customers/paged-list";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -31,6 +33,7 @@ import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -67,7 +70,9 @@ function saveErrorTitle(error: unknown) {
 
 // The admin Promotions page: slides the shop adds to the home page banner
 export function Promotions() {
-  const { data: products } = useProducts({ fresh: true });
+  const { data: products, isLoadingError: productsFailed } = useProducts({
+    fresh: true,
+  });
   const { data: promos, isError } = useAdminPromos();
   const [formOpen, setFormOpen] = useState(false);
   // A new key each time the form opens, so it starts empty
@@ -82,7 +87,7 @@ export function Promotions() {
         setFormOpen(true);
       }}
     >
-      <IconPlus />
+      <IconPlus data-icon="inline-start" />
       New promo
     </Button>
   );
@@ -103,10 +108,12 @@ export function Promotions() {
         {newPromo}
       </div>
 
-      {isError ? (
-        <p className="text-sm text-destructive">
-          Could not load promos. Refresh to try again.
-        </p>
+      {isError || productsFailed ? (
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load promos</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
       ) : !promos || !products ? (
         <Skeleton className="h-60 w-full rounded-xl" />
       ) : promos.length === 0 ? (
@@ -249,28 +256,30 @@ function PromoRow({
           }
         />
         <DropdownMenuContent align="end">
-          {!ended && (
-            <DropdownMenuItem onClick={openForm}>
-              <IconPencil stroke={1.5} />
-              Edit
+          <DropdownMenuGroup>
+            {!ended && (
+              <DropdownMenuItem onClick={openForm}>
+                <IconPencil stroke={1.5} />
+                Edit
+              </DropdownMenuItem>
+            )}
+            {/* On phones the button beside this menu is hidden */}
+            <DropdownMenuItem
+              className="sm:hidden"
+              disabled={setActive.isPending}
+              onClick={handleToggle}
+            >
+              <toggle.icon stroke={1.5} />
+              {toggle.label}
             </DropdownMenuItem>
-          )}
-          {/* On phones the button beside this menu is hidden */}
-          <DropdownMenuItem
-            className="sm:hidden"
-            disabled={setActive.isPending}
-            onClick={handleToggle}
-          >
-            <toggle.icon stroke={1.5} />
-            {toggle.label}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <IconTrash stroke={1.5} />
-            Delete
-          </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <IconTrash stroke={1.5} />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 

@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { IconPencil } from "@tabler/icons-react";
+import { IconPencil, IconStar } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth";
 import type { Product } from "@/lib/products";
@@ -78,7 +80,11 @@ export function ProductReviews({ product }: { product: Product }) {
                 />
               }
             >
-              <IconPencil className="size-3.5" aria-hidden="true" />
+              <IconPencil
+                data-icon="inline-start"
+                className="size-3.5"
+                aria-hidden="true"
+              />
               {mine.data.review ? "Edit your review" : "Write a review"}
             </DialogTrigger>
 
@@ -106,9 +112,16 @@ export function ProductReviews({ product }: { product: Product }) {
             Could not load reviews. Refresh the page to try again.
           </p>
         ) : allReviews.length === 0 ? (
-          <p className="border-t pt-3 text-xs text-muted-foreground">
-            Customers who receive this item can leave the first review.
-          </p>
+          <Empty className="rounded-none border-t border-solid p-6">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconStar aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyDescription>
+                Customers who receive this item can leave the first review.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <ul className="divide-y border-t">
             {allReviews.map((review) => (

@@ -3,11 +3,17 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { IconLoader2, IconPhotoUp, IconSparkles } from "@tabler/icons-react";
+import {
+  IconAlertCircle,
+  IconPhotoUp,
+  IconSparkles,
+} from "@tabler/icons-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { drawerToast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth";
 import {
@@ -65,12 +71,11 @@ export function CustomCakePage() {
           <Skeleton className="h-[36rem] rounded-xl" />
         </div>
       ) : options.isError ? (
-        <p
-          role="alert"
-          className="mt-6 rounded-xl border p-5 text-sm text-destructive"
-        >
-          Could not load the price list. Refresh the page to try again.
-        </p>
+        <Alert variant="destructive" className="mt-6">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load the price list</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
       ) : (
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
           <div className="flex flex-col gap-6">
@@ -164,7 +169,7 @@ function CakePhoto({ draft, signedIn, onRead }: CakePhotoProps) {
               className="absolute top-3 right-3 bg-background"
               onClick={() => inputRef.current?.click()}
             >
-              <IconPhotoUp /> Change photo
+              <IconPhotoUp data-icon="inline-start" /> Change photo
             </Button>
             {input}
           </div>
@@ -195,9 +200,10 @@ function CakePhoto({ draft, signedIn, onRead }: CakePhotoProps) {
         >
           {read.isPending ? (
             <>
-              <IconLoader2
-                className="size-8 animate-spin text-brand-caramel"
-                stroke={1.5}
+              <Spinner
+                aria-hidden="true"
+                className="size-8 text-brand-caramel"
+                strokeWidth={1.5}
               />
               <p className="text-sm font-semibold">
                 Sugar is reading your photo…
@@ -222,7 +228,7 @@ function CakePhoto({ draft, signedIn, onRead }: CakePhotoProps) {
                 className="rounded-full"
                 onClick={() => inputRef.current?.click()}
               >
-                <IconPhotoUp /> Choose a photo
+                <IconPhotoUp data-icon="inline-start" /> Choose a photo
               </Button>
             </>
           )}

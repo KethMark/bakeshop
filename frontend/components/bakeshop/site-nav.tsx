@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -121,11 +122,16 @@ function DesktopLinks() {
           <IconChevronDown className="size-4" stroke={1.5} />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-48">
-          {categoryLinks.map(({ href, label }) => (
-            <DropdownMenuItem key={href} render={<ProductsLink href={href} />}>
-              {label}
-            </DropdownMenuItem>
-          ))}
+          <DropdownMenuGroup>
+            {categoryLinks.map(({ href, label }) => (
+              <DropdownMenuItem
+                key={href}
+                render={<ProductsLink href={href} />}
+              >
+                {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -145,12 +151,12 @@ function DesktopLinks() {
       {pageLinks
         .filter(({ href }) => href !== "/orders")
         .map(({ href, label }) => (
-        <Suspense
-          key={href}
-          fallback={<PageLink href={href} label={label} current={false} />}
-        >
-          <CurrentPageLink href={href} label={label} />
-        </Suspense>
+          <Suspense
+            key={href}
+            fallback={<PageLink href={href} label={label} current={false} />}
+          >
+            <CurrentPageLink href={href} label={label} />
+          </Suspense>
         ))}
     </nav>
   );

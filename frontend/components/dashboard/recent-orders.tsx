@@ -43,11 +43,8 @@ export function RecentOrders() {
             <TableStateRows
               columns={3}
               isPending={isPending}
-              message={
-                isError
-                  ? "Couldn't load orders. Refresh to try again."
-                  : "No orders yet."
-              }
+              title={isError ? "Couldn't load orders" : "No orders yet"}
+              isError={isError}
             />
           ) : (
             orders.map((order) => {

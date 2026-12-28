@@ -1,7 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { IconMap, IconTable } from "@tabler/icons-react";
+import {
+  IconAlertCircle,
+  IconMap,
+  IconReceipt,
+  IconTable,
+} from "@tabler/icons-react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import {
@@ -14,7 +19,15 @@ import {
 } from "@/components/data-table/data-table-skeleton";
 import { OrderRiderCell } from "@/components/orders/order-rider-cell";
 import { OrdersMap } from "@/components/orders/orders-map";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAdminOrders } from "@/lib/admin-orders";
 import { isFinal } from "@/lib/order-status";
@@ -34,9 +47,11 @@ const loadingColumns: SkeletonColumn[] = [
 export default function Page() {
   const [view, setView] = useState("table");
   // The map follows the riders, so it refreshes every 15 seconds
-  const { data: orders, isPending, isError } = useAdminOrders(
-    view === "map" && 15_000,
-  );
+  const {
+    data: orders,
+    isPending,
+    isError,
+  } = useAdminOrders(view === "map" && 15_000);
 
   const columns = useMemo(
     () => createOrderColumns(productFilterOptions(orders ?? [])),
@@ -44,11 +59,7 @@ export default function Page() {
   );
 
   return (
-    <Tabs
-      value={view}
-      onValueChange={setView}
-      className="gap-6 p-4 lg:p-6"
-    >
+    <Tabs value={view} onValueChange={setView} className="gap-6 p-4 lg:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground">
@@ -75,16 +86,23 @@ export default function Page() {
       {isPending ? (
         <DataTableSkeleton columns={loadingColumns} />
       ) : isError ? (
-        <p
-          role="alert"
-          className="rounded-lg border p-5 text-sm text-destructive"
-        >
-          Could not load orders. Refresh the page to try again.
-        </p>
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load orders</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
       ) : orders.length === 0 ? (
-        <p className="rounded-lg border p-5 text-sm text-muted-foreground">
-          No orders yet. They&apos;ll show up here when customers check out.
-        </p>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <IconReceipt aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No orders yet</EmptyTitle>
+            <EmptyDescription>
+              They&apos;ll show up here when customers check out.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <>
           <TabsContent value="table">

@@ -106,6 +106,7 @@ export function Concerns() {
     <TableRow className="hover:bg-transparent">
       <TableCell colSpan={5} className="p-4 whitespace-normal">
         <EmptyBanner
+          className="border-0"
           title={
             query
               ? "No matches"
@@ -150,9 +151,6 @@ export function Concerns() {
           </TabsList>
         </Tabs>
         <InputGroup className="w-full @2xl/main:w-72">
-          <InputGroupAddon>
-            <IconSearch aria-hidden="true" />
-          </InputGroupAddon>
           <InputGroupInput
             type="search"
             aria-label="Search concerns"
@@ -160,6 +158,9 @@ export function Concerns() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
+          <InputGroupAddon>
+            <IconSearch aria-hidden="true" />
+          </InputGroupAddon>
         </InputGroup>
       </div>
 
@@ -483,7 +484,7 @@ function ConcernDetail({ concern }: { concern: AdminConcern }) {
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
               All from {concern.customer.name.split(" ")[0]}
-              <IconChevronRight aria-hidden="true" />
+              <IconChevronRight data-icon="inline-end" aria-hidden="true" />
             </Link>
             <Button
               variant="outline"
@@ -504,7 +505,7 @@ function ConcernDetail({ concern }: { concern: AdminConcern }) {
                   move("In progress", "Moved to In progress.");
               }}
             >
-              <IconMail aria-hidden="true" />
+              <IconMail data-icon="inline-start" aria-hidden="true" />
               Reply by email
             </a>
             {concern.status === "New" && (

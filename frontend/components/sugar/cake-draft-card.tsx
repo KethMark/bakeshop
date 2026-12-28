@@ -87,7 +87,7 @@ export function CakeDraftCard({
           )}
         >
           Open on the Custom cake page
-          <IconArrowUpRight />
+          <IconArrowUpRight data-icon="inline-end" />
         </Link>
       </div>
     </div>

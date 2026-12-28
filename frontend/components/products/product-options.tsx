@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -37,22 +38,24 @@ export function ProductOptions({ product }: { product: Product }) {
           }
         />
         <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            onClick={() => {
-              setEditKey((key) => key + 1);
-              setEditOpen(true);
-            }}
-          >
-            <IconPencil stroke={1.5} />
-            Edit
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <IconTrash stroke={1.5} />
-            Delete
-          </DropdownMenuItem>
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              onClick={() => {
+                setEditKey((key) => key + 1);
+                setEditOpen(true);
+              }}
+            >
+              <IconPencil stroke={1.5} />
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <IconTrash stroke={1.5} />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 

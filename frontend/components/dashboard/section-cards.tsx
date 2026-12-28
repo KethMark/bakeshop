@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
+  IconAlertCircle,
   IconAlertTriangle,
   IconArrowUpRight,
   IconCircleCheck,
@@ -10,6 +11,7 @@ import {
   IconTrendingUp,
 } from "@tabler/icons-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -52,9 +54,13 @@ export function SectionCards() {
 
   if (overview.isError || products.isError) {
     return (
-      <p className="px-4 text-sm text-muted-foreground lg:px-6">
-        Couldn&apos;t load this month&apos;s numbers. Refresh to try again.
-      </p>
+      <div className="px-4 lg:px-6">
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Couldn&apos;t load this month&apos;s numbers</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
+      </div>
     );
   }
 
@@ -118,12 +124,12 @@ export function SectionCards() {
         badge={
           needsRestock > 0 ? (
             <Badge variant="outline" className={`shrink-0 ${badgeTones.alert}`}>
-              <IconAlertTriangle />
+              <IconAlertTriangle data-icon="inline-start" />
               Alert
             </Badge>
           ) : (
             <Badge variant="outline" className={`shrink-0 ${badgeTones.up}`}>
-              <IconCircleCheck />
+              <IconCircleCheck data-icon="inline-start" />
               All good
             </Badge>
           )
@@ -197,7 +203,11 @@ export function ChangeBadge({
       variant="outline"
       className={`shrink-0 tabular-nums ${good ? badgeTones.up : badgeTones.down}`}
     >
-      {up ? <IconTrendingUp /> : <IconTrendingDown />}
+      {up ? (
+        <IconTrendingUp data-icon="inline-start" />
+      ) : (
+        <IconTrendingDown data-icon="inline-start" />
+      )}
       {change > 0 ? "+" : ""}
       {change}
       {suffix}

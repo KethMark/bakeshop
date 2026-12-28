@@ -3,10 +3,22 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IconChevronRight, IconMotorbike } from "@tabler/icons-react";
+import {
+  IconAlertCircle,
+  IconChevronRight,
+  IconMotorbike,
+} from "@tabler/icons-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -62,17 +74,25 @@ export function RiderDeliveries() {
               <Skeleton className="h-44 rounded-xl" />
             </div>
           ) : isError ? (
-            <p
-              role="alert"
-              className="rounded-xl border p-5 text-sm text-destructive"
-            >
-              Could not load your deliveries. Refresh the page to try again.
-            </p>
+            <Alert variant="destructive">
+              <IconAlertCircle aria-hidden="true" />
+              <AlertTitle>Could not load your deliveries</AlertTitle>
+              <AlertDescription>
+                Refresh the page to try again.
+              </AlertDescription>
+            </Alert>
           ) : data.orders.length === 0 ? (
-            <p className="rounded-xl border p-5 text-sm text-muted-foreground">
-              Nothing to deliver right now. Orders the shop gives you show up
-              here.
-            </p>
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <IconMotorbike aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>Nothing to deliver right now</EmptyTitle>
+                <EmptyDescription>
+                  Orders the shop gives you show up here.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <ToDeliver orders={data.orders} />
           )}
@@ -145,7 +165,7 @@ function ToDeliver({ orders }: { orders: RiderOrder[] }) {
             className={cn(buttonVariants({ size: "lg" }), "w-full sm:w-fit")}
           >
             Continue trip
-            <IconChevronRight aria-hidden="true" />
+            <IconChevronRight data-icon="inline-end" aria-hidden="true" />
           </Link>
         </div>
       )}
@@ -166,7 +186,7 @@ function ToDeliver({ orders }: { orders: RiderOrder[] }) {
                 start(group.slice(0, MAX_TRIP_STOPS).map(({ id }) => id))
               }
             >
-              <IconMotorbike aria-hidden="true" />
+              <IconMotorbike data-icon="inline-start" aria-hidden="true" />
               {group.length > MAX_TRIP_STOPS
                 ? `Start ${MAX_TRIP_STOPS}`
                 : "Start trip"}
@@ -204,7 +224,7 @@ function ToDeliver({ orders }: { orders: RiderOrder[] }) {
             disabled={startTrip.isPending}
             onClick={() => start(ids)}
           >
-            <IconMotorbike aria-hidden="true" />
+            <IconMotorbike data-icon="inline-start" aria-hidden="true" />
             Start trip with {ids.length} order{ids.length === 1 ? "" : "s"}
           </Button>
           {ids.length >= MAX_TRIP_STOPS && (
@@ -258,16 +278,20 @@ function DoneDeliveries() {
       {isPending ? (
         <Skeleton className="h-36 rounded-xl" />
       ) : isError ? (
-        <p
-          role="alert"
-          className="rounded-xl border p-5 text-sm text-destructive"
-        >
-          Could not load this day. Refresh the page to try again.
-        </p>
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load this day</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
       ) : data.deliveries.length === 0 ? (
-        <p className="rounded-xl border p-5 text-sm text-muted-foreground">
-          Nothing delivered this day.
-        </p>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <IconMotorbike aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Nothing delivered this day</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {data.deliveries.map((order) => (

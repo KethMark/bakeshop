@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { IconPlus } from "@tabler/icons-react";
+import { IconAlertCircle, IconMotorbike, IconPlus } from "@tabler/icons-react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import {
@@ -11,7 +11,15 @@ import {
 import { riderColumns } from "@/components/riders/columns";
 import { DropOffRange } from "@/components/riders/drop-off-range";
 import { RiderFormDialog } from "@/components/riders/rider-form-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { useAdminRiders } from "@/lib/admin-riders";
 
 // Matches the real columns, so nothing jumps when the riders load
@@ -41,7 +49,7 @@ export default function Page() {
           </p>
         </div>
         <Button onClick={() => setAdding(true)}>
-          <IconPlus aria-hidden="true" />
+          <IconPlus data-icon="inline-start" aria-hidden="true" />
           Add rider
         </Button>
       </div>
@@ -56,13 +64,23 @@ export default function Page() {
       {isPending ? (
         <DataTableSkeleton columns={loadingColumns} />
       ) : isError ? (
-        <p role="alert" className="rounded-lg border p-5 text-sm text-destructive">
-          Could not load riders. Refresh the page to try again.
-        </p>
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load riders</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
       ) : riders.length === 0 ? (
-        <p className="rounded-lg border p-5 text-sm text-muted-foreground">
-          No riders yet. Tap Add rider to add one from their valid ID.
-        </p>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <IconMotorbike aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No riders yet</EmptyTitle>
+            <EmptyDescription>
+              Tap Add rider to add one from their valid ID.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <DataTable data={riders} columns={riderColumns} />
       )}

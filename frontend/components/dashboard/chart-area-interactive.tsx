@@ -1,7 +1,9 @@
 "use client";
 
+import { IconAlertCircle, IconChartAreaLine } from "@tabler/icons-react";
 import * as React from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Card,
   CardAction,
@@ -17,8 +19,15 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -124,15 +133,17 @@ export function ChartAreaInteractive() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-xl">
-              {ranges.map((range) => (
-                <SelectItem
-                  key={range.value}
-                  value={range.value}
-                  className="rounded-lg"
-                >
-                  {range.label}
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                {ranges.map((range) => (
+                  <SelectItem
+                    key={range.value}
+                    value={range.value}
+                    className="rounded-lg"
+                  >
+                    {range.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
         </CardAction>
@@ -140,12 +151,21 @@ export function ChartAreaInteractive() {
       <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
         {isPending ? (
           <Skeleton className="h-62.5 w-full rounded-xl" />
-        ) : isError || !hasOrders ? (
-          <div className="flex h-62.5 items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
-            {isError
-              ? "Couldn't load the chart. Refresh to try again."
-              : "No orders in this period yet."}
-          </div>
+        ) : isError ? (
+          <Alert variant="destructive">
+            <IconAlertCircle aria-hidden="true" />
+            <AlertTitle>Couldn&apos;t load the chart</AlertTitle>
+            <AlertDescription>Refresh to try again.</AlertDescription>
+          </Alert>
+        ) : !hasOrders ? (
+          <Empty className="h-62.5 border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconChartAreaLine aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>No orders in this period yet</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <ChartContainer
             config={chartConfig}

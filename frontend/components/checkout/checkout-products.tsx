@@ -1,6 +1,14 @@
+import { IconShoppingBag } from "@tabler/icons-react";
+
 import { CakeMessage } from "@/components/bakeshop/cake-message";
 import { RegularPrice } from "@/components/bakeshop/product-card";
 import { ProductImage } from "@/components/bakeshop/product-image";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { peso, type Product } from "@/lib/products";
 
 type CheckoutProductsProps = {
@@ -17,9 +25,14 @@ export const CheckoutProducts = ({ selectedItems }: CheckoutProductsProps) => {
       <h2 className="mb-4 text-lg font-bold">Review items</h2>
 
       {selectedItems.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No items available for checkout.
-        </p>
+        <Empty className="p-6">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <IconShoppingBag aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No items available for checkout</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <ul className="divide-y">
           {selectedItems.map(({ product, quantity, message }) => (

@@ -1,7 +1,18 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { IconArrowUpRight } from "@tabler/icons-react";
+import {
+  IconAlertCircle,
+  IconArrowUpRight,
+  IconReceipt,
+} from "@tabler/icons-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TableCell, TableRow } from "@/components/ui/table";
 
@@ -60,24 +71,38 @@ export function DashboardTableCard({
 type TableStateRowsProps = {
   columns: number;
   isPending: boolean;
-  // Shown in one row when not loading, e.g. an error or "No orders yet"
-  message: string;
+  isError: boolean;
+  // Shown in one row when not loading, e.g. "No orders yet"
+  title: string;
 };
 
-// Placeholder rows while loading, or one muted message row
+// Placeholder rows while loading, or one message row
 export function TableStateRows({
   columns,
   isPending,
-  message,
+  isError,
+  title,
 }: TableStateRowsProps) {
   if (!isPending) {
     return (
-      <TableRow>
-        <TableCell
-          colSpan={columns}
-          className="h-24 text-center text-sm text-muted-foreground"
-        >
-          {message}
+      <TableRow className="hover:bg-transparent">
+        <TableCell colSpan={columns} className="whitespace-normal">
+          {isError ? (
+            <Alert variant="destructive">
+              <IconAlertCircle aria-hidden="true" />
+              <AlertTitle>{title}</AlertTitle>
+              <AlertDescription>Refresh to try again.</AlertDescription>
+            </Alert>
+          ) : (
+            <Empty className="p-6">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <IconReceipt aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>{title}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          )}
         </TableCell>
       </TableRow>
     );

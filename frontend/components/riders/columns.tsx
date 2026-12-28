@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -61,7 +62,7 @@ export function RiderStatusBadge({ status }: { status: RiderStatus }) {
 
   return (
     <Badge className={className}>
-      <Icon aria-hidden="true" />
+      <Icon data-icon="inline-start" aria-hidden="true" />
       {status}
     </Badge>
   );
@@ -87,7 +88,7 @@ function RiderNow({ rider }: { rider: Rider }) {
   return (
     <div className="grid justify-items-start gap-1">
       <Badge className="bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
-        <IconMotorbike aria-hidden="true" />
+        <IconMotorbike data-icon="inline-start" aria-hidden="true" />
         Delivering to {deliveringTo.join(", ")}
       </Badge>
       <p
@@ -140,25 +141,27 @@ function RiderActions({ rider }: { rider: Rider }) {
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem render={<Link href={riderHref(rider.id)} />}>
-            <IconEye />
-            View rider
-          </DropdownMenuItem>
-          {rider.status === "Needs details" && (
-            <DropdownMenuItem onClick={() => setAdding(true)}>
-              <IconId />
-              Add details
+          <DropdownMenuGroup>
+            <DropdownMenuItem render={<Link href={riderHref(rider.id)} />}>
+              <IconEye />
+              View rider
             </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            variant="destructive"
-            // Blocked on the server too, while an order is on its way
-            disabled={rider.deliveringTo.length > 0}
-            onClick={() => setRemoving(true)}
-          >
-            <IconUserMinus />
-            Remove rider
-          </DropdownMenuItem>
+            {rider.status === "Needs details" && (
+              <DropdownMenuItem onClick={() => setAdding(true)}>
+                <IconId />
+                Add details
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              variant="destructive"
+              // Blocked on the server too, while an order is on its way
+              disabled={rider.deliveringTo.length > 0}
+              onClick={() => setRemoving(true)}
+            >
+              <IconUserMinus />
+              Remove rider
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 

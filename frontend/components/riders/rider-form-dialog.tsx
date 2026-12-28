@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import {
-  IconCheck,
-  IconLoader2,
-  IconShieldCheck,
-  IconSparkles,
-} from "@tabler/icons-react";
+import { IconCheck, IconShieldCheck, IconSparkles } from "@tabler/icons-react";
 import { z } from "zod";
 
 import { LocationPicker } from "@/components/checkout/checkout-location-picker";
@@ -34,10 +29,12 @@ import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import { drawerToast } from "@/components/ui/toast";
 import { productApiIssues } from "@/lib/admin-products";
 import { useReadRiderId, useSaveRider } from "@/lib/admin-riders";
@@ -405,10 +402,7 @@ export function RiderFormDialog({
               <div className="grid content-start gap-4">
                 {readRiderId.isPending ? (
                   <Note>
-                    <IconLoader2
-                      className="size-4 shrink-0 animate-spin"
-                      aria-hidden="true"
-                    />
+                    <Spinner aria-hidden="true" className="shrink-0" />
                     Sugar is reading the ID...
                   </Note>
                 ) : readRiderId.isError ? (
@@ -480,12 +474,14 @@ export function RiderFormDialog({
                         sideOffset={4}
                         className="w-(--anchor-width)"
                       >
-                        <SelectItem value="">None</SelectItem>
-                        {SECOND_ID_TYPES.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
+                        <SelectGroup>
+                          <SelectItem value="">None</SelectItem>
+                          {SECOND_ID_TYPES.map((type) => (
+                            <SelectItem key={type} value={type}>
+                              {type}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
                       </SelectContent>
                     </Select>
                   </Field>

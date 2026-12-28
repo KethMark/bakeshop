@@ -25,6 +25,7 @@ import { productApiIssues, useUpdateProduct } from "@/lib/admin-products";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -240,11 +241,13 @@ export function EditProductDialog({
                             sideOffset={4}
                             className="w-(--anchor-width)"
                           >
-                            {categories.map((category) => (
-                              <SelectItem key={category} value={category}>
-                                {category}
-                              </SelectItem>
-                            ))}
+                            <SelectGroup>
+                              {categories.map((category) => (
+                                <SelectItem key={category} value={category}>
+                                  {category}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
                           </SelectContent>
                         </Select>
                         {isInvalid && (

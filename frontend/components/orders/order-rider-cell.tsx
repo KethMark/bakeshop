@@ -144,7 +144,9 @@ export function OrderRiderCell({
         {rider && (
           <>
             <SelectSeparator />
-            <SelectItem value={null}>No rider</SelectItem>
+            <SelectGroup>
+              <SelectItem value={null}>No rider</SelectItem>
+            </SelectGroup>
           </>
         )}
       </SelectContent>

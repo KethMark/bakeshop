@@ -349,7 +349,11 @@ function OrderItemRow({
             aria-label={`Rate ${item.name}`}
             onClick={onRate}
           >
-            <IconStar className="size-3.5" aria-hidden="true" />
+            <IconStar
+              data-icon="inline-start"
+              className="size-3.5"
+              aria-hidden="true"
+            />
             Rate
           </Button>
         ) : cancelled ? null : (
@@ -363,7 +367,11 @@ function OrderItemRow({
               disabled
               aria-describedby={`rate-later-${item.productId}`}
             >
-              <IconStar className="size-3.5" aria-hidden="true" />
+              <IconStar
+                data-icon="inline-start"
+                className="size-3.5"
+                aria-hidden="true"
+              />
               Rate
             </Button>
             <span

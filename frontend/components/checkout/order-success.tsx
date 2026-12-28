@@ -148,7 +148,7 @@ export function OrderSuccess() {
             className="absolute top-4 right-4 rounded-full"
             onClick={() => window.print()}
           >
-            <IconPrinter aria-hidden="true" />
+            <IconPrinter data-icon="inline-start" aria-hidden="true" />
             Print order
           </Button>
         )}

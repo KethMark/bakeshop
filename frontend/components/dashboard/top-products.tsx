@@ -36,11 +36,12 @@ export function TopProducts() {
             <TableStateRows
               columns={3}
               isPending={isPending}
-              message={
+              title={
                 isError
-                  ? "Couldn't load best sellers. Refresh to try again."
-                  : "No orders in the last 7 days."
+                  ? "Couldn't load best sellers"
+                  : "No orders in the last 7 days"
               }
+              isError={isError}
             />
           ) : (
             products.map((product) => (

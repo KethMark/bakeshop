@@ -1,11 +1,20 @@
 "use client";
 
+import { IconAlertCircle, IconUsers } from "@tabler/icons-react";
 import { customerColumns } from "@/components/customers/columns";
 import { DataTable } from "@/components/data-table/data-table";
 import {
   DataTableSkeleton,
   type SkeletonColumn,
 } from "@/components/data-table/data-table-skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { useAdminCustomers } from "@/lib/admin-customers";
 
 // Matches the real columns, so nothing jumps when the customers load
@@ -36,13 +45,23 @@ export default function Page() {
       {isPending ? (
         <DataTableSkeleton columns={loadingColumns} filter actions />
       ) : isError ? (
-        <p role="alert" className="rounded-lg border p-5 text-sm text-destructive">
-          Could not load customers. Refresh the page to try again.
-        </p>
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load customers</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
       ) : customers.length === 0 ? (
-        <p className="rounded-lg border p-5 text-sm text-muted-foreground">
-          No customers yet. They&apos;ll show up here after they sign in.
-        </p>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <IconUsers aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No customers yet</EmptyTitle>
+            <EmptyDescription>
+              They&apos;ll show up here after they sign in.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <DataTable
           data={customers}

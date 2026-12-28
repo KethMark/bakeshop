@@ -4,14 +4,18 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
+  IconAlertCircle,
   IconArrowLeft,
   IconCheck,
   IconChevronLeft,
   IconMap,
+  IconMotorbike,
   IconNavigation,
   IconPhone,
 } from "@tabler/icons-react";
 
+import { EmptyBanner } from "@/components/bakeshop/empty-banner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -74,7 +78,7 @@ const MIN_ACCURACY = 100;
 // order, the next one on top with "Mark as delivered". Sharing the position
 // can't be turned off while an order is on the way.
 export function RiderTrip() {
-  const { data, isPending } = useRiderOrders();
+  const { data, isPending, isLoadingError } = useRiderOrders();
   const delivered = useMarkDelivered();
   const [chosenId, setChosenId] = useState<number | null>(null);
   // The stop being confirmed, kept while the dialog closes even after the
@@ -110,18 +114,44 @@ export function RiderTrip() {
 
   if (isPending) return <Skeleton className="m-4 h-96 rounded-xl" />;
 
+  // Keeps trying on its own; a trip already on screen stays when it fails
+  if (isLoadingError) {
+    return (
+      <div className="px-4 py-6 sm:px-6">
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load your trip</AlertTitle>
+          <AlertDescription>
+            Check your signal and refresh the page to try again.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
   if (!current) {
     return (
-      <div className="grid justify-items-start gap-3 px-4 py-6 sm:px-6">
-        <p className="text-sm text-muted-foreground">
-          {waiting.length > 0
-            ? `All stops are done. ${waiting.length} waiting for signal to reach the shop; keep this page open until they're sent.`
-            : "No orders on the way. Start a trip from My deliveries."}
-        </p>
-        <Link href="/rider" className={buttonVariants({ variant: "outline" })}>
-          <IconArrowLeft aria-hidden="true" />
-          Back to my deliveries
-        </Link>
+      <div className="px-4 py-6 sm:px-6">
+        <EmptyBanner
+          icon={<IconMotorbike stroke={1.5} />}
+          title={
+            waiting.length > 0 ? "All stops are done" : "No orders on the way"
+          }
+          description={
+            waiting.length > 0
+              ? `${waiting.length} waiting for signal to reach the shop; keep this page open until they're sent.`
+              : "Start a trip from My deliveries."
+          }
+          action={
+            <Link
+              href="/rider"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <IconArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back to my deliveries
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -274,12 +304,10 @@ export function RiderTrip() {
           </div>
 
           {delivered.rejected && (
-            <p
-              role="alert"
-              className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm"
-            >
-              {delivered.rejected}
-            </p>
+            <Alert variant="destructive">
+              <IconAlertCircle aria-hidden="true" />
+              <AlertDescription>{delivered.rejected}</AlertDescription>
+            </Alert>
           )}
 
           <div className="grid gap-3 rounded-xl border p-4">
@@ -305,7 +333,7 @@ export function RiderTrip() {
                   className="col-span-2"
                   onClick={() => setNavigating(true)}
                 >
-                  <IconNavigation aria-hidden="true" />
+                  <IconNavigation data-icon="inline-start" aria-hidden="true" />
                   Navigate
                 </Button>
               )}
@@ -313,7 +341,7 @@ export function RiderTrip() {
                 href={`tel:${current.phone}`}
                 className={buttonVariants({ variant: "outline" })}
               >
-                <IconPhone aria-hidden="true" />
+                <IconPhone data-icon="inline-start" aria-hidden="true" />
                 Call
               </a>
               {home && (
@@ -323,7 +351,7 @@ export function RiderTrip() {
                   rel="noreferrer"
                   className={buttonVariants({ variant: "outline" })}
                 >
-                  <IconMap aria-hidden="true" />
+                  <IconMap data-icon="inline-start" aria-hidden="true" />
                   Google Maps
                 </a>
               )}
@@ -374,7 +402,7 @@ export function RiderTrip() {
               disabled={!!blocked || delivered.isPending}
               onClick={confirmDelivered}
             >
-              <IconCheck aria-hidden="true" />
+              <IconCheck data-icon="inline-start" aria-hidden="true" />
               Mark as delivered
             </Button>
             {blocked && (
