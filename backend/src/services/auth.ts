@@ -19,6 +19,9 @@ function blockedError() {
   });
 }
 
+// Requests for a sign-in code whose email couldn't be sent
+const failedSends = new WeakSet<Request>();
+
 export const auth = betterAuth({
   database: new Pool({ connectionString: databaseUrl }),
   trustedOrigins: [process.env["FRONTEND_ORIGIN"] ?? "http://localhost:3000"],
@@ -37,13 +40,19 @@ export const auth = betterAuth({
       expiresIn: 5 * 60,
       allowedAttempts: 5,
       storeOTP: "hashed",
-      async sendVerificationOTP({ email, otp, type }) {
+      async sendVerificationOTP({ email, otp, type }, ctx) {
         if (type !== "sign-in") return;
         // Awaited: on Vercel the server is paused as soon as the response is
         // sent, so an email still sending then would wait for the next
-        // request. A failed send answers with an error, and the sign-in page
-        // asks the person to try again.
-        await sendEmail(signInCodeEmail(email, otp));
+        // request.
+        try {
+          await sendEmail(signInCodeEmail(email, otp));
+        } catch (error) {
+          // better-auth only logs this error and still answers with success,
+          // so the after hook below turns it into an error
+          if (ctx?.request) failedSends.add(ctx.request);
+          throw error;
+        }
       },
     }),
   ],
@@ -58,6 +67,16 @@ export const auth = betterAuth({
         .include("block")
         .first();
       if (user?.block) throw blockedError();
+    }),
+    // The sign-in page asks the person to try again, instead of waiting for a
+    // code that never comes
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.request && failedSends.has(ctx.request)) {
+        throw new APIError("BAD_GATEWAY", {
+          code: "EMAIL_NOT_SENT",
+          message: "The sign-in code could not be sent.",
+        });
+      }
     }),
   },
   databaseHooks: {
