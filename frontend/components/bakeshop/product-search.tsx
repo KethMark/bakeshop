@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import {
   IconCake,
   IconChevronRight,
-  IconMessageChatbot,
+  IconMessageCircle,
   IconSearch,
   IconSparkles,
 } from "@tabler/icons-react";
@@ -205,7 +205,7 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
               className="cursor-pointer gap-3 data-selected:bg-accent"
             >
               <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted">
-                <IconMessageChatbot className="size-5" stroke={1.5} />
+                <IconMessageCircle className="size-5" stroke={1.5} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">Ask Sugar</span>
