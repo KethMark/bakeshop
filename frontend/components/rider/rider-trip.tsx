@@ -9,10 +9,12 @@ import {
   IconCheck,
   IconChevronLeft,
   IconMap,
+  IconMotorbike,
   IconNavigation,
   IconPhone,
 } from "@tabler/icons-react";
 
+import { EmptyBanner } from "@/components/bakeshop/empty-banner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -114,16 +116,27 @@ export function RiderTrip() {
 
   if (!current) {
     return (
-      <div className="grid justify-items-start gap-3 px-4 py-6 sm:px-6">
-        <p className="text-sm text-muted-foreground">
-          {waiting.length > 0
-            ? `All stops are done. ${waiting.length} waiting for signal to reach the shop; keep this page open until they're sent.`
-            : "No orders on the way. Start a trip from My deliveries."}
-        </p>
-        <Link href="/rider" className={buttonVariants({ variant: "outline" })}>
-          <IconArrowLeft data-icon="inline-start" aria-hidden="true" />
-          Back to my deliveries
-        </Link>
+      <div className="px-4 py-6 sm:px-6">
+        <EmptyBanner
+          icon={<IconMotorbike stroke={1.5} />}
+          title={
+            waiting.length > 0 ? "All stops are done" : "No orders on the way"
+          }
+          description={
+            waiting.length > 0
+              ? `${waiting.length} waiting for signal to reach the shop; keep this page open until they're sent.`
+              : "Start a trip from My deliveries."
+          }
+          action={
+            <Link
+              href="/rider"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <IconArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back to my deliveries
+            </Link>
+          }
+        />
       </div>
     );
   }

@@ -45,6 +45,7 @@ export function Feedback() {
     <TableRow className="hover:bg-transparent">
       <TableCell colSpan={4} className="p-4 whitespace-normal">
         <EmptyBanner
+          className="border-0"
           title="No feedback yet"
           description="Shoppers are asked for feedback 15 minutes into a visit. Their answers show up here."
         />

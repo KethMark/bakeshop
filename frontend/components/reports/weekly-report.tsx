@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import {
+  IconAlertCircle,
   IconCircleCheck,
   IconCircleDashed,
   IconSparkles,
+  IconStar,
   IconStarFilled,
 } from "@tabler/icons-react";
 
@@ -15,6 +17,7 @@ import {
   StatCard,
   statGridClass,
 } from "@/components/dashboard/section-cards";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -23,6 +26,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Select,
   SelectContent,
@@ -101,9 +110,13 @@ export function WeeklyReportView() {
           </div>
         </>
       ) : isError || !report ? (
-        <p className="px-4 text-sm text-muted-foreground lg:px-6">
-          Couldn&apos;t load the weekly report. Refresh to try again.
-        </p>
+        <div className="px-4 lg:px-6">
+          <Alert variant="destructive">
+            <IconAlertCircle aria-hidden="true" />
+            <AlertTitle>Couldn&apos;t load the weekly report</AlertTitle>
+            <AlertDescription>Refresh to try again.</AlertDescription>
+          </Alert>
+        </div>
       ) : (
         <ReportBody report={report} />
       )}
@@ -308,9 +321,16 @@ function WhatCustomersSaid({ report }: { report: WeeklyReport }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-2.5 text-sm">
         {themes.length === 0 ? (
-          <p className="text-muted-foreground">
-            {count === 0 ? "No reviews this week." : "Nothing stood out."}
-          </p>
+          <Empty className="p-6">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconStar aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>
+                {count === 0 ? "No reviews this week" : "Nothing stood out"}
+              </EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         ) : (
           themes.map((theme) => (
             <p key={theme.productId}>

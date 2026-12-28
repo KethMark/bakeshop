@@ -104,6 +104,7 @@ export function CustomCakes() {
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={4} className="p-4 whitespace-normal">
                     <EmptyBanner
+                      className="border-0"
                       title="No custom cake requests yet"
                       description="When a customer sends a cake photo, it shows up here with Sugar's notes and a suggested price."
                     />

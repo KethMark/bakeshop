@@ -106,6 +106,7 @@ export function Concerns() {
     <TableRow className="hover:bg-transparent">
       <TableCell colSpan={5} className="p-4 whitespace-normal">
         <EmptyBanner
+          className="border-0"
           title={
             query
               ? "No matches"

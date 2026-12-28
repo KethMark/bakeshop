@@ -8,6 +8,7 @@ import {
   IconNavigation,
 } from "@tabler/icons-react";
 
+import { EmptyBanner } from "@/components/bakeshop/empty-banner";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -41,10 +42,11 @@ export function OrdersMap({ orders }: { orders: Order[] }) {
 
   if (open.length === 0) {
     return (
-      <p className="rounded-lg border p-5 text-sm text-muted-foreground">
-        No orders to deliver right now. Open orders show up here with their
-        pins.
-      </p>
+      <EmptyBanner
+        icon={<IconMotorbike stroke={1.5} />}
+        title="No orders to deliver right now"
+        description="Open orders show up here with their pins."
+      />
     );
   }
 

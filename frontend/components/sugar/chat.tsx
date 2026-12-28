@@ -87,6 +87,12 @@ import { refreshAfterOrderChange } from "@/lib/admin-orders";
 import type { OrderStatus } from "@/lib/order-status";
 import { IconArrowUpRight } from "@tabler/icons-react"; // add to the existing tabler import
 import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
   Table,
   TableBody,
   TableCell,
@@ -970,9 +976,14 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
               {cart?.signedIn && (
                 <div className="overflow-hidden rounded-xl border">
                   {cart.items.length === 0 ? (
-                    <p className="p-3 text-sm text-muted-foreground">
-                      Your cart is empty.
-                    </p>
+                    <Empty className="p-6">
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <IconShoppingBag aria-hidden="true" />
+                        </EmptyMedia>
+                        <EmptyTitle>Your cart is empty</EmptyTitle>
+                      </EmptyHeader>
+                    </Empty>
                   ) : (
                     <Table>
                       <TableHeader className="bg-muted/50">

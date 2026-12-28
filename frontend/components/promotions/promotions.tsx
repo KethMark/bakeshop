@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  IconAlertCircle,
   IconCalendar,
   IconDots,
   IconPencil,
@@ -15,6 +16,7 @@ import {
 import { EmptyBanner } from "@/components/bakeshop/empty-banner";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { Paged } from "@/components/customers/paged-list";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -105,9 +107,11 @@ export function Promotions() {
       </div>
 
       {isError ? (
-        <p className="text-sm text-destructive">
-          Could not load promos. Refresh to try again.
-        </p>
+        <Alert variant="destructive">
+          <IconAlertCircle aria-hidden="true" />
+          <AlertTitle>Could not load promos</AlertTitle>
+          <AlertDescription>Refresh to try again.</AlertDescription>
+        </Alert>
       ) : !promos || !products ? (
         <Skeleton className="h-60 w-full rounded-xl" />
       ) : promos.length === 0 ? (
