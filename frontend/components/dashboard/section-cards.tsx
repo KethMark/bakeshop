@@ -26,8 +26,9 @@ import { formatDay, useAdminOverview } from "@/lib/admin-overview";
 import { peso } from "@/lib/products";
 import { stockLevel } from "@/lib/stock-status";
 
+// Four in a row as soon as they fit, with a little less padding at first
 export const statGridClass =
-  "grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card";
+  "grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @[60rem]/main:grid-cols-4 @[60rem]/main:*:data-[slot=card]:[--card-spacing:--spacing(4)] @5xl/main:*:data-[slot=card]:[--card-spacing:--spacing(5)] dark:*:data-[slot=card]:bg-card";
 
 const badgeTones = {
   up: "border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400",
@@ -115,7 +116,11 @@ export function SectionCards() {
         value={newCustomers.current}
         badge={<ChangeBadge change={customerChange} suffix="" />}
         detail="Signed up this month"
-        note={`${plural(returningCustomers, "returning customer", "returning customers")} ordered`}
+        note={plural(
+          returningCustomers,
+          "returning customer",
+          "returning customers",
+        )}
       />
 
       <StatCard
@@ -163,8 +168,10 @@ export function StatCard({ label, value, badge, detail, note }: StatCardProps) {
   return (
     <Card className="@container/card">
       <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardDescription>{label}</CardDescription>
+        <div className="flex items-center justify-between gap-1">
+          <CardDescription className="whitespace-nowrap">
+            {label}
+          </CardDescription>
           {badge}
         </div>
         <CardTitle className="text-2xl font-semibold tabular-nums">
@@ -172,7 +179,7 @@ export function StatCard({ label, value, badge, detail, note }: StatCardProps) {
         </CardTitle>
       </CardHeader>
       <CardFooter className="flex-col items-start gap-1.5 text-sm">
-        <div className="line-clamp-1 font-medium">{detail}</div>
+        <div className="font-medium">{detail}</div>
         <div className="text-muted-foreground">{note}</div>
       </CardFooter>
     </Card>
@@ -197,6 +204,8 @@ export function ChangeBadge({
 
   const up = change >= 0;
   const good = lowerIsBetter ? change <= 0 : up;
+  // On a narrow card the sign is enough, and the label stays on one line
+  const iconClass = "@max-[15rem]/card:hidden";
 
   return (
     <Badge
@@ -204,9 +213,9 @@ export function ChangeBadge({
       className={`shrink-0 tabular-nums ${good ? badgeTones.up : badgeTones.down}`}
     >
       {up ? (
-        <IconTrendingUp data-icon="inline-start" />
+        <IconTrendingUp data-icon="inline-start" className={iconClass} />
       ) : (
-        <IconTrendingDown data-icon="inline-start" />
+        <IconTrendingDown data-icon="inline-start" className={iconClass} />
       )}
       {change > 0 ? "+" : ""}
       {change}
