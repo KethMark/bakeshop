@@ -7,6 +7,7 @@ import {
   IconDownload,
   IconMail,
   IconMaximize,
+  IconPlayerStopFilled,
   IconPlus,
   IconShoppingBag,
   IconSparkles,
@@ -14,7 +15,7 @@ import {
 } from "@tabler/icons-react";
 import Image from "next/image";
 import { getMessageText, shrinkPhoto } from "@/lib/ai";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import {
   InputGroup,
   InputGroupAddon,
@@ -40,7 +41,13 @@ import {
 import { Message, MessageAvatar, MessageContent } from "../ui/message";
 import { motion, useReducedMotion } from "motion/react";
 import { Bubble, BubbleContent } from "../ui/bubble";
-import { Trace } from "@/components/ui/trace";
+import {
+  Trace,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "@/components/ui/trace";
+import { Spinner } from "@/components/ui/spinner";
 import { Markdown } from "./markdown";
 import React from "react";
 import {
@@ -88,6 +95,7 @@ import type { OrderStatus } from "@/lib/order-status";
 import { IconArrowUpRight } from "@tabler/icons-react"; // add to the existing tabler import
 import {
   Empty,
+  EmptyContent,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -394,21 +402,84 @@ const sugarChat = new Chat<ChatMessage>({
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
 
 // What to show when a message didn't go through. The API sends
-// { message } with a 429 when the chat's rate limit is reached.
-function sugarErrorMessage(error: Error) {
+// { message, retryAfter } with a 429 when the chat's rate limit is reached.
+function readSugarError(error: Error) {
+  let message = "Sugar couldn't answer right now. Please try again.";
+  // Seconds until the limit lifts: up to a minute, or the rest of the day
+  let retryAfter = 0;
   try {
     const body: unknown = JSON.parse(error.message);
-    if (
-      body &&
-      typeof body === "object" &&
-      "message" in body &&
-      typeof body.message === "string"
-    )
-      return body.message;
+    if (body && typeof body === "object") {
+      if ("message" in body && typeof body.message === "string")
+        message = body.message;
+      if ("retryAfter" in body && typeof body.retryAfter === "number")
+        retryAfter = body.retryAfter;
+    }
   } catch {
     // Not JSON, e.g. the network is down
   }
-  return "Sugar couldn't answer right now. Please try again.";
+  return { message, limitedToday: retryAfter > 60 };
+}
+
+type ChatPart = ChatMessage["parts"][number];
+
+function isCartChange(part: ChatPart) {
+  return (
+    part.type === "tool-addToCart" ||
+    part.type === "tool-updateCartQuantity" ||
+    part.type === "tool-removeFromCart"
+  );
+}
+
+// A step that hasn't finished yet
+function isRunning(part: ChatPart) {
+  return (
+    "state" in part &&
+    (part.state === "input-streaming" ||
+      part.state === "input-available" ||
+      part.state === "approval-responded")
+  );
+}
+
+// Stops the reply. A step cut off halfway is taken out, because the next
+// message can't be answered while one is left without a result.
+async function stopSugar() {
+  await sugarChat.stop();
+  const last = sugarChat.messages.at(-1);
+  if (last?.role !== "assistant") return;
+  const parts = last.parts.filter((part) => !isRunning(part));
+  const hasContent = parts.some((part) => part.type !== "step-start");
+  sugarChat.messages = [
+    ...sugarChat.messages.slice(0, -1),
+    ...(hasContent ? [{ ...last, parts }] : []),
+  ];
+}
+
+// The message being written. Kept outside the chat, so closing Sugar or
+// opening the full page doesn't lose it.
+type Draft = { text: string; images: SelectedImage[] };
+const emptyDraft: Draft = { text: "", images: [] };
+let savedDraft = emptyDraft;
+const draftListeners = new Set<() => void>();
+
+function updateDraft(change: (draft: Draft) => Partial<Draft>) {
+  savedDraft = { ...savedDraft, ...change(savedDraft) };
+  for (const listener of draftListeners) listener();
+}
+
+function subscribeToDraft(listener: () => void) {
+  draftListeners.add(listener);
+  return () => {
+    draftListeners.delete(listener);
+  };
+}
+
+function useDraft() {
+  return React.useSyncExternalStore(
+    subscribeToDraft,
+    () => savedDraft,
+    () => emptyDraft,
+  );
 }
 
 // Sends a message as if the user typed it
@@ -417,8 +488,10 @@ export function sendToSugar(text: string) {
 }
 
 // Starts over: waits for any reply in progress to stop, then clears the
-// messages and any error left from the last request
-export async function resetSugarChat() {
+// messages and any error left from the last request. New chat keeps the
+// message being written; signing out clears it.
+export async function resetSugarChat({ keepDraft = false } = {}) {
+  if (!keepDraft) updateDraft(() => emptyDraft);
   await sugarChat.stop();
   sugarChat.messages = [];
   sugarChat.clearError();
@@ -445,6 +518,25 @@ function saveChatForSignIn() {
 
 type PreviewImage = { url: string; filename: string };
 type SelectedImage = PreviewImage & { file: File };
+
+function SugarAvatar() {
+  return (
+    <MessageAvatar className="size-7 min-w-7 self-start bg-brand-banner text-brand-caramel">
+      <IconSparkles className="size-4" stroke={1.5} />
+    </MessageAvatar>
+  );
+}
+
+function ThinkingLine() {
+  return (
+    <TraceLine status="running">
+      <TraceIcon>
+        <Spinner strokeWidth={1.5} />
+      </TraceIcon>
+      <TraceTitle>Thinking</TraceTitle>
+    </TraceLine>
+  );
+}
 
 const ChatMessageRow = React.memo(function ChatMessageRow({
   message,
@@ -526,6 +618,18 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
       (part.type === "reasoning" && part.text.trim().length > 0) ||
       (part.type.startsWith("tool-") && part.type !== "tool-showProducts"),
   );
+  // Nothing on screen is moving: Sugar is between steps, or hasn't started
+  const lastPart = message.parts.at(-1);
+  const thinking =
+    streaming &&
+    !(lastPart?.type === "text" && lastPart.text.trim()) &&
+    !(
+      lastPart &&
+      lastPart === steps.at(-1) &&
+      (isRunning(lastPart) ||
+        (lastPart.type === "reasoning" && lastPart.state === "streaming") ||
+        ("state" in lastPart && lastPart.state === "approval-requested"))
+    );
   const pendingApprovals = message.parts
     .filter(isApprovalPart)
     .filter(
@@ -726,18 +830,18 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   return (
     <MessageScrollerItem messageId={message.id}>
       <Message>
-        <MessageAvatar className="size-7 min-w-7 self-start bg-brand-banner text-brand-caramel">
-          <IconSparkles className="size-4" stroke={1.5} />
-        </MessageAvatar>
+        <SugarAvatar />
         <MessageContent className="gap-3">
-          {steps.length > 0 && (
+          {(steps.length > 0 || (thinking && !reply)) && (
             <Trace>
               {steps.map((part, index) => (
                 <StepRow key={index} part={part} streaming={streaming} />
               ))}
+              {thinking && !reply && <ThinkingLine />}
             </Trace>
           )}
           {reply && <Markdown>{reply}</Markdown>}
+          {thinking && reply && <ThinkingLine />}
           {/* Cards and buttons wait for the reply to finish, so the text
               comes first. Sugar calls its tools before it writes. */}
           {!streaming && (
@@ -1088,15 +1192,36 @@ function greeting(hour: number | null, name?: string) {
   return firstName ? `Good ${part}, ${firstName}` : `Good ${part}`;
 }
 
-export function SugarChat() {
-  const { data: session } = useSession();
+// What Sugar can help with, shown before the first message
+const suggestions = {
+  admin: [
+    "What should I restock?",
+    "Which orders need a rider?",
+    "How did last week go?",
+  ],
+  customer: [
+    "Help me pick a treat",
+    "Where's my order?",
+    "Design a custom cake",
+  ],
+};
+
+export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
+  const { data: session, isPending: sessionPending } = useSession();
+  const isAdmin = session?.user.role === "ADMIN";
   const hour = React.useSyncExternalStore(
     subscribeNever,
     manilaNow,
     () => null,
   );
-  const { messages, sendMessage, status, error, addToolApprovalResponse } =
-    useChat<ChatMessage>({ chat: sugarChat });
+  const {
+    messages,
+    sendMessage,
+    regenerate,
+    status,
+    error,
+    addToolApprovalResponse,
+  } = useChat<ChatMessage>({ chat: sugarChat });
 
   const respondToApproval = React.useCallback(
     (id: string, approved: boolean) => {
@@ -1200,9 +1325,7 @@ export function SugarChat() {
     void queryClient.invalidateQueries({ queryKey: productsQueryKey });
   }, [myOrdersChanged, queryClient]);
 
-  const [selectedImages, setSelectedImages] = React.useState<SelectedImage[]>(
-    [],
-  );
+  const { text: draft, images: selectedImages } = useDraft();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [previewImage, setPreviewImage] = React.useState<PreviewImage | null>(
     null,
@@ -1213,6 +1336,8 @@ export function SugarChat() {
   // Retain a removed/sent attachment while its preview is still closing.
   React.useEffect(() => {
     const activeUrls = new Set(selectedImages.map((image) => image.url));
+    // Photos from before Sugar was closed
+    for (const url of activeUrls) objectUrls.current.add(url);
     if (previewImage) activeUrls.add(previewImage.url);
 
     for (const url of objectUrls.current) {
@@ -1226,7 +1351,9 @@ export function SugarChat() {
   React.useEffect(() => {
     const urls = objectUrls.current;
     return () => {
-      for (const url of urls) URL.revokeObjectURL(url);
+      // Photos in the unsent message are still needed when Sugar reopens
+      const kept = new Set(savedDraft.images.map((image) => image.url));
+      for (const url of urls) if (!kept.has(url)) URL.revokeObjectURL(url);
       urls.clear();
     };
   }, []);
@@ -1234,7 +1361,7 @@ export function SugarChat() {
   const openPreview = React.useCallback((image: PreviewImage) => {
     setPreviewImage(image);
     setIsPreviewOpen(true);
-  }, []);
+  }, [setPreviewImage, setIsPreviewOpen]);
 
   async function handleImageSelect(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -1250,22 +1377,41 @@ export function SugarChat() {
     });
 
     if (images.length)
-      setSelectedImages((previous) => [...previous, ...images]);
+      updateDraft((previous) => ({ images: [...previous.images, ...images] }));
   }
 
   function removeImage(url: string) {
-    setSelectedImages((previous) =>
-      previous.filter((image) => image.url !== url),
-    );
+    updateDraft((previous) => ({
+      images: previous.images.filter((image) => image.url !== url),
+    }));
   }
 
   const formRef = React.useRef<HTMLFormElement>(null);
   const isBusy = status === "submitted" || status === "streaming";
-  const [draft, setDraft] = React.useState("");
+  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const shouldReduceMotion = useReducedMotion();
   const canSend =
     (draft.trim().length > 0 || selectedImages.length > 0) && !isBusy;
   const isEmpty = messages.length === 0;
+  // A change that has started can't be called back, so let it finish
+  const changing = lastParts.some(
+    (part) => (isApprovalPart(part) || isCartChange(part)) && isRunning(part),
+  );
+  const sugarError = error && readSugarError(error);
+  // Asking again could repeat a change the failed reply already made
+  const canRetry =
+    sugarError &&
+    !sugarError.limitedToday &&
+    !(
+      messages.at(-1)?.role === "assistant" &&
+      lastParts.some((part) => isApprovalPart(part) || isCartChange(part))
+    );
+
+  // Ready to type, except on phones, where the keyboard would cover the chat
+  React.useEffect(() => {
+    if (autoFocus && window.matchMedia("(pointer: fine)").matches)
+      textareaRef.current?.focus();
+  }, [autoFocus]);
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1280,8 +1426,7 @@ export function SugarChat() {
       files: dataTransfer.files,
     });
 
-    setDraft("");
-    setSelectedImages([]);
+    updateDraft(() => emptyDraft);
   }
 
   const handleDownloadImage = async () => {
@@ -1314,14 +1459,32 @@ export function SugarChat() {
     <MessageScrollerProvider autoScroll>
       <div className="@container relative flex h-full w-full flex-col [[data-slot=preview]:has(&)]:bg-background [[data-slot=preview]:has(&)>div]:p-0!">
         {isEmpty ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-            <span className="flex size-11 items-center justify-center rounded-full bg-brand-banner text-brand-caramel">
-              <IconSparkles className="size-5" stroke={1.5} />
-            </span>
-            <h2 className="text-xl font-semibold tracking-tight">
-              {greeting(hour, session?.user.name)}
-            </h2>
-          </div>
+          <Empty className="p-6">
+            <EmptyHeader>
+              <EmptyMedia className="size-11 rounded-full bg-brand-banner text-brand-caramel">
+                <IconSparkles className="size-5" stroke={1.5} />
+              </EmptyMedia>
+              <EmptyTitle className="font-sans text-xl font-semibold">
+                <h2>{greeting(hour, session?.user.name)}</h2>
+              </EmptyTitle>
+            </EmptyHeader>
+            {/* Waits for the session, so staff don't see the shop's questions */}
+            <EmptyContent className="min-h-25 gap-2">
+              {!sessionPending &&
+                suggestions[isAdmin ? "admin" : "customer"].map((question) => (
+                  <Button
+                    key={question}
+                    type="button"
+                    variant="outline"
+                    className="rounded-full font-normal"
+                    disabled={isBusy}
+                    onClick={() => void sendMessage({ text: question })}
+                  >
+                    {question}
+                  </Button>
+                ))}
+            </EmptyContent>
+          </Empty>
         ) : (
           <div className="min-h-0 flex-1 pt-4">
             <MessageScroller>
@@ -1340,6 +1503,20 @@ export function SugarChat() {
                       respondToApproval={respondToApproval}
                     />
                   ))}
+                  {/* Sent, and no reply has started yet */}
+                  {status === "submitted" &&
+                    messages.at(-1)?.role === "user" && (
+                      <MessageScrollerItem messageId="sugar-thinking">
+                        <Message>
+                          <SugarAvatar />
+                          <MessageContent>
+                            <Trace>
+                              <ThinkingLine />
+                            </Trace>
+                          </MessageContent>
+                        </Message>
+                      </MessageScrollerItem>
+                    )}
                 </MessageScrollerContent>
               </MessageScrollerViewport>
               <MessageScrollerButton />
@@ -1348,10 +1525,27 @@ export function SugarChat() {
         )}
 
         <div className="mx-auto w-full max-w-175 px-4 pt-2 @md:px-8">
-          {error && (
-            <Alert className="mb-2">
+          {sugarError && (
+            <Alert
+              className={cn(
+                "mb-2",
+                canRetry && "has-data-[slot=alert-action]:pr-28",
+              )}
+            >
               <IconAlertCircle aria-hidden="true" />
-              <AlertDescription>{sugarErrorMessage(error)}</AlertDescription>
+              <AlertDescription>{sugarError.message}</AlertDescription>
+              {canRetry && (
+                <AlertAction className="top-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void regenerate()}
+                  >
+                    Try again
+                  </Button>
+                </AlertAction>
+              )}
             </Alert>
           )}
           <form ref={formRef} onSubmit={onSubmit} className="w-full">
@@ -1405,13 +1599,29 @@ export function SugarChat() {
                 </InputGroupAddon>
               )}
 
+              <InputGroupAddon className="absolute bottom-1.5 left-1.5 p-0 has-[>button]:ml-0">
+                <InputGroupButton
+                  size="icon-sm"
+                  className="rounded-full"
+                  aria-label="Add photos"
+                  title="Add photos"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <IconPlus className="size-5" stroke={1.5} />
+                </InputGroupButton>
+              </InputGroupAddon>
+
               <InputGroupTextarea
+                ref={textareaRef}
                 rows={1}
                 value={draft}
-                onChange={(event) => setDraft(event.currentTarget.value)}
+                onChange={(event) => {
+                  const text = event.currentTarget.value;
+                  updateDraft(() => ({ text }));
+                }}
                 placeholder={isEmpty ? "Ask Sugar…" : "Reply to Sugar…"}
                 aria-label="Message"
-                className="max-h-34 min-h-0 overflow-y-auto py-3 pr-12 pl-4"
+                className="max-h-34 min-h-0 overflow-y-auto py-3 pr-12 pl-11"
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
@@ -1424,37 +1634,41 @@ export function SugarChat() {
                 align="inline-end"
                 className="absolute right-1.5 bottom-1.5 p-0 has-[>button]:mr-0"
               >
-                <InputGroupButton
-                  type="submit"
-                  variant="default"
-                  size="icon-sm"
-                  className="rounded-full"
-                  disabled={!canSend}
-                >
-                  <IconArrowUp className="size-4" stroke={2} />
-                  <span className="sr-only">Send</span>
-                </InputGroupButton>
+                {isBusy ? (
+                  <InputGroupButton
+                    key="stop"
+                    variant="default"
+                    size="icon-sm"
+                    className="rounded-full"
+                    aria-label="Stop"
+                    title="Stop"
+                    disabled={changing}
+                    onClick={() => void stopSugar()}
+                  >
+                    <IconPlayerStopFilled className="size-4" />
+                  </InputGroupButton>
+                ) : (
+                  <InputGroupButton
+                    key="send"
+                    type="submit"
+                    variant="default"
+                    size="icon-sm"
+                    className="rounded-full"
+                    disabled={!canSend}
+                  >
+                    <IconArrowUp className="size-4" stroke={2} />
+                    <span className="sr-only">Send</span>
+                  </InputGroupButton>
+                )}
               </InputGroupAddon>
             </InputGroup>
 
-            <div className="flex items-center gap-2 py-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="rounded-full"
-                aria-label="Add photos"
-                title="Add photos"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <IconPlus className="size-5" stroke={1.5} />
-              </Button>
-              <p className="flex-1 text-center text-xs text-balance text-muted-foreground">
-                Sugar is an AI and can make mistakes. Check prices and allergy
-                info.
-              </p>
-              <div className="size-7" aria-hidden />
-            </div>
+            <p className="py-2 text-center text-xs text-balance text-muted-foreground">
+              Sugar is an AI and can make mistakes.{" "}
+              {isAdmin
+                ? "Check important details."
+                : "Check prices and allergy info."}
+            </p>
           </form>
 
           <Dialog
