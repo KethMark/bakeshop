@@ -581,29 +581,36 @@ async function stopSugar() {
 
 // Typing a message instead of confirming cancels the card. Its tap would never
 // be sent, and Claude may refuse a chat with a step left without a result.
-function cancelPendingCards() {
-  const isPending = (part: ChatPart) =>
-    isApprovalPart(part) && part.state === "approval-requested";
-  if (!sugarChat.messages.some(({ parts }) => parts.some(isPending))) return;
+// Answers are only sent once every card has one, so a card confirmed while
+// another still waits hasn't run, and is cancelled too.
+function cancelCard(part: ChatPart): ChatPart {
+  if (
+    !isApprovalPart(part) ||
+    (part.state !== "approval-requested" && part.state !== "approval-responded")
+  )
+    return part;
+  const confirmed =
+    part.state === "approval-responded" && part.approval.approved;
+  return {
+    ...part,
+    state: "output-denied",
+    approval: {
+      ...part.approval,
+      approved: false,
+      reason: confirmed
+        ? "The user confirmed this, but it didn't run, because they sent a new message before answering the other cards. Nothing was changed. If they still want it, ask them to confirm it again."
+        : "The user sent a new message instead of confirming.",
+    },
+  } as ChatPart;
+}
 
+function cancelPendingCards() {
+  // A confirmed card may be running
+  if (sugarChat.status === "submitted" || sugarChat.status === "streaming")
+    return;
   sugarChat.messages = sugarChat.messages.map((message) =>
-    message.parts.some(isPending)
-      ? {
-          ...message,
-          parts: message.parts.map((part) =>
-            isApprovalPart(part) && part.state === "approval-requested"
-              ? ({
-                  ...part,
-                  state: "output-denied",
-                  approval: {
-                    ...part.approval,
-                    approved: false,
-                    reason: "The user sent a new message instead of confirming.",
-                  },
-                } as ChatPart)
-              : part,
-          ),
-        }
+    message.parts.some((part) => cancelCard(part) !== part)
+      ? { ...message, parts: message.parts.map(cancelCard) }
       : message,
   );
 }
