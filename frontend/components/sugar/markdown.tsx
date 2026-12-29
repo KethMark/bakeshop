@@ -134,14 +134,6 @@ const components: Components = {
   td: ({ className, ...props }) => (
     <td className={cn("px-3 py-2 align-top", className)} {...props} />
   ),
-  img: ({ className, alt, ...props }) => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      alt={alt ?? ""}
-      className={cn("my-3 max-w-full rounded-lg", className)}
-      {...props}
-    />
-  ),
   // Fenced blocks go through <pre>; inline code is styled here.
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
   code: ({ className, children, ...props }) => (
@@ -165,7 +157,14 @@ type MarkdownProps = {
 function MarkdownImpl({ children, className }: MarkdownProps) {
   return (
     <div className={cn("min-w-0 wrap-break-word text-sm", className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      {/* No images: a customer's message could trick Sugar into adding one
+          whose address carries other customers' details to another site.
+          Product photos are shown in cards instead. */}
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        disallowedElements={["img"]}
+        components={components}
+      >
         {children}
       </ReactMarkdown>
     </div>
