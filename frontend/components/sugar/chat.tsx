@@ -413,8 +413,8 @@ const sugarChat = new Chat<ChatMessage>({
   onError: (error) => {
     const { retryAfter } = readSugarError(error);
     if (retryAfter) retryTimes.set(error, Date.now() + retryAfter * 1000);
-    settleLastReply({ blocked: retryAfter > 0 });
     if (error instanceof TypeError) markUnanswered();
+    settleLastReply({ blocked: retryAfter > 0 });
   },
 });
 
@@ -519,27 +519,68 @@ function settleLastReply({ blocked = false } = {}) {
   ];
 }
 
-// A message that was stopped, or lost its connection, before any reply. It
-// stays on screen until the next message is sent.
-let unansweredId: string | undefined;
+// Cards the user can pick from or continue with, such as a list of products
+function isResultCard(part: ChatPart) {
+  return (
+    part.type === "tool-showProducts" ||
+    part.type === "tool-previewCheckout" ||
+    part.type === "tool-draftCustomCake" ||
+    part.type === "tool-draftConcern" ||
+    part.type === "tool-draftConcernReply" ||
+    part.type === "tool-draftFollowUp"
+  );
+}
 
+// A reply that only looked things up hasn't answered yet, even if it said
+// "Let me check the menu" first
+function hasAnswered(message: ChatMessage) {
+  return (
+    message.parts.findLast(isAnswer)?.type === "text" ||
+    message.parts.some(
+      (part) =>
+        ((isApprovalPart(part) || isCartChange(part)) &&
+          part.state !== "input-streaming") ||
+        (isResultCard(part) &&
+          "state" in part &&
+          part.state === "output-available"),
+    )
+  );
+}
+
+// The message that was stopped, or lost its connection, before an answer, and
+// the reply that was cut off. They stay on screen until the next message.
+let unansweredIds: string[] = [];
+
+// Runs before the reply is tidied, which takes out the step it was on
 function markUnanswered() {
   const last = sugarChat.messages.at(-1);
-  unansweredId = last?.role === "user" ? last.id : undefined;
+  const reply = last?.role === "assistant" ? last : undefined;
+  const asked = reply ? sugarChat.messages.at(-2) : last;
+  unansweredIds =
+    asked?.role === "user" && !(reply && hasAnswered(reply))
+      ? [asked.id, ...(reply ? [reply.id] : [])]
+      : [];
+}
+
+// Sugar may have acted on the unanswered message already, and would do it
+// again if it was sent along with the next one
+function dropUnanswered() {
+  const last = sugarChat.messages.at(-1);
+  if (last && unansweredIds.includes(last.id))
+    sugarChat.messages = sugarChat.messages.filter(
+      ({ id }) => !unansweredIds.includes(id),
+    );
+  unansweredIds = [];
 }
 
 async function stopSugar() {
   await sugarChat.stop();
-  settleLastReply();
   markUnanswered();
+  settleLastReply();
 }
 
-// Sends a message without the unanswered one before it. Sugar may have acted
-// on that one already, and would do it again.
 function ask(message: Parameters<typeof sugarChat.sendMessage>[0]) {
-  if (unansweredId && sugarChat.messages.at(-1)?.id === unansweredId)
-    sugarChat.messages = sugarChat.messages.slice(0, -1);
-  unansweredId = undefined;
+  dropUnanswered();
   return sugarChat.sendMessage(message);
 }
 
@@ -1356,6 +1397,7 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
     (id: string, approved: boolean) => {
       // The answer is only sent when its card is in the last message, so take
       // out a message after it that got no reply
+      dropUnanswered();
       if (
         (sugarChat.status === "error" || sugarChat.status === "ready") &&
         sugarChat.messages.at(-1)?.role === "user"
