@@ -1,4 +1,5 @@
 import { waitUntil } from "@vercel/functions";
+import type { ToolSet } from "ai";
 
 import { redis } from "../config/redis.js";
 
@@ -109,6 +110,25 @@ async function saveReply(
     }
     if (last) return;
   }
+}
+
+// Lets a change that has started finish, such as an order being placed, even
+// if the reply is stopped meanwhile: Vercel may pause the server once the
+// reply is over. After Stop no new one starts.
+export function finishChanges(tools: ToolSet, signal?: AbortSignal): ToolSet {
+  return Object.fromEntries(
+    Object.entries(tools).map(([name, tool]) => {
+      const { execute } = tool;
+      if (!execute) return [name, tool];
+      const run: typeof execute = (input, options) => {
+        signal?.throwIfAborted();
+        const result = execute(input, options);
+        waitUntil(Promise.resolve(result).catch(() => {}));
+        return result;
+      };
+      return [name, { ...tool, execute: run }];
+    }),
+  ) as ToolSet;
 }
 
 // Stops a reply. A change that has already started still finishes.

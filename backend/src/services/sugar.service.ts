@@ -10,7 +10,11 @@ import { cacheUpToHere, claudeModel, claudeOptions } from "./ai-model.js";
 import { FOLLOW_UP_DAYS } from "./concern.service.js";
 import { LEAD_DAYS } from "./custom-cake.service.js";
 import { onlinePaymentsOn } from "./payment.service.js";
-import { ALIVE_EVERY_MS, type SugarReply } from "./sugar-reply.service.js";
+import {
+  ALIVE_EVERY_MS,
+  finishChanges,
+  type SugarReply,
+} from "./sugar-reply.service.js";
 import {
   adminApprovals,
   adminTools,
@@ -191,7 +195,7 @@ function cacheLatestMessage({ messages }: { messages: ModelMessage[] }) {
 
 // Built per request so the customer tools can only use this customer's
 // cart and orders. The ID comes from the session, never from the model.
-function customerAgentFor(userId: string | null) {
+function customerAgentFor(userId: string | null, signal?: AbortSignal) {
   return new ToolLoopAgent({
     model: claudeModel,
     providerOptions: claudeOptions,
@@ -204,12 +208,12 @@ function customerAgentFor(userId: string | null) {
       providerOptions: cacheUpToHere,
     },
     prepareStep: cacheLatestMessage,
-    tools: customerTools(userId),
+    tools: finishChanges(customerTools(userId), signal),
   });
 }
 
 // Built per request so resolving a concern records this admin
-function adminAgentFor(adminId: string) {
+function adminAgentFor(adminId: string, signal?: AbortSignal) {
   return new ToolLoopAgent({
     model: claudeModel,
     providerOptions: claudeOptions,
@@ -222,7 +226,10 @@ function adminAgentFor(adminId: string) {
       providerOptions: cacheUpToHere,
     },
     prepareStep: cacheLatestMessage,
-    tools: { ...adminTools, ...concernTools(adminId) },
+    tools: finishChanges(
+      { ...adminTools, ...concernTools(adminId) },
+      signal,
+    ),
   });
 }
 
@@ -238,8 +245,8 @@ export async function streamSugarReply(
   await pipeAgentUIStreamToResponse({
     agent:
       role === "admin" && userId
-        ? adminAgentFor(userId)
-        : customerAgentFor(userId),
+        ? adminAgentFor(userId, reply?.signal)
+        : customerAgentFor(userId, reply?.signal),
     uiMessages,
     response,
     keepAliveMs: ALIVE_EVERY_MS,

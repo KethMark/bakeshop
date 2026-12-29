@@ -80,6 +80,8 @@ type Reply = {
   received: number;
   // Aborted by Stop. While the connection is lost, that's a TypeError.
   ended: AbortController;
+  // The chat isn't waiting for it anymore
+  over: boolean;
 };
 
 // Like fetch, but ends with an error when the phone goes offline or the server
@@ -196,15 +198,20 @@ export class SugarTransport<
   async sendMessages(
     options: Parameters<DefaultChatTransport<Message>["sendMessages"]>[0],
   ) {
-    const previousReplyId = this.reply?.id;
+    // The server stops and deletes it, so never one that is still going
+    const previousReplyId = this.reply?.over ? this.reply.id : undefined;
     const reply: Reply = {
       id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
         byte.toString(16).padStart(2, "0"),
       ).join(""),
       received: 0,
       ended: new AbortController(),
+      over: false,
     };
     this.reply = reply;
+    reply.ended.signal.addEventListener("abort", () => {
+      reply.over = true;
+    });
     const { abortSignal } = options;
     abortSignal?.addEventListener("abort", () =>
       reply.ended.abort(abortSignal.reason),
@@ -234,6 +241,9 @@ export class SugarTransport<
         await pause(RETRY_MS.at(-1)!, reply);
         reply.ended.signal.throwIfAborted();
       }
+    } catch (error) {
+      reply.over = true;
+      throw error;
     } finally {
       if (this.reply === reply) setConnection("ok");
     }
@@ -271,11 +281,21 @@ export class SugarTransport<
     const parts = this.parts(reply, first);
     return new ReadableStream<UIMessageChunk>({
       async pull(controller) {
-        const { done, value } = await parts.next();
-        if (done) controller.close();
-        else controller.enqueue(value);
+        try {
+          const { done, value } = await parts.next();
+          if (!done) {
+            controller.enqueue(value);
+            return;
+          }
+        } catch (error) {
+          reply.over = true;
+          throw error;
+        }
+        reply.over = true;
+        controller.close();
       },
       async cancel() {
+        reply.over = true;
         await parts.return();
       },
     });

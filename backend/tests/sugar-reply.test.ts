@@ -7,7 +7,16 @@ import type { AddressInfo } from "node:net";
 import { after, beforeEach, describe, test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 
-import { addProduct, origin, request, signIn, startApi } from "./helpers.js";
+import pg from "pg";
+
+import {
+  addProduct,
+  origin,
+  request,
+  signIn,
+  startApi,
+  testDatabaseUrl,
+} from "./helpers.js";
 
 async function listen(handler: RequestListener) {
   const server = createServer(handler);
@@ -116,7 +125,28 @@ const claudeUrl = await listen(async (req, res) => {
   res.end();
 });
 
+// Vercel: may pause the server once nothing passed to waitUntil is running.
+// Counts what still is.
+let keptAlive = 0;
+
+const vercelUrl = await listen((req, res) => {
+  keptAlive += req.url === "/start" ? 1 : -1;
+  res.end();
+});
+
+const vercelContext = `
+  const tell = (path) => fetch("${vercelUrl}" + path);
+  globalThis[Symbol.for("@vercel/request-context")] = {
+    get: () => ({
+      waitUntil: (promise) => {
+        const told = tell("/start");
+        promise.finally(() => told).finally(() => tell("/end"));
+      },
+    }),
+  };`;
+
 startApi({
+  NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(vercelContext)}`,
   ANTHROPIC_API_KEY: "test",
   ANTHROPIC_BASE_URL: `${claudeUrl}/v1`,
   UPSTASH_REDIS_REST_URL: redisUrl,
@@ -272,6 +302,30 @@ describe("Stop", () => {
     assert.deepEqual(await cart(), { Pandan: 2 });
     assert.equal((await resume(replyId, 0)).status, 204);
     assert.equal(store.size, 0);
+  });
+
+  test("keeps the server running until a change that has started is saved", async () => {
+    const database = new pg.Client({ connectionString: testDatabaseUrl });
+    await database.connect();
+    try {
+      // Makes the first change wait
+      await database.query("BEGIN");
+      await database.query('LOCK TABLE "CartItem" IN ACCESS EXCLUSIVE MODE');
+      const replyId = newReplyId();
+      const asking = ask(replyId, { stay: true });
+      await wait(1500);
+      await stop(replyId);
+      await asking;
+      await wait(1500);
+      assert.equal(keptAlive, 1);
+
+      await database.query("COMMIT");
+      await wait(1000);
+      assert.deepEqual(await cart(), { Pandan: 2 });
+      assert.equal(keptAlive, 0);
+    } finally {
+      await database.end();
+    }
   });
 
   test("reaches a reply that another server is writing", async () => {

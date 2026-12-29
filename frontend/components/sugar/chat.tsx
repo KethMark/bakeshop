@@ -624,8 +624,6 @@ function cancelCard(part: ChatPart): ChatPart {
 }
 
 function cancelPendingCards() {
-  // A confirmed card may be running
-  if (isSugarBusy()) return;
   sugarChat.messages = sugarChat.messages.map((message) =>
     message.parts.some((part) => cancelCard(part) !== part)
       ? { ...message, parts: message.parts.map(cancelCard) }
@@ -633,10 +631,13 @@ function cancelPendingCards() {
   );
 }
 
-function ask(message: Parameters<typeof sugarChat.sendMessage>[0]) {
+// Sends nothing while Sugar is busy: a new message would take over from the
+// reply being written, and the result of its change would be lost
+async function ask(message: Parameters<typeof sugarChat.sendMessage>[0]) {
+  if (isSugarBusy()) return;
   dropUnanswered();
   cancelPendingCards();
-  return sugarChat.sendMessage(message);
+  await sugarChat.sendMessage(message);
 }
 
 // The message being written. Kept outside the chat, so closing Sugar or
@@ -666,9 +667,14 @@ function useDraft() {
   );
 }
 
-// Sends a message as if the user typed it
+// Sends a message as if the user typed it. While Sugar is busy it goes in the
+// box instead, unless the user is already writing one.
 export function sendToSugar(text: string) {
-  void ask({ text });
+  if (isSugarBusy())
+    updateDraft((draft) =>
+      draft.text || draft.images.length > 0 ? {} : { text },
+    );
+  else void ask({ text });
 }
 
 // Puts a message that got no reply back in the box, unless the user has
