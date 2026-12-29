@@ -62,13 +62,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { Markdown } from "./markdown";
 import React from "react";
 import {
-  DefaultChatTransport,
   type UIDataTypes,
   type UIMessage,
   lastAssistantMessageIsCompleteWithApprovalResponses,
 } from "ai";
 import { Input } from "../ui/input";
 import { StepRow, UNKNOWN_RESULT } from "./step-row";
+import { SugarTransport, photosFit } from "./transport";
 import { ApprovalCard, isApprovalPart } from "./approval-card";
 import { CheckoutPreviewCard } from "./checkout-preview";
 import { CakeDraftCard } from "./cake-draft-card";
@@ -405,7 +405,7 @@ export type ChatMessage = UIMessage<
 >;
 
 const sugarChat = new Chat<ChatMessage>({
-  transport: new DefaultChatTransport({
+  transport: new SugarTransport<ChatMessage>({
     api: `${API_ORIGIN}/api/v1/sugar`,
     credentials: "include",
   }),
@@ -579,8 +579,38 @@ async function stopSugar() {
   settleLastReply();
 }
 
+// Typing a message instead of confirming cancels the card. Its tap would never
+// be sent, and Claude may refuse a chat with a step left without a result.
+function cancelPendingCards() {
+  const isPending = (part: ChatPart) =>
+    isApprovalPart(part) && part.state === "approval-requested";
+  if (!sugarChat.messages.some(({ parts }) => parts.some(isPending))) return;
+
+  sugarChat.messages = sugarChat.messages.map((message) =>
+    message.parts.some(isPending)
+      ? {
+          ...message,
+          parts: message.parts.map((part) =>
+            isApprovalPart(part) && part.state === "approval-requested"
+              ? ({
+                  ...part,
+                  state: "output-denied",
+                  approval: {
+                    ...part.approval,
+                    approved: false,
+                    reason: "The user sent a new message instead of confirming.",
+                  },
+                } as ChatPart)
+              : part,
+          ),
+        }
+      : message,
+  );
+}
+
 function ask(message: Parameters<typeof sugarChat.sendMessage>[0]) {
   dropUnanswered();
+  cancelPendingCards();
   return sugarChat.sendMessage(message);
 }
 
@@ -1395,14 +1425,6 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
 
   const respondToApproval = React.useCallback(
     (id: string, approved: boolean) => {
-      // The answer is only sent when its card is in the last message, so take
-      // out a message after it that got no reply
-      dropUnanswered();
-      if (
-        (sugarChat.status === "error" || sugarChat.status === "ready") &&
-        sugarChat.messages.at(-1)?.role === "user"
-      )
-        sugarChat.messages = sugarChat.messages.slice(0, -1);
       void addToolApprovalResponse({ id, approved });
     },
     [addToolApprovalResponse],
@@ -1568,8 +1590,11 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
   const isBusy = status === "submitted" || status === "streaming";
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const shouldReduceMotion = useReducedMotion();
+  const photosTooBig = !photosFit(selectedImages.map(({ file }) => file));
   const canSend =
-    (draft.trim().length > 0 || selectedImages.length > 0) && !isBusy;
+    (draft.trim().length > 0 || selectedImages.length > 0) &&
+    !isBusy &&
+    !photosTooBig;
   const isEmpty = messages.length === 0;
   // A change that has started can't be called back, so let it finish
   const changing = lastParts.some(
@@ -1803,6 +1828,14 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                 )}
               </Alert>
             )
+          )}
+          {photosTooBig && (
+            <Alert className="mb-2">
+              <IconAlertCircle aria-hidden="true" />
+              <AlertDescription>
+                These photos are too big to send together. Please remove some.
+              </AlertDescription>
+            </Alert>
           )}
           <form ref={formRef} onSubmit={onSubmit} className="w-full">
             <Input
