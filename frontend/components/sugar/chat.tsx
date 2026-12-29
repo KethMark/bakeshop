@@ -68,7 +68,13 @@ import {
 } from "ai";
 import { Input } from "../ui/input";
 import { StepRow, UNKNOWN_RESULT } from "./step-row";
-import { SugarTransport, photosFit } from "./transport";
+import {
+  SugarTransport,
+  getSugarConnection,
+  photosFit,
+  subscribeToSugarConnection,
+  type SugarConnection,
+} from "./transport";
 import { ApprovalCard, isApprovalPart } from "./approval-card";
 import { CheckoutPreviewCard } from "./checkout-preview";
 import { CakeDraftCard } from "./cake-draft-card";
@@ -404,11 +410,13 @@ export type ChatMessage = UIMessage<
   }
 >;
 
+const sugarTransport = new SugarTransport<ChatMessage>({
+  api: `${API_ORIGIN}/api/v1/sugar`,
+  credentials: "include",
+});
+
 const sugarChat = new Chat<ChatMessage>({
-  transport: new SugarTransport<ChatMessage>({
-    api: `${API_ORIGIN}/api/v1/sugar`,
-    credentials: "include",
-  }),
+  transport: sugarTransport,
   sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
   onError: (error) => {
     const { retryAfter } = readSugarError(error);
@@ -573,10 +581,21 @@ function dropUnanswered() {
   unansweredIds = [];
 }
 
+const isSugarBusy = () =>
+  sugarChat.status === "submitted" || sugarChat.status === "streaming";
+
 async function stopSugar() {
+  // The server can't be told, so the reply may still go through. This ends as
+  // a lost connection, which asks the user to check.
+  if (getSugarConnection() !== "ok") {
+    sugarTransport.giveUp();
+    return;
+  }
+  const stopped = sugarTransport.stopReply();
   await sugarChat.stop();
   markUnanswered();
   settleLastReply();
+  await stopped;
 }
 
 // Typing a message instead of confirming cancels the card. Its tap would never
@@ -605,9 +624,6 @@ function cancelCard(part: ChatPart): ChatPart {
 }
 
 function cancelPendingCards() {
-  // A confirmed card may be running
-  if (sugarChat.status === "submitted" || sugarChat.status === "streaming")
-    return;
   sugarChat.messages = sugarChat.messages.map((message) =>
     message.parts.some((part) => cancelCard(part) !== part)
       ? { ...message, parts: message.parts.map(cancelCard) }
@@ -615,10 +631,13 @@ function cancelPendingCards() {
   );
 }
 
-function ask(message: Parameters<typeof sugarChat.sendMessage>[0]) {
+// Sends nothing while Sugar is busy: a new message would take over from the
+// reply being written, and the result of its change would be lost
+async function ask(message: Parameters<typeof sugarChat.sendMessage>[0]) {
+  if (isSugarBusy()) return;
   dropUnanswered();
   cancelPendingCards();
-  return sugarChat.sendMessage(message);
+  await sugarChat.sendMessage(message);
 }
 
 // The message being written. Kept outside the chat, so closing Sugar or
@@ -648,9 +667,14 @@ function useDraft() {
   );
 }
 
-// Sends a message as if the user typed it
+// Sends a message as if the user typed it. While Sugar is busy it goes in the
+// box instead, unless the user is already writing one.
 export function sendToSugar(text: string) {
-  void ask({ text });
+  if (isSugarBusy())
+    updateDraft((draft) =>
+      draft.text || draft.images.length > 0 ? {} : { text },
+    );
+  else void ask({ text });
 }
 
 // Puts a message that got no reply back in the box, unless the user has
@@ -681,6 +705,7 @@ let handledLoss: Error | undefined;
 // message being written; signing out clears it.
 export async function resetSugarChat({ keepDraft = false } = {}) {
   if (!keepDraft) updateDraft(() => emptyDraft);
+  if (isSugarBusy()) void sugarTransport.stopReply();
   await sugarChat.stop();
   sugarChat.messages = [];
   sugarChat.clearError();
@@ -1595,6 +1620,11 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
 
   const formRef = React.useRef<HTMLFormElement>(null);
   const isBusy = status === "submitted" || status === "streaming";
+  const connection = React.useSyncExternalStore(
+    subscribeToSugarConnection,
+    getSugarConnection,
+    (): SugarConnection => "ok",
+  );
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const shouldReduceMotion = useReducedMotion();
   const photosTooBig = !photosFit(selectedImages.map(({ file }) => file));
@@ -1767,6 +1797,17 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
         )}
 
         <div className="mx-auto w-full max-w-175 px-4 pt-2 @md:px-8">
+          {isBusy && connection !== "ok" && (
+            <Alert className="mb-2">
+              <IconWifiOff aria-hidden="true" />
+              <AlertTitle>
+                {connection === "offline" ? "You're offline" : "Reconnecting"}
+              </AlertTitle>
+              <AlertDescription>
+                Sugar&apos;s reply will show here when you&apos;re back online.
+              </AlertDescription>
+            </Alert>
+          )}
           {sugarError && (checkCart || (lostConnection && !canRetry)) ? (
             <Alert
               className={cn(
@@ -1938,8 +1979,15 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                     className="rounded-full"
                     aria-label="Stop"
                     title="Stop"
-                    disabled={changing}
-                    onClick={() => void stopSugar()}
+                    disabled={changing && connection === "ok"}
+                    onClick={() => {
+                      void stopSugar().then(() =>
+                        // The last step may have finished before it stopped
+                        queryClient.invalidateQueries({
+                          queryKey: cartQueryKey,
+                        }),
+                      );
+                    }}
                   >
                     <IconPlayerStopFilled className="size-4" />
                   </InputGroupButton>

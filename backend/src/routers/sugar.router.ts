@@ -1,10 +1,16 @@
 import { Router, type ErrorRequestHandler } from "express";
 
-import { chatWithSugar } from "../controllers/sugar.controller.js";
+import {
+  chatWithSugar,
+  resumeReply,
+  stopSugarReply,
+} from "../controllers/sugar.controller.js";
 
 export const sugarRouter: Router = Router();
 
 sugarRouter.post("/", chatWithSugar);
+sugarRouter.get("/replies/:replyId", resumeReply);
+sugarRouter.delete("/replies/:replyId", stopSugarReply);
 
 const handleSugarError: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) {
