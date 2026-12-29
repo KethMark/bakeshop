@@ -101,6 +101,20 @@ export async function clearOldSugarUsage() {
   await db.query(plan);
 }
 
+// Picking up and stopping replies costs no Claude credits, but every call uses
+// Redis. Far more than a chat needs, even with a bad connection.
+export const REPLY_CALLS_PER_MINUTE = 120;
+
+// Counts one of those calls, apart from the messages. Returns how many seconds
+// to wait, or 0 if it may go through.
+export async function checkReplyLimit(who: string) {
+  const { count, retryAfter } = await countMessage(
+    `${who}:replies`,
+    MINUTE.seconds,
+  );
+  return count > REPLY_CALLS_PER_MINUTE ? retryAfter : 0;
+}
+
 // Counts this message for the caller and says whether it may go through.
 // who is "user:<id>" for a signed-in account or "ip:<address>" for a guest.
 export async function checkSugarLimit(

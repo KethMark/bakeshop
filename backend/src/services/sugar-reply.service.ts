@@ -1,7 +1,8 @@
 import { waitUntil } from "@vercel/functions";
 import type { ToolSet } from "ai";
 
-import { redis } from "../config/redis.js";
+import { redis, redisOnce } from "../config/redis.js";
+import { countMessage } from "./sugar-rate-limit.service.js";
 
 // Keeps Sugar's latest reply in Redis while it is written, so a customer who
 // loses their connection can pick it up again. It deletes itself after an
@@ -17,6 +18,8 @@ const GIVE_UP_MS = 30_000;
 const READ_EVERY_MS = 700;
 
 const DONE = "data: [DONE]\n\n";
+// A comment, so the reply can be found before its first part is written
+const OPEN = ": open\n\n";
 
 // Replies this server is writing now, so Stop can reach them at once. Another
 // server hears about a Stop through Redis.
@@ -32,6 +35,13 @@ const stopKey = (key: string) => `${key}:stop`;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Whether this is the first time a message with this reply ID arrives. Kept in
+// Postgres, which is always there, so a Redis outage can't let one run twice.
+export async function claimReply(key: string) {
+  const { count } = await countMessage(key, TTL_SECONDS);
+  return count === 1;
+}
+
 // Opens a reply before Claude is called. previousKey is the chat's last reply,
 // which isn't needed anymore, and ends if the chat had given up on it.
 export async function openReply(key: string, previousKey: string | null) {
@@ -39,13 +49,19 @@ export async function openReply(key: string, previousKey: string | null) {
   running.set(key, controller);
   if (previousKey) await stopReply(previousKey).catch(logError);
 
-  if (redis) {
-    const open = redis.pipeline();
+  let opened = false;
+  if (redisOnce) {
+    const open = redisOnce.pipeline();
     if (previousKey) open.del(previousKey);
-    // A comment, so the reply can be found before its first part is written
-    open.rpush(key, ": open\n\n");
+    open.rpush(key, OPEN);
     open.expire(key, TTL_SECONDS);
-    await open.exec().catch(logError);
+    opened = await open.exec().then(
+      () => true,
+      (error) => {
+        logError(error);
+        return false;
+      },
+    );
   }
 
   let saving = false;
@@ -57,7 +73,7 @@ export async function openReply(key: string, previousKey: string | null) {
       ? ({ stream }: { stream: ReadableStream<string> }) => {
           saving = true;
           waitUntil(
-            saveReply(key, stream, controller)
+            saveReply(key, stream, controller, opened)
               .catch(logError)
               .finally(() => running.delete(key)),
           );
@@ -78,8 +94,13 @@ async function saveReply(
   key: string,
   stream: ReadableStream<string>,
   controller: AbortController,
+  opened: boolean,
 ) {
-  const unsaved: string[] = [];
+  const unsaved = opened ? [] : [OPEN];
+  let saved = opened ? 1 : 0;
+  // After a failed save, which may have gone through anyway
+  let unsure = !opened;
+  let savedAt = Date.now();
   let finished = false;
   const reading = (async () => {
     try {
@@ -92,17 +113,37 @@ async function saveReply(
   while (true) {
     await Promise.race([reading.catch(logError), wait(SAVE_EVERY_MS)]);
     const last = finished;
-    const events = unsaved.splice(0);
 
-    const save = redis!.pipeline();
-    save.exists(stopKey(key));
-    if (events.length > 0) {
-      save.rpush(key, ...events);
-      save.expire(key, TTL_SECONDS);
+    try {
+      if (unsure) {
+        const length = await redisOnce!.llen(key);
+        unsaved.splice(0, Math.max(0, length - saved));
+        saved = length;
+        unsure = false;
+      }
+
+      const events = [...unsaved];
+      const save = redisOnce!.pipeline();
+      save.exists(stopKey(key));
+      if (events.length > 0) {
+        save.rpush(key, ...events);
+        save.expire(key, TTL_SECONDS);
+      }
+      const [stopped] = await save.exec<[number]>();
+      unsaved.splice(0, events.length);
+      saved += events.length;
+      savedAt = Date.now();
+
+      if (stopped) controller.abort();
+    } catch (error) {
+      // Tried again a second later, while a browser may still be waiting
+      if (last && Date.now() - savedAt > GIVE_UP_MS) throw error;
+      logError(error);
+      unsure = true;
+      if (last) await wait(SAVE_EVERY_MS);
+      if (!controller.signal.aborted) continue;
     }
-    const [stopped] = await save.exec<[number]>();
 
-    if (stopped) controller.abort();
     if (controller.signal.aborted) {
       // Nobody will pick up a reply they stopped
       await redis!.del(key, stopKey(key));

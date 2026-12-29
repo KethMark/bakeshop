@@ -2,7 +2,10 @@ import type { NextFunction, Request, Response } from "express";
 import { fromNodeHeaders } from "better-auth/node";
 
 import { auth } from "../services/auth.js";
-import { checkSugarLimit } from "../services/sugar-rate-limit.service.js";
+import {
+  checkReplyLimit,
+  checkSugarLimit,
+} from "../services/sugar-rate-limit.service.js";
 
 export type SugarSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 
@@ -29,18 +32,26 @@ export async function limitSugar(
     });
     res.locals["sugarSession"] = session;
 
-    // Only messages count, not picking up a reply again or stopping one
+    const who = session ? `user:${session.user.id}` : `ip:${clientIp(req)}`;
+
+    // Picking up a reply again or stopping one isn't a message
     if (req.method !== "POST") {
-      next();
+      const retryAfter = await checkReplyLimit(who);
+      if (retryAfter === 0) {
+        next();
+        return;
+      }
+      res.setHeader("Retry-After", String(retryAfter));
+      res.status(429).json({ message: "Too many requests.", retryAfter });
       return;
     }
 
-    const result = session
-      ? await checkSugarLimit(
-          `user:${session.user.id}`,
-          session.user.role === "ADMIN" ? "admin" : "customer",
-        )
-      : await checkSugarLimit(`ip:${clientIp(req)}`, "guest");
+    const caller = !session
+      ? "guest"
+      : session.user.role === "ADMIN"
+        ? "admin"
+        : "customer";
+    const result = await checkSugarLimit(who, caller);
 
     if (result.allowed) {
       next();

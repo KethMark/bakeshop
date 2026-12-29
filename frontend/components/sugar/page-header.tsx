@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { IconArrowLeft, IconEdit, IconSparkles } from "@tabler/icons-react";
+import { IconArrowLeft, IconSparkles } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
+import { NewChatButton } from "./new-chat-button";
 
 // The full-page Sugar header: Back, Sugar's icon and name in the middle, and
 // New chat, so messages no longer scroll under a floating button
@@ -37,21 +38,7 @@ export function SugarPageHeader() {
         </span>
         <h1 className="text-[15px] font-semibold">Sugar</h1>
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        title="New chat"
-        aria-label="New chat"
-        className="justify-self-end"
-        onClick={() =>
-          import("./chat").then(({ resetSugarChat }) =>
-            resetSugarChat({ keepDraft: true }),
-          )
-        }
-      >
-        <IconEdit className="size-4.5" stroke={1.5} />
-      </Button>
+      <NewChatButton className="justify-self-end" />
     </header>
   );
 }

@@ -54,6 +54,11 @@ const SILENCE_MS = 45_000;
 const KEPT_MS = 60 * 60 * 1000;
 const RETRY_MS = [1000, 2000, 4000, 8000, 15_000];
 const START_RETRY_MS = 2000;
+// How often a message is sent again when the server doesn't have it
+const MAX_RESENDS = 2;
+// How many times in a row the server may fail before the chat gives up
+const MAX_SERVER_ERRORS = 4;
+const STOP_TIMEOUT_MS = 5000;
 
 // How the reply being written is doing, for the alert above the message box
 export type SugarConnection = "ok" | "offline" | "reconnecting";
@@ -108,6 +113,9 @@ const fetchWhileAlive: typeof fetch = async (input, init) => {
     // Sending photos can take longer, so a message isn't timed
     if (init?.method !== "POST") heard();
     const response = await fetch(input, { ...init, signal: connected.signal });
+    // The server already has this message, but not its reply
+    if (init?.method === "POST" && response.status === 204)
+      throw new TypeError(LOST);
     // Chrome gives even a 204 a body, but won't let one be made with it
     if (response.status === 204 || !response.body) {
       close();
@@ -225,6 +233,7 @@ export class SugarTransport<
       });
 
     const deadline = Date.now() + KEPT_MS;
+    let resends = 0;
     try {
       while (true) {
         const wasOffline = !navigator.onLine;
@@ -232,8 +241,14 @@ export class SugarTransport<
           return this.follow(reply, await send());
         } catch (error) {
           this.throwUnlessLost(reply, error);
-          // It may have arrived, so it isn't sent again
-          if (!wasOffline) return this.follow(reply, await this.pickUp(reply));
+        }
+        if (!wasOffline) {
+          const rest = await this.pickUp(reply, { tries: 2 });
+          if (rest) return this.follow(reply, rest);
+          // It never arrived, so it's sent again. The server runs an ID only
+          // once, in case the first one is just slow.
+          if (++resends > MAX_RESENDS) throw new TypeError(LOST);
+          continue;
         }
         // Written while offline, so it never left: send it once back online
         if (Date.now() > deadline) throw new TypeError(LOST);
@@ -250,14 +265,20 @@ export class SugarTransport<
   }
 
   // Tells the server to stop writing the reply. Losing the connection doesn't
-  // stop it, so it has to be told.
+  // stop it, so it has to be told. Returns whether the server heard it.
   async stopReply() {
-    if (!this.reply) return;
-    await fetch(`${this.api}/replies/${this.reply.id}`, {
-      method: "DELETE",
-      credentials: "include",
-      keepalive: true,
-    }).catch(() => {});
+    if (!this.reply) return true;
+    try {
+      const response = await fetch(`${this.api}/replies/${this.reply.id}`, {
+        method: "DELETE",
+        credentials: "include",
+        keepalive: true,
+        signal: AbortSignal.timeout(STOP_TIMEOUT_MS),
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
   }
 
   // Ends the wait for the connection, as a lost connection
@@ -332,7 +353,9 @@ export class SugarTransport<
         throw new TypeError(LOST);
 
       try {
-        stream = await this.pickUp(reply);
+        const rest = await this.pickUp(reply, { tries: 1 });
+        if (!rest) throw new TypeError(LOST);
+        stream = rest;
         pickedUp = true;
       } finally {
         if (this.reply === reply) setConnection("ok");
@@ -340,14 +363,16 @@ export class SugarTransport<
     }
   }
 
-  // Asks for the rest of a reply until the connection is back
-  private async pickUp(reply: Reply) {
+  // Asks for the rest of a reply until the connection is back. Returns null
+  // once the server has said a few times that it doesn't have the reply: the
+  // message may still be on its way.
+  private async pickUp(reply: Reply, { tries }: { tries: number }) {
     const deadline = Date.now() + KEPT_MS;
-    // The message may still be on its way to the server
-    let startTries = reply.received === 0 ? 4 : 0;
+    let notFound = 0;
+    let serverErrors = 0;
 
-    for (let tries = 0; Date.now() < deadline; tries++) {
-      let wait = RETRY_MS[Math.min(tries, RETRY_MS.length - 1)]!;
+    for (let attempt = 0; Date.now() < deadline; attempt++) {
+      let wait = RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)]!;
       try {
         const response = await fetchWhileAlive(
           `${this.api}/replies/${reply.id}?received=${reply.received}`,
@@ -357,12 +382,14 @@ export class SugarTransport<
           return this.processResponseStream(
             response.body as ReadableStream<Uint8Array<ArrayBuffer>>,
           );
-        if (response.status === 204 && startTries > 0) {
-          startTries--;
+        if (response.status === 204) {
+          if (++notFound >= tries) return null;
           wait = START_RETRY_MS;
-        } else if (response.status < 500) break;
+        } else if (response.status < 500 && response.status !== 429) break;
+        else if (++serverErrors >= MAX_SERVER_ERRORS) break;
       } catch (error) {
         this.throwUnlessLost(reply, error);
+        serverErrors = 0;
       }
       setConnection(navigator.onLine ? "reconnecting" : "offline");
       await pause(wait, reply);

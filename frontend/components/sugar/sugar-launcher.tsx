@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   IconArrowsDiagonal,
-  IconEdit,
   IconMessageCircle,
   IconX,
 } from "@tabler/icons-react";
@@ -21,6 +20,7 @@ import {
 } from "@/components/ui/popover";
 import { SugarChatSkeleton } from "@/components/skeletons/sugar-chat-skeleton";
 import { useSession } from "@/lib/auth";
+import { NewChatButton } from "./new-chat-button";
 
 const SugarChat = dynamic(
   () => import("./chat").then(({ SugarChat }) => SugarChat),
@@ -113,20 +113,7 @@ export function SugarLauncher() {
           </Badge>
 
           <div className="ml-auto flex items-center">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              title="New chat"
-              aria-label="New chat"
-              onClick={() =>
-                import("./chat").then(({ resetSugarChat }) =>
-                  resetSugarChat({ keepDraft: true }),
-                )
-              }
-            >
-              <IconEdit className="size-4.5" stroke={1.5} />
-            </Button>
+            <NewChatButton />
             <Link
               href="/sugar"
               onClick={() => setOpen(false)}
