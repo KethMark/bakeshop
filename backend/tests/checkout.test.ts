@@ -358,3 +358,73 @@ describe("POST /orders", () => {
     assert.equal(status, 401);
   });
 });
+
+describe("cash on delivery limits", () => {
+  const order = (
+    { cookie, addressId }: { cookie: string; addressId: number },
+    productId: number,
+    quantity = 1,
+  ) =>
+    placeOrder(cookie, {
+      items: [{ productId, quantity }],
+      addressId,
+      paymentMethod: "cod",
+    });
+
+  test("a customer can have 3 open orders", async () => {
+    const customer = await readyToCheckOut({ stock: 50 });
+    const { cake, cookie } = customer;
+
+    // All at once, so the count can't be beaten by sending them together
+    const placed = await Promise.all(
+      Array.from({ length: 5 }, () => order(customer, cake.id)),
+    );
+    assert.deepEqual(
+      placed.map(({ status }) => status).toSorted(),
+      [201, 201, 201, 409, 409],
+    );
+    assert.equal((await findProduct(cake.id))?.stock, 47);
+    assert.match(
+      placed.find(({ status }) => status === 409)!.body.message,
+      /3 open cash on delivery orders/,
+    );
+
+    // Another customer isn't affected
+    const other = await signIn("Someone Else");
+    assert.equal(
+      (
+        await order(
+          { cookie: other, addressId: await addAddress(other) },
+          cake.id,
+        )
+      ).status,
+      201,
+    );
+
+    // A cancelled or delivered order makes room for another
+    const { body: mine } = await request("/orders/mine", { cookie });
+    await request(`/orders/${mine[0].id}/cancel`, { method: "POST", cookie });
+    assert.equal((await order(customer, cake.id)).status, 201);
+    await db.orm.public.CustomerOrder.where({ id: mine[1].id }).update({
+      status: "Done",
+    });
+    assert.equal((await order(customer, cake.id)).status, 201);
+    assert.equal((await order(customer, cake.id)).status, 409);
+  });
+
+  test("a customer can hold 20 pieces of a product", async () => {
+    const customer = await readyToCheckOut({ stock: 100 });
+    const { cake } = customer;
+    const tart = await addProduct({ name: "Egg Tart", price: "40.00", stock: 100 });
+
+    const tooMany = await order(customer, cake.id, 21);
+    assert.equal(tooMany.status, 409);
+    assert.match(tooMany.body.message, /up to 20 pieces of Ube Cake/);
+
+    assert.equal((await order(customer, cake.id, 15)).status, 201);
+    assert.equal((await order(customer, cake.id, 6)).status, 409);
+    assert.equal((await order(customer, tart.id, 20)).status, 201);
+    assert.equal((await order(customer, cake.id, 5)).status, 201);
+    assert.equal((await findProduct(cake.id))?.stock, 80);
+  });
+});

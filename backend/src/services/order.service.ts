@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 
 import { db } from "../prisma/db.js";
-import { findAddress } from "./address.service.js";
+import { findAddress, lockCustomer } from "./address.service.js";
 import { isDeliveryLocation } from "./delivery-locations.js";
 import { findCustomer, takeOutOfCart } from "./cart.service.js";
 import {
   canCustomerCancel,
   ORDER_CANCELLED,
+  ORDER_DONE,
   ORDER_IN_PROCESS,
   ORDER_OUT_FOR_DELIVERY,
 } from "./order-status.js";
@@ -77,6 +78,52 @@ export async function orderAddress(userId: string, addressId: number) {
   }
 
   return address;
+}
+
+// Cash on delivery takes the stock before anything is paid, so one account
+// can only hold so much of it. Bigger orders go through the contact form.
+export const MAX_OPEN_COD_ORDERS = 3;
+export const MAX_COD_PIECES = 20;
+
+async function checkCodLimits(
+  tx: Transaction,
+  customerId: number,
+  lines: OrderLine[],
+) {
+  // Two orders sent at the same time are checked one after the other
+  await lockCustomer(tx, customerId);
+
+  const open = (
+    await tx.orm.public.CustomerOrder.where({ customerId, paymentMethod: "cod" })
+      .where((order) => order.status.neq(ORDER_DONE))
+      .where((order) => order.status.neq(ORDER_CANCELLED))
+      .include("items")
+      .include("cakeRequest")
+      .all()
+  )
+    // The shop agreed to each custom cake, and they take no stock
+    .filter((order) => !order.cakeRequest);
+
+  if (open.length >= MAX_OPEN_COD_ORDERS) {
+    throw new OrderError(
+      409,
+      `You already have ${MAX_OPEN_COD_ORDERS} open cash on delivery orders. You can place another once one is delivered or cancelled.`,
+    );
+  }
+
+  for (const { productId, quantity } of lines) {
+    const held = open
+      .flatMap((order) => order.items)
+      .filter((item) => item.productId === productId)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    if (held + quantity <= MAX_COD_PIECES) continue;
+
+    const product = await tx.orm.public.Product.where({ id: productId }).first();
+    throw new OrderError(
+      409,
+      `You can have up to ${MAX_COD_PIECES} pieces of ${product?.name ?? "a product"} in cash on delivery orders at a time. For a bigger order, please contact us.`,
+    );
+  }
 }
 
 type PricedLine = {
@@ -162,6 +209,8 @@ export async function placeOrder(
   await releaseUnpaidOrders();
 
   const placed = await db.transaction(async (tx) => {
+    if (paymentMethod === "cod") await checkCodLimits(tx, customerId, lines);
+
     const priced: PricedLine[] = [];
 
     for (const { productId, quantity, message } of lines) {

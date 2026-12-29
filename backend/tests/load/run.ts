@@ -46,7 +46,8 @@ async function call(label: string, path: string, cookie: string, method = "GET",
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
     const text = await response.text();
-    ok = response.ok;
+    // 409: the shopper already has 3 open orders, so the shop said no as it should
+    ok = response.ok || (response.status === 409 && label === "POST /orders");
     detail = `${response.status} ${text.slice(0, 120)}`;
     if (ok && response.headers.get("content-type")?.includes("json")) return JSON.parse(text);
   } catch (error) {

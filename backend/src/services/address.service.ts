@@ -30,7 +30,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 // Locks the customer's row so that two address changes from the same
 // customer run one after the other. This keeps the 5-address limit and the
 // single default correct even when two requests arrive at once.
-async function lockCustomer(tx: Tx, customerId: number) {
+export async function lockCustomer(tx: Tx, customerId: number) {
   const lock = tx.raw.sql`
     SELECT "id" FROM "public"."Customer" WHERE "id" = ${customerId} FOR UPDATE
   `

@@ -419,3 +419,51 @@ describe("Sugar: custom cakes", () => {
     assert.deepEqual(result, { signedIn: false });
   });
 });
+
+describe("POST /custom-cakes/photo", () => {
+  const sendPhoto = (cookie: string) => {
+    const form = new FormData();
+    // Not a real photo, so it's turned down before storage or Claude is used
+    form.append("image", new Blob(["not a photo"], { type: "image/png" }), "cake.png");
+    return request("/custom-cakes/photo", { method: "POST", cookie, body: form });
+  };
+
+  test("reads 10 photos per account a day", async () => {
+    const cookie = await signIn();
+    for (let sent = 1; sent <= 10; sent++) {
+      assert.equal((await sendPhoto(cookie)).status, 422);
+    }
+
+    const blocked = await sendPhoto(cookie);
+    assert.equal(blocked.status, 429);
+    assert.match(blocked.body.message, /enough photos for today/);
+
+    assert.equal((await sendPhoto(await signIn("Someone Else"))).status, 422);
+  });
+});
+
+describe("cash on delivery limits", () => {
+  test("don't count custom cakes the shop agreed to", async () => {
+    const { cookie, addressId, code } = await pricedRequest();
+    const accepted = await request(`/custom-cakes/${code}/accept`, {
+      method: "POST",
+      cookie,
+      body: { addressId },
+    });
+    assert.equal(accepted.status, 201);
+
+    const tart = await addProduct({ name: "Egg Tart", price: "40.00", stock: 9 });
+    for (const expected of [201, 201, 201, 409]) {
+      const { status } = await request("/orders", {
+        method: "POST",
+        cookie,
+        body: {
+          items: [{ productId: tart.id, quantity: 1 }],
+          addressId,
+          paymentMethod: "cod",
+        },
+      });
+      assert.equal(status, expected);
+    }
+  });
+});
