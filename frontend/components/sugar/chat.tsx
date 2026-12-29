@@ -452,6 +452,8 @@ function readSugarError(error: Error) {
   let message = "Sugar couldn't answer right now. Please try again.";
   // Seconds until the limit lifts: up to a minute, or the rest of the day
   let retryAfter = 0;
+  // Sending it again won't help: only a new chat does
+  let tooLong = false;
   try {
     const body: unknown = JSON.parse(error.message);
     if (body && typeof body === "object") {
@@ -459,11 +461,12 @@ function readSugarError(error: Error) {
         message = body.message;
       if ("retryAfter" in body && typeof body.retryAfter === "number")
         retryAfter = body.retryAfter;
+      if ("tooLong" in body) tooLong = body.tooLong === true;
     }
   } catch {
     // Not JSON, e.g. the network is down
   }
-  return { message, retryAfter, limitedToday: retryAfter > 60 };
+  return { message, retryAfter, limitedToday: retryAfter > 60, tooLong };
 }
 
 type ChatPart = ChatMessage["parts"][number];
@@ -1752,6 +1755,7 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
     sugarError &&
     !isEmpty &&
     !sugarError.limitedToday &&
+    !sugarError.tooLong &&
     !(
       messages.at(-1)?.role === "assistant" &&
       lastParts.some((part) => isApprovalPart(part) || isCartChange(part))

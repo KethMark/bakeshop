@@ -13,6 +13,7 @@ import { SHOP_TIME_ZONE } from "./admin-overview.service.js";
 import { claudeModel, claudeOptions } from "./ai-model.js";
 import { findCustomer, getOrCreateCustomer } from "./cart.service.js";
 import { createOrder, orderAddress } from "./order.service.js";
+import { countMessage, DAY } from "./sugar-rate-limit.service.js";
 import {
   deleteProductImage,
   productImageUrl,
@@ -57,6 +58,10 @@ export const MAX_DECORATIONS = 8;
 export const LEAD_DAYS = 3;
 const MAX_DAYS_AHEAD = 90;
 
+// Photos Sugar reads for one account per day, because each costs Claude
+// credits
+export const CAKE_PHOTOS_PER_DAY = 10;
+
 // Drafts nobody sent are cleared after a week, with their photos
 const DRAFT_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -90,9 +95,9 @@ export function estimate(details: {
 }
 
 export class CustomCakeError extends Error {
-  readonly status: 404 | 409 | 422;
+  readonly status: 404 | 409 | 422 | 429;
 
-  constructor(status: 404 | 409 | 422, message: string) {
+  constructor(status: 404 | 409 | 422 | 429, message: string) {
     super(message);
     this.status = status;
   }
@@ -261,6 +266,20 @@ export async function createDraft(
   file: Buffer | null,
   given?: { details: CakeDetails; sugarNotes: string },
 ) {
+  // In the chat, Sugar's own message limit covers the photo
+  if (!given) {
+    const { count } = await countMessage(
+      `cake-photo:user:${userId}:${DAY.name}`,
+      DAY.seconds,
+    );
+    if (count > CAKE_PHOTOS_PER_DAY) {
+      throw new CustomCakeError(
+        429,
+        "Sugar has read enough photos for today. Fill in the details instead.",
+      );
+    }
+  }
+
   const customer = await getOrCreateCustomer(userId);
   const photo = file && (await savePhoto(customer.id, file));
   void deleteOldDrafts().catch((error: unknown) =>

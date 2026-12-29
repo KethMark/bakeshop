@@ -11,6 +11,7 @@ import {
   stopReply,
 } from "../services/sugar-reply.service.js";
 import { streamSugarReply } from "../services/sugar.service.js";
+import { checkSugarMessages } from "../validators/sugar.validator.js";
 
 // The key of one of the caller's own replies. The browser makes up the ID, so
 // it can ask for the reply even if it never heard back.
@@ -25,6 +26,12 @@ function ownReplyKey(res: Response, replyId: unknown) {
 export async function chatWithSugar(req: Request, res: Response) {
   const session = res.locals["sugarSession"] as SugarSession;
   const role = session?.user.role === "ADMIN" ? "admin" : "customer";
+  const problem = checkSugarMessages(req.body?.messages);
+  if (problem) {
+    res.status(problem.status).json(problem.body);
+    return;
+  }
+
   const key = ownReplyKey(res, req.body.replyId);
   // The browser sends a message again if it can't tell that it arrived. Sugar
   // must not act on it twice, so the second one gets the first one's reply.

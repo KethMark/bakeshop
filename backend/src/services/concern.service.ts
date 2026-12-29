@@ -8,6 +8,7 @@ import {
 import { db } from "../prisma/db.js";
 import { findCustomer } from "./cart.service.js";
 import { productImageUrl, toProductWebp } from "./product-image.service.js";
+import { countMessage, DAY } from "./sugar-rate-limit.service.js";
 
 // The ConcernTopic and ConcernStatus enums in prisma/contract.prisma; keep
 // frontend/lib/concerns.ts in sync
@@ -26,6 +27,10 @@ export const CONCERN_STATUSES = ["New", "In progress", "Resolved"] as const;
 export const FOLLOW_UP_DAYS = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// New concerns one account can send per day, so a script can't flood the
+// admin page and the photo storage
+export const CONCERNS_PER_DAY = 5;
+
 export type ConcernInput = {
   topic: (typeof CONCERN_TOPICS)[number];
   // The order code, e.g. ORD-2026-AB12
@@ -36,9 +41,9 @@ export type ConcernInput = {
 };
 
 export class ConcernError extends Error {
-  readonly status: 404 | 415 | 422;
+  readonly status: 404 | 415 | 422 | 429;
 
-  constructor(status: 404 | 415 | 422, message: string) {
+  constructor(status: 404 | 415 | 422 | 429, message: string) {
     super(message);
     this.status = status;
   }
@@ -82,6 +87,17 @@ export async function createConcern(
     throw new ConcernError(
       422,
       "For an order problem, pick the order and add a photo.",
+    );
+  }
+
+  const { count } = await countMessage(
+    `concern:user:${userId}:${DAY.name}`,
+    DAY.seconds,
+  );
+  if (count > CONCERNS_PER_DAY) {
+    throw new ConcernError(
+      429,
+      "You've sent a lot of messages today. Please try again tomorrow, or email us.",
     );
   }
 
