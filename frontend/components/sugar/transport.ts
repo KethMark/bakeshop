@@ -46,12 +46,135 @@ export function dropOldPhotos<Message extends UIMessage>(
     .toReversed();
 }
 
+const LOST = "The network connection was lost.";
+// The server sends a sign of life every 10 seconds, so after this long without
+// one the connection is gone, even if the browser hasn't noticed
+const SILENCE_MS = 45_000;
+// How long the server keeps a reply
+const KEPT_MS = 60 * 60 * 1000;
+const RETRY_MS = [1000, 2000, 4000, 8000, 15_000];
+const START_RETRY_MS = 2000;
+
+// How the reply being written is doing, for the alert above the message box
+export type SugarConnection = "ok" | "offline" | "reconnecting";
+let connection: SugarConnection = "ok";
+const connectionListeners = new Set<() => void>();
+
+function setConnection(next: SugarConnection) {
+  connection = next;
+  for (const listener of connectionListeners) listener();
+}
+
+export const getSugarConnection = () => connection;
+
+export function subscribeToSugarConnection(listener: () => void) {
+  connectionListeners.add(listener);
+  return () => {
+    connectionListeners.delete(listener);
+  };
+}
+
+type Reply = {
+  id: string;
+  // How many parts of it have arrived
+  received: number;
+  // Aborted by Stop. While the connection is lost, that's a TypeError.
+  ended: AbortController;
+};
+
+// Like fetch, but ends with an error when the phone goes offline or the server
+// goes quiet. Browsers can otherwise wait on a dead connection for minutes.
+const fetchWhileAlive: typeof fetch = async (input, init) => {
+  const connected = new AbortController();
+  const cut = () => connected.abort(new TypeError(LOST));
+  const stop = () => connected.abort(init?.signal?.reason);
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  const heard = () => {
+    clearTimeout(silence);
+    silence = setTimeout(cut, SILENCE_MS);
+  };
+  const close = () => {
+    clearTimeout(silence);
+    window.removeEventListener("offline", cut);
+    init?.signal?.removeEventListener("abort", stop);
+  };
+
+  window.addEventListener("offline", cut);
+  init?.signal?.addEventListener("abort", stop);
+  if (init?.signal?.aborted) stop();
+  try {
+    // Sending photos can take longer, so a message isn't timed
+    if (init?.method !== "POST") heard();
+    const response = await fetch(input, { ...init, signal: connected.signal });
+    // Chrome gives even a 204 a body, but won't let one be made with it
+    if (response.status === 204 || !response.body) {
+      close();
+      return response;
+    }
+
+    heard();
+    const reader = response.body.getReader();
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        try {
+          const { done, value } = await reader.read();
+          if (done) {
+            close();
+            controller.close();
+          } else {
+            heard();
+            controller.enqueue(value);
+          }
+        } catch (error) {
+          close();
+          throw error;
+        }
+      },
+      cancel(reason) {
+        close();
+        return reader.cancel(reason);
+      },
+    });
+    return new Response(body, {
+      status: response.status,
+      headers: response.headers,
+    });
+  } catch (error) {
+    close();
+    throw error;
+  }
+};
+
+// Waits, but no longer than until something may have changed: back online,
+// back to this tab, or stopped
+function pause(ms: number, reply: Reply) {
+  return new Promise<void>((resolve) => {
+    const waiting = new AbortController();
+    const end = () => {
+      clearTimeout(timer);
+      waiting.abort();
+      resolve();
+    };
+    const timer = setTimeout(end, ms);
+    const { signal } = waiting;
+    window.addEventListener("online", end, { signal });
+    document.addEventListener("visibilitychange", end, { signal });
+    reply.ended.signal.addEventListener("abort", end, { signal });
+  });
+}
+
+// Sends messages, and picks a reply up again after a lost connection. The
+// server goes on writing it, so nothing is asked twice. The chat only sees one
+// long reply, or a TypeError if it can't be picked up.
 export class SugarTransport<
   Message extends UIMessage,
 > extends DefaultChatTransport<Message> {
+  private reply: Reply | undefined;
+
   constructor(options: HttpChatTransportInitOptions<Message>) {
     super({
       ...options,
+      fetch: fetchWhileAlive,
       prepareSendMessagesRequest: ({
         id,
         messages,
@@ -70,24 +193,161 @@ export class SugarTransport<
     });
   }
 
-  // A reply that ends without its last piece was cut off, such as when the
-  // server runs out of time. The browser sees nothing wrong, so this reports
-  // it as the lost connection it is.
-  protected processResponseStream(
-    stream: ReadableStream<Uint8Array<ArrayBuffer>>,
+  async sendMessages(
+    options: Parameters<DefaultChatTransport<Message>["sendMessages"]>[0],
   ) {
-    let ended = false;
-    return super.processResponseStream(stream).pipeThrough(
-      new TransformStream<UIMessageChunk, UIMessageChunk>({
-        transform(chunk, controller) {
-          if (["finish", "error", "abort"].includes(chunk.type)) ended = true;
-          controller.enqueue(chunk);
-        },
-        flush(controller) {
-          if (!ended)
-            controller.error(new TypeError("The network connection was lost."));
-        },
-      }),
+    const previousReplyId = this.reply?.id;
+    const reply: Reply = {
+      id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+        byte.toString(16).padStart(2, "0"),
+      ).join(""),
+      received: 0,
+      ended: new AbortController(),
+    };
+    this.reply = reply;
+    const { abortSignal } = options;
+    abortSignal?.addEventListener("abort", () =>
+      reply.ended.abort(abortSignal.reason),
     );
+
+    const send = () =>
+      super.sendMessages({
+        ...options,
+        abortSignal: reply.ended.signal,
+        body: { ...options.body, replyId: reply.id, previousReplyId },
+      });
+
+    const deadline = Date.now() + KEPT_MS;
+    try {
+      while (true) {
+        const wasOffline = !navigator.onLine;
+        try {
+          return this.follow(reply, await send());
+        } catch (error) {
+          this.throwUnlessLost(reply, error);
+          // It may have arrived, so it isn't sent again
+          if (!wasOffline) return this.follow(reply, await this.pickUp(reply));
+        }
+        // Written while offline, so it never left: send it once back online
+        if (Date.now() > deadline) throw new TypeError(LOST);
+        setConnection("offline");
+        await pause(RETRY_MS.at(-1)!, reply);
+        reply.ended.signal.throwIfAborted();
+      }
+    } finally {
+      if (this.reply === reply) setConnection("ok");
+    }
+  }
+
+  // Tells the server to stop writing the reply. Losing the connection doesn't
+  // stop it, so it has to be told.
+  async stopReply() {
+    if (!this.reply) return;
+    await fetch(`${this.api}/replies/${this.reply.id}`, {
+      method: "DELETE",
+      credentials: "include",
+      keepalive: true,
+    }).catch(() => {});
+  }
+
+  // Ends the wait for the connection, as a lost connection
+  giveUp() {
+    this.reply?.ended.abort(new TypeError(LOST));
+  }
+
+  // Browsers report a lost connection as a TypeError, or as an AbortError
+  // when fetchWhileAlive ended it
+  private throwUnlessLost(reply: Reply, error: unknown) {
+    reply.ended.signal.throwIfAborted();
+    if (
+      !(error instanceof TypeError) &&
+      !(error instanceof DOMException && error.name === "AbortError")
+    )
+      throw error;
+  }
+
+  // The parts of a reply, over as many connections as it takes
+  private follow(reply: Reply, first: ReadableStream<UIMessageChunk>) {
+    const parts = this.parts(reply, first);
+    return new ReadableStream<UIMessageChunk>({
+      async pull(controller) {
+        const { done, value } = await parts.next();
+        if (done) controller.close();
+        else controller.enqueue(value);
+      },
+      async cancel() {
+        await parts.return();
+      },
+    });
+  }
+
+  private async *parts(reply: Reply, first: ReadableStream<UIMessageChunk>) {
+    let stream = first;
+    let ended = false;
+    let pickedUp = false;
+
+    while (true) {
+      const before = reply.received;
+      let cut = false;
+      const reader = stream.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          reply.received++;
+          if (["finish", "error", "abort"].includes(value.type)) ended = true;
+          yield value;
+        }
+      } catch (error) {
+        if (!ended) this.throwUnlessLost(reply, error);
+        cut = true;
+      } finally {
+        void reader.cancel().catch(() => {});
+      }
+
+      if (ended) return;
+      reply.ended.signal.throwIfAborted();
+      // The server has nothing more: it stopped before the reply was finished
+      if (pickedUp && !cut && reply.received === before)
+        throw new TypeError(LOST);
+
+      try {
+        stream = await this.pickUp(reply);
+        pickedUp = true;
+      } finally {
+        if (this.reply === reply) setConnection("ok");
+      }
+    }
+  }
+
+  // Asks for the rest of a reply until the connection is back
+  private async pickUp(reply: Reply) {
+    const deadline = Date.now() + KEPT_MS;
+    // The message may still be on its way to the server
+    let startTries = reply.received === 0 ? 4 : 0;
+
+    for (let tries = 0; Date.now() < deadline; tries++) {
+      let wait = RETRY_MS[Math.min(tries, RETRY_MS.length - 1)]!;
+      try {
+        const response = await fetchWhileAlive(
+          `${this.api}/replies/${reply.id}?received=${reply.received}`,
+          { credentials: "include", cache: "no-store", signal: reply.ended.signal },
+        );
+        if (response.status === 200 && response.body)
+          return this.processResponseStream(
+            response.body as ReadableStream<Uint8Array<ArrayBuffer>>,
+          );
+        if (response.status === 204 && startTries > 0) {
+          startTries--;
+          wait = START_RETRY_MS;
+        } else if (response.status < 500) break;
+      } catch (error) {
+        this.throwUnlessLost(reply, error);
+      }
+      setConnection(navigator.onLine ? "reconnecting" : "offline");
+      await pause(wait, reply);
+      reply.ended.signal.throwIfAborted();
+    }
+    throw new TypeError(LOST);
   }
 }

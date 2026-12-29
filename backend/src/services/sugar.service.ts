@@ -10,6 +10,7 @@ import { cacheUpToHere, claudeModel, claudeOptions } from "./ai-model.js";
 import { FOLLOW_UP_DAYS } from "./concern.service.js";
 import { LEAD_DAYS } from "./custom-cake.service.js";
 import { onlinePaymentsOn } from "./payment.service.js";
+import { ALIVE_EVERY_MS, type SugarReply } from "./sugar-reply.service.js";
 import {
   adminApprovals,
   adminTools,
@@ -225,22 +226,24 @@ function adminAgentFor(adminId: string) {
   });
 }
 
-export function streamSugarReply(
+// reply saves it and lets Stop reach it. Missing for a browser that still has
+// the page from before replies were saved.
+export async function streamSugarReply(
   uiMessages: unknown[],
   response: ServerResponse,
   role: "customer" | "admin",
   userId: string | null,
+  reply: SugarReply | null,
 ): Promise<void> {
-  if (role === "admin" && userId) {
-    return pipeAgentUIStreamToResponse({
-      agent: adminAgentFor(userId),
-      uiMessages,
-      response,
-    });
-  }
-  return pipeAgentUIStreamToResponse({
-    agent: customerAgentFor(userId),
+  await pipeAgentUIStreamToResponse({
+    agent:
+      role === "admin" && userId
+        ? adminAgentFor(userId)
+        : customerAgentFor(userId),
     uiMessages,
     response,
+    keepAliveMs: ALIVE_EVERY_MS,
+    ...(reply && { abortSignal: reply.signal }),
+    ...(reply?.save && { consumeSseStream: reply.save }),
   });
 }

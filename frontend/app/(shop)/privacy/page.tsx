@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 17, 2026">
+    <LegalPage title="Privacy Policy" updated="December 29, 2026">
       <section>
         <h2>1. Who we are</h2>
         <p>
@@ -136,7 +136,9 @@ export default function PrivacyPage() {
         </ul>
         <p>
           We don&apos;t keep your chat history. The conversation stays in your
-          browser and is gone when you close or refresh it. Anthropic processes
+          browser and is gone when you close or refresh it. Only Sugar&apos;s
+          latest reply is saved for up to an hour, so you can still get it if
+          you lose your connection. Anthropic processes
           what we send only to give us a reply. Under its commercial terms it
           doesn&apos;t use our data to train its models, and it keeps it only
           for a limited time for safety checks. AI can make mistakes, so please
@@ -205,7 +207,10 @@ export default function PrivacyPage() {
           </li>
           <li>Sign-in codes: 5 minutes.</li>
           <li>Rider route history: 30 days.</li>
-          <li>Sugar chats: not kept by us.</li>
+          <li>
+            Sugar chats: not kept by us, except Sugar&apos;s latest reply, for
+            up to an hour.
+          </li>
         </ul>
       </section>
 

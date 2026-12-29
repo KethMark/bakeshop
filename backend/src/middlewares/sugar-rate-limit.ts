@@ -23,17 +23,17 @@ export async function limitSugar(
   res: Response,
   next: NextFunction,
 ) {
-  // Only messages count. CORS preflights are answered before this runs.
-  if (req.method !== "POST") {
-    next();
-    return;
-  }
-
   try {
     const session = await auth.api.getSession({
       headers: fromNodeHeaders(req.headers),
     });
     res.locals["sugarSession"] = session;
+
+    // Only messages count, not picking up a reply again or stopping one
+    if (req.method !== "POST") {
+      next();
+      return;
+    }
 
     const result = session
       ? await checkSugarLimit(
