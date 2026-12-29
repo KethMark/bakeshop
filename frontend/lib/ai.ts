@@ -25,16 +25,19 @@ export async function shrinkPhoto(file: File): Promise<File> {
       Math.round(bitmap.width * scale),
       Math.round(bitmap.height * scale),
     );
-    canvas
-      .getContext("2d")
-      ?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const context = canvas.getContext("2d");
+    context?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
 
-    // Browsers that can't write WebP give a PNG instead
-    const blob = await canvas.convertToBlob({
-      type: "image/webp",
-      quality: 0.85,
-    });
+    let blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.85 });
+    // Browsers that can't write WebP, such as Safari, give a PNG, which is many
+    // times bigger. JPEG has no see-through parts, so those turn white.
+    if (blob.type !== "image/webp" && context) {
+      context.globalCompositeOperation = "destination-over";
+      context.fillStyle = "white";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 });
+    }
     const extension = blob.type.split("/")[1];
     const name = `${file.name.replace(/\.[^.]*$/, "")}.${extension}`;
     return new File([blob], name, { type: blob.type });

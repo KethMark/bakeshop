@@ -84,7 +84,7 @@ export function SugarLauncher() {
             type="button"
             size="icon"
             data-sugar-launcher
-            aria-label="Ask Sugar"
+            aria-label={open ? "Close Sugar" : "Ask Sugar"}
             className="fixed right-4 bottom-4 z-40 size-12 rounded-full shadow-lg sm:right-6 sm:bottom-6 print:hidden"
           />
         }
@@ -100,6 +100,8 @@ export function SugarLauncher() {
         side="top"
         align="end"
         sideOffset={12}
+        // Sugar puts the cursor in the message box itself once it has loaded
+        initialFocus={false}
         className="h-[min(36rem,var(--available-height))] w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 sm:w-100"
       >
         <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
@@ -118,7 +120,9 @@ export function SugarLauncher() {
               title="New chat"
               aria-label="New chat"
               onClick={() =>
-                import("./chat").then(({ resetSugarChat }) => resetSugarChat())
+                import("./chat").then(({ resetSugarChat }) =>
+                  resetSugarChat({ keepDraft: true }),
+                )
               }
             >
               <IconEdit className="size-4.5" stroke={1.5} />
@@ -132,21 +136,11 @@ export function SugarLauncher() {
             >
               <IconArrowsDiagonal className="size-4.5" stroke={1.5} />
             </Link>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              title="Close"
-              aria-label="Close Sugar"
-              onClick={() => setOpen(false)}
-            >
-              <IconX className="size-4.5" stroke={1.5} />
-            </Button>
           </div>
         </div>
 
         <div className="flex min-h-0 flex-1">
-          <SugarChat />
+          <SugarChat autoFocus />
         </div>
       </PopoverContent>
     </Popover>

@@ -5,6 +5,7 @@ import { useAdminOrders } from "@/lib/admin-orders";
 import { cakeTitle, formatCakeTime } from "@/lib/custom-cakes";
 
 import { Button } from "@/components/ui/button";
+import { useSecondsUntil } from "@/hooks/use-seconds-until";
 import { peso } from "@/lib/products";
 import type { ChatMessage } from "./chat";
 
@@ -231,10 +232,14 @@ const confirmLabels: Partial<Record<ApprovalPart["type"], string>> = {
 export function ApprovalCard({
   part,
   respond,
+  blockedUntil,
 }: {
   part: ApprovalPart;
   respond: (id: string, approved: boolean) => void;
+  // When the message limit lets the user confirm again
+  blockedUntil: number;
 }) {
+  const secondsLeft = useSecondsUntil(blockedUntil);
   if (part.state !== "approval-requested") return null;
   const { id } = part.approval;
 
@@ -247,11 +252,20 @@ export function ApprovalCard({
         <OrderList part={part} />
       </div>
       <div className="flex gap-2">
-        <Button type="button" size="sm" onClick={() => respond(id, true)}>
-          {part.type === "tool-cancelMyOrder" &&
-          part.input.orderCodes.length > 1
-            ? "Cancel orders"
-            : (confirmLabels[part.type] ?? "Confirm")}
+        <Button
+          type="button"
+          size="sm"
+          className="tabular-nums"
+          disabled={secondsLeft > 0}
+          onClick={() => respond(id, true)}
+        >
+          {/* Over a minute is the daily limit, which the message explains */}
+          {secondsLeft > 0 && secondsLeft <= 60
+            ? `Try again in ${secondsLeft}s`
+            : part.type === "tool-cancelMyOrder" &&
+                part.input.orderCodes.length > 1
+              ? "Cancel orders"
+              : (confirmLabels[part.type] ?? "Confirm")}
         </Button>
         <Button
           type="button"

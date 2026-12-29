@@ -45,7 +45,9 @@ export function SugarPageHeader() {
         aria-label="New chat"
         className="justify-self-end"
         onClick={() =>
-          import("./chat").then(({ resetSugarChat }) => resetSugarChat())
+          import("./chat").then(({ resetSugarChat }) =>
+            resetSugarChat({ keepDraft: true }),
+          )
         }
       >
         <IconEdit className="size-4.5" stroke={1.5} />

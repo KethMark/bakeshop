@@ -55,6 +55,33 @@ describe("checkSugarLimit", () => {
     assert.ok(!result.allowed && result.retryAfter > 0 && result.retryAfter <= 60);
   });
 
+  test("doesn't count a message the minute limit blocked toward the day", async () => {
+    await setUsage("user:g:minute", max("customer", "minute"));
+    await setUsage("user:g:day", 3);
+
+    const result = await checkSugarLimit("user:g", "customer");
+    assert.ok(!result.allowed && result.window === "minute");
+    assert.equal(await usage("user:g:day"), 3);
+  });
+
+  test("says so when the daily limit is used up too", async () => {
+    await setUsage("user:h:minute", max("customer", "minute"));
+    await setUsage("user:h:day", max("customer", "day"));
+
+    const result = await checkSugarLimit("user:h", "customer");
+    assert.ok(!result.allowed && result.window === "day");
+    assert.ok(!result.allowed && result.retryAfter > 60 * 60);
+    assert.equal(await usage("user:h:day"), max("customer", "day"));
+  });
+
+  test("ignores a daily limit from a day that has ended", async () => {
+    await setUsage("user:i:minute", max("customer", "minute"));
+    await setUsage("user:i:day", max("customer", "day"), 25 * 60 * 60);
+
+    const result = await checkSugarLimit("user:i", "customer");
+    assert.ok(!result.allowed && result.window === "minute");
+  });
+
   test("starts a window again once it has ended", async () => {
     await setUsage("user:c:minute", 999, 61);
 
