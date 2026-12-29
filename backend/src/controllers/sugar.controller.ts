@@ -3,6 +3,7 @@ import { UI_MESSAGE_STREAM_HEADERS } from "ai";
 
 import type { SugarSession } from "../middlewares/sugar-rate-limit.js";
 import {
+  claimReply,
   hasReply,
   openReply,
   readReply,
@@ -25,6 +26,13 @@ export async function chatWithSugar(req: Request, res: Response) {
   const session = res.locals["sugarSession"] as SugarSession;
   const role = session?.user.role === "ADMIN" ? "admin" : "customer";
   const key = ownReplyKey(res, req.body.replyId);
+  // The browser sends a message again if it can't tell that it arrived. Sugar
+  // must not act on it twice, so the second one gets the first one's reply.
+  if (key && !(await claimReply(key))) {
+    await sendSavedReply(res, key, 0);
+    return;
+  }
+
   const reply = key
     ? await openReply(key, ownReplyKey(res, req.body.previousReplyId))
     : null;
@@ -46,6 +54,14 @@ export async function chatWithSugar(req: Request, res: Response) {
 // is how many parts it already has.
 export async function resumeReply(req: Request, res: Response) {
   const key = ownReplyKey(res, req.params["replyId"]);
+  await sendSavedReply(res, key, Number(req.query["received"]) || 0);
+}
+
+async function sendSavedReply(
+  res: Response,
+  key: string | null,
+  received: number,
+) {
   if (!key || !(await hasReply(key))) {
     res.status(204).end();
     return;
@@ -55,7 +71,6 @@ export async function resumeReply(req: Request, res: Response) {
   res.once("close", () => gone.abort());
   res.writeHead(200, UI_MESSAGE_STREAM_HEADERS);
   res.flushHeaders();
-  const received = Number(req.query["received"]) || 0;
   for await (const event of readReply(key, received, gone.signal))
     res.write(event);
   res.end();

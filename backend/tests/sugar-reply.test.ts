@@ -34,6 +34,10 @@ async function readBody(req: AsyncIterable<Buffer>) {
   return JSON.parse(text);
 }
 
+const { REPLY_CALLS_PER_MINUTE } = await import(
+  "../src/services/sugar-rate-limit.service.js"
+);
+
 // Redis: the few commands the API uses
 const store = new Map<string, unknown>();
 const expiry = new Map<string, number>();
@@ -47,6 +51,8 @@ function run([name, key, ...args]: string[]): unknown {
     }
     case "lrange":
       return ((store.get(key!) as string[]) ?? []).slice(Number(args[0]));
+    case "llen":
+      return ((store.get(key!) as string[]) ?? []).length;
     case "exists":
       return store.has(key!) ? 1 : 0;
     case "expire":
@@ -63,8 +69,21 @@ function run([name, key, ...args]: string[]): unknown {
   throw new Error(`Unexpected command ${name}`);
 }
 
+// The next saves to fail: "before" they're done, or "after", when only the
+// answer is lost
+let failingSaves: ("before" | "after")[] = [];
+
 const redisUrl = await listen(async (req, res) => {
   const body = await readBody(req);
+  const failing =
+    JSON.stringify(body).includes("tool-output-available") &&
+    failingSaves.shift();
+  if (failing) {
+    if (failing === "after")
+      for (const command of body) run(command.map(String));
+    res.destroy();
+    return;
+  }
   const answer = (command: string[]) => ({
     result: run(command.map(String)),
   });
@@ -158,6 +177,7 @@ let cookie: string;
 beforeEach(async () => {
   store.clear();
   expiry.clear();
+  failingSaves = [];
   claudeCalls = 0;
   cookie = await signIn();
   await addProduct({ name: "Pandan", price: "100", stock: 20 });
@@ -215,7 +235,7 @@ const resume = async (replyId: string, received: number, as: string | undefined 
     `/sugar/replies/${replyId}?received=${received}`,
     { cookie: as },
   );
-  return { status, parts: parse(body) };
+  return { status, parts: status === 200 ? parse(body) : [] };
 };
 
 const stop = (replyId: string) =>
@@ -266,6 +286,31 @@ describe("a lost connection", () => {
     const { parts } = await resume(replyId, seen.length);
     assert.equal(parts.at(-1)!.type, "finish");
     assert.equal(expiry.get([...store.keys()][0]!), 60 * 60);
+  });
+
+  test("a failed save is tried again, and nothing is saved twice", async () => {
+    for (const failing of [["before", "before"], ["after"]] as const) {
+      const replyId = newReplyId();
+      failingSaves = [...failing];
+      const seen = await ask(replyId, { stay: true });
+      await wait(2500);
+      assert.equal(failingSaves.length, 0);
+
+      const { parts } = await resume(replyId, 0);
+      assert.deepEqual(parts, seen);
+    }
+  });
+
+  test("a message that arrives twice runs once", async () => {
+    const replyId = newReplyId();
+    const [first, second] = await Promise.all([
+      ask(replyId, { stay: true }),
+      wait(1000).then(() => ask(replyId, { stay: true })),
+    ]);
+
+    assert.deepEqual(second, first);
+    assert.deepEqual(await cart(), { Pandan: 2, Ube: 2 });
+    assert.equal(claudeCalls, 3);
   });
 
   test("only the account that asked can read the reply", async () => {
@@ -339,6 +384,20 @@ describe("Stop", () => {
     assert.ok(claudeCalls < 3);
     assert.notDeepEqual(await cart(), { Pandan: 2, Ube: 2 });
   });
+});
+
+test("picking up and stopping have a limit of their own", async () => {
+  const calls = await Promise.all(
+    Array.from({ length: REPLY_CALLS_PER_MINUTE + 1 }, () =>
+      stop(newReplyId()),
+    ),
+  );
+  assert.equal(calls.filter(({ status }) => status === 429).length, 1);
+  assert.equal((await resume(newReplyId(), 0)).status, 429);
+
+  // Another account isn't affected
+  cookie = await signIn("Someone Else");
+  assert.equal((await stop(newReplyId())).status, 204);
 });
 
 test("picking up and stopping don't count as messages", async () => {

@@ -104,9 +104,13 @@ type CartChangePart = Extract<
 export function StepRow({
   part,
   streaming,
+  unanswered,
 }: {
   part: ChatPart;
   streaming: boolean;
+  // Cards in the same reply still waiting for the user. Nothing runs until
+  // all are answered.
+  unanswered: number;
 }) {
   if (part.type === "reasoning") {
     return (
@@ -115,7 +119,7 @@ export function StepRow({
   }
 
   if (isApprovalPart(part)) {
-    return <ChangeRow part={part} />;
+    return <ChangeRow part={part} unanswered={unanswered} />;
   }
 
   if (
@@ -297,17 +301,30 @@ function changeFailed(part: ApprovalPart) {
   return "error" in output || ("signedIn" in output && !output.signedIn);
 }
 
-function ChangeRow({ part }: { part: ApprovalPart }) {
+function ChangeRow({
+  part,
+  unanswered,
+}: {
+  part: ApprovalPart;
+  unanswered: number;
+}) {
   const titles = changeTitles(part);
   const failed = changeFailed(part);
   const done = part.state === "output-available" && !failed;
   const waiting = part.state === "approval-requested";
-  const cancelled = part.state === "output-denied";
+  const answered = part.state === "approval-responded";
+  const cancelled =
+    part.state === "output-denied" || (answered && !part.approval.approved);
+  const confirmed = answered && !cancelled && unanswered > 0;
 
   return (
     <TraceLine
       status={
-        failed ? "error" : done || waiting || cancelled ? undefined : "running"
+        failed
+          ? "error"
+          : done || waiting || cancelled || confirmed
+            ? undefined
+            : "running"
       }
     >
       <TraceIcon>
@@ -315,7 +332,7 @@ function ChangeRow({ part }: { part: ApprovalPart }) {
           <IconAlertCircle stroke={1.5} />
         ) : done ? (
           <IconCircleCheck stroke={1.5} />
-        ) : waiting ? (
+        ) : waiting || confirmed ? (
           <IconHandStop stroke={1.5} />
         ) : (
           <Spinner strokeWidth={1.5} />
@@ -333,7 +350,9 @@ function ChangeRow({ part }: { part: ApprovalPart }) {
                 : titles.failed
               : done
                 ? titles.done
-                : titles.running}
+                : confirmed
+                  ? `Confirmed. Answer the other ${unanswered === 1 ? "card" : "cards"} too`
+                  : titles.running}
       </TraceTitle>
     </TraceLine>
   );

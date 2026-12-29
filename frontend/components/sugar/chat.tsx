@@ -134,6 +134,7 @@ import { useSession } from "@/lib/auth";
 import { FavoriteButton, RegularPrice } from "../bakeshop/product-card";
 import { usePathname } from "next/navigation";
 import { SAVED_CHAT_KEY } from "./sugar-launcher";
+import { setSugarChanging } from "./new-chat-button";
 
 type SuggestedProduct = {
   id: number;
@@ -415,13 +416,26 @@ const sugarTransport = new SugarTransport<ChatMessage>({
   credentials: "include",
 });
 
-const sugarChat = new Chat<ChatMessage>({
+class SugarChatState extends Chat<ChatMessage> {
+  // For a lost connection that only shows after the reply was ended
+  loseConnection() {
+    this.setStatus({
+      status: "error",
+      error: new TypeError("The network connection was lost."),
+    });
+  }
+}
+
+const sugarChat = new SugarChatState({
   transport: sugarTransport,
   sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
   onError: (error) => {
     const { retryAfter } = readSugarError(error);
     if (retryAfter) retryTimes.set(error, Date.now() + retryAfter * 1000);
-    if (error instanceof TypeError) markUnanswered();
+    if (error instanceof TypeError) {
+      markUnanswered();
+      restoreUnanswered();
+    } else if (restoreCancelledCards()) return;
     settleLastReply({ blocked: retryAfter > 0 });
   },
 });
@@ -472,6 +486,21 @@ function isRunning(part: ChatPart) {
   );
 }
 
+// A change that has started and can't be called back
+function isChangeRunning(part: ChatPart) {
+  return isApprovalPart(part)
+    ? part.state === "approval-responded" && part.approval.approved
+    : isCartChange(part) && isRunning(part);
+}
+
+// A change that was cut off before its Confirm card showed, so it never ran
+function isUnasked(part: ChatPart) {
+  return (
+    isApprovalPart(part) &&
+    (part.state === "input-streaming" || part.state === "input-available")
+  );
+}
+
 // Thinking, step markers and blank text don't count as an answer
 function isAnswer(part: ChatPart) {
   return (
@@ -488,7 +517,8 @@ function settleStep(part: ChatPart, blocked: boolean): ChatPart[] {
   if (!isRunning(part)) return [part];
   if (
     !(isApprovalPart(part) || isCartChange(part)) ||
-    part.state === "input-streaming"
+    part.state === "input-streaming" ||
+    isUnasked(part)
   )
     return [];
   const declined =
@@ -527,7 +557,7 @@ function settleLastReply({ blocked = false } = {}) {
   ];
 }
 
-// Cards the user can pick from or continue with, such as a list of products
+// Cards that answer by themselves, such as a list of products
 function isResultCard(part: ChatPart) {
   return (
     part.type === "tool-showProducts" ||
@@ -535,7 +565,10 @@ function isResultCard(part: ChatPart) {
     part.type === "tool-draftCustomCake" ||
     part.type === "tool-draftConcern" ||
     part.type === "tool-draftConcernReply" ||
-    part.type === "tool-draftFollowUp"
+    part.type === "tool-draftFollowUp" ||
+    part.type === "tool-getMyOrders" ||
+    part.type === "tool-viewCart" ||
+    part.type === "tool-getMyConcerns"
   );
 }
 
@@ -547,7 +580,8 @@ function hasAnswered(message: ChatMessage) {
     message.parts.some(
       (part) =>
         ((isApprovalPart(part) || isCartChange(part)) &&
-          part.state !== "input-streaming") ||
+          part.state !== "input-streaming" &&
+          !isUnasked(part)) ||
         (isResultCard(part) &&
           "state" in part &&
           part.state === "output-available"),
@@ -584,18 +618,21 @@ function dropUnanswered() {
 const isSugarBusy = () =>
   sugarChat.status === "submitted" || sugarChat.status === "streaming";
 
-async function stopSugar() {
+// customer: signed in, so Sugar can change their cart without asking first
+async function stopSugar({ customer }: { customer: boolean }) {
   // The server can't be told, so the reply may still go through. This ends as
   // a lost connection, which asks the user to check.
   if (getSugarConnection() !== "ok") {
     sugarTransport.giveUp();
     return;
   }
-  const stopped = sugarTransport.stopReply();
+  const heard = sugarTransport.stopReply();
   await sugarChat.stop();
   markUnanswered();
+  restoreUnanswered();
   settleLastReply();
-  await stopped;
+  // The server may still be going, so the customer is asked to check
+  if (!(await heard) && customer && !isSugarBusy()) sugarChat.loseConnection();
 }
 
 // Typing a message instead of confirming cancels the card. Its tap would never
@@ -608,27 +645,43 @@ function cancelCard(part: ChatPart): ChatPart {
     (part.state !== "approval-requested" && part.state !== "approval-responded")
   )
     return part;
-  const confirmed =
-    part.state === "approval-responded" && part.approval.approved;
+  const reason =
+    part.state === "approval-requested"
+      ? "The user sent a new message instead of confirming."
+      : part.approval.approved
+        ? "The user confirmed this, but it didn't run, because they sent a new message before answering the other cards. Nothing was changed. If they still want it, ask them to confirm it again."
+        : "The user cancelled this.";
   return {
     ...part,
     state: "output-denied",
-    approval: {
-      ...part.approval,
-      approved: false,
-      reason: confirmed
-        ? "The user confirmed this, but it didn't run, because they sent a new message before answering the other cards. Nothing was changed. If they still want it, ask them to confirm it again."
-        : "The user sent a new message instead of confirming.",
-    },
+    approval: { ...part.approval, approved: false, reason },
   } as ChatPart;
 }
 
+// The chat from before the newest message cancelled its cards
+let beforeCancelling: ChatMessage[] | undefined;
+
 function cancelPendingCards() {
-  sugarChat.messages = sugarChat.messages.map((message) =>
+  const before = sugarChat.messages;
+  const messages = before.map((message) =>
     message.parts.some((part) => cancelCard(part) !== part)
       ? { ...message, parts: message.parts.map(cancelCard) }
       : message,
   );
+  const cancelled = messages.some((message, i) => message !== before[i]);
+  beforeCancelling = cancelled ? before : undefined;
+  if (cancelled) sugarChat.messages = messages;
+}
+
+// A message that never reached Sugar, such as at the message limit, didn't
+// cancel anything. Its cards come back, and it goes back in the box.
+function restoreCancelledCards() {
+  const last = sugarChat.messages.at(-1);
+  if (!beforeCancelling || last?.role !== "user") return false;
+  sugarChat.messages = beforeCancelling;
+  beforeCancelling = undefined;
+  void restoreMessage(last);
+  return true;
 }
 
 // Sends nothing while Sugar is busy: a new message would take over from the
@@ -667,18 +720,32 @@ function useDraft() {
   );
 }
 
+// Two messages in one box, for when the user is already writing another
+const joinText = (...texts: string[]) =>
+  texts.filter((text) => text.trim()).join("\n");
+
 // Sends a message as if the user typed it. While Sugar is busy it goes in the
-// box instead, unless the user is already writing one.
+// box instead, below what is already there.
 export function sendToSugar(text: string) {
-  if (isSugarBusy())
-    updateDraft((draft) =>
-      draft.text || draft.images.length > 0 ? {} : { text },
-    );
-  else void ask({ text });
+  if (!isSugarBusy()) void ask({ text });
+  else if (!savedDraft.text.endsWith(text))
+    updateDraft((draft) => ({ text: joinText(draft.text, text) }));
 }
 
-// Puts a message that got no reply back in the box, unless the user has
-// already started another one
+// The box after a message was put back in it, and before
+let restoredDraft: { draft: Draft; before: Draft } | undefined;
+
+// Takes the message out of the box again when it's sent with Try again
+function undoRestore() {
+  if (restoredDraft && savedDraft === restoredDraft.draft) {
+    const { before } = restoredDraft;
+    updateDraft(() => before);
+  }
+  restoredDraft = undefined;
+}
+
+// Puts a message that got no reply back in the box, above anything the user
+// has written since
 async function restoreMessage(message: ChatMessage) {
   const images = await Promise.all(
     message.parts
@@ -689,15 +756,24 @@ async function restoreMessage(message: ChatMessage) {
         return { file, url: URL.createObjectURL(file), filename };
       }),
   );
-  updateDraft((draft) =>
-    draft.text || draft.images.length > 0
-      ? {}
-      : { text: getMessageText(message), images },
+  const before = savedDraft;
+  updateDraft((draft) => ({
+    text: joinText(getMessageText(message), draft.text),
+    images: [...images, ...draft.images],
+  }));
+  restoredDraft = { draft: savedDraft, before };
+}
+
+// Runs before the next message takes the unanswered one out of the chat
+function restoreUnanswered() {
+  const asked = sugarChat.messages.find(
+    ({ id, role }) => role === "user" && unansweredIds.includes(id),
   );
+  if (asked) void restoreMessage(asked);
 }
 
 // The last lost connection that was dealt with, so reopening Sugar doesn't
-// bring the message back again
+// reload everything again
 let handledLoss: Error | undefined;
 
 // Starts over: waits for any reply in progress to stop, then clears the
@@ -705,11 +781,12 @@ let handledLoss: Error | undefined;
 // message being written; signing out clears it.
 export async function resetSugarChat({ keepDraft = false } = {}) {
   if (!keepDraft) updateDraft(() => emptyDraft);
-  if (isSugarBusy()) void sugarTransport.stopReply();
+  const heard = isSugarBusy() ? sugarTransport.stopReply() : true;
   await sugarChat.stop();
   sugarChat.messages = [];
   sugarChat.clearError();
   sessionStorage.removeItem(SAVED_CHAT_KEY);
+  if (!(await heard) && keepDraft && !isSugarBusy()) sugarChat.loseConnection();
 }
 
 // Keeps the chat in this tab while a guest leaves to sign in. If photos make
@@ -1067,7 +1144,12 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
           {(steps.length > 0 || (thinking && !reply)) && (
             <Trace>
               {steps.map((part, index) => (
-                <StepRow key={index} part={part} streaming={streaming} />
+                <StepRow
+                  key={index}
+                  part={part}
+                  streaming={streaming}
+                  unanswered={streaming ? 0 : pendingApprovals.length}
+                />
               ))}
               {thinking && !reply && <ThinkingLine />}
             </Trace>
@@ -1634,13 +1716,25 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
     !photosTooBig;
   const isEmpty = messages.length === 0;
   // A change that has started can't be called back, so let it finish
-  const changing = lastParts.some(
-    (part) => (isApprovalPart(part) || isCartChange(part)) && isRunning(part),
-  );
-  const sugarError = error && readSugarError(error);
+  const changing = isBusy && lastParts.some(isChangeRunning);
+  React.useEffect(() => {
+    setSugarChanging(changing);
+    return () => setSugarChanging(false);
+  }, [changing]);
+  // The browser gives a TypeError when the network fails. The server may have
+  // finished the reply anyway, changes included.
+  const lostConnection = error instanceof TypeError;
+  // Sugar can change a signed-in customer's cart without asking first
+  const checkCart = lostConnection && !!session && !isAdmin;
+  // After New chat there is nothing else to say about a lost reply
+  const sugarError =
+    error && !(lostConnection && isEmpty && !checkCart)
+      ? readSugarError(error)
+      : undefined;
   // Asking again could repeat a change the failed reply already made
   const canRetry =
     sugarError &&
+    !isEmpty &&
     !sugarError.limitedToday &&
     !(
       messages.at(-1)?.role === "assistant" &&
@@ -1649,17 +1743,12 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
 
   const blockedUntil = (error && retryTimes.get(error)) || 0;
   const secondsLeft = useSecondsUntil(blockedUntil);
-  // The browser gives a TypeError when the network fails. The server may have
-  // finished the reply anyway, changes included.
-  const lostConnection = error instanceof TypeError;
   const unknownChange = lastParts.some(
     (part) =>
       isApprovalPart(part) &&
       part.state === "output-error" &&
       part.errorText === UNKNOWN_RESULT,
   );
-  // Sugar can change a signed-in customer's cart without asking first
-  const checkCart = lostConnection && !!session && !isAdmin;
 
   React.useEffect(() => {
     if (!lostConnection || !session || handledLoss === error) return;
@@ -1678,11 +1767,7 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
       productsQueryKey,
     ])
       void queryClient.invalidateQueries({ queryKey });
-
-    // After a Confirm tap the message was "yes", which isn't worth repeating
-    const asked = sugarChat.messages.findLast(({ role }) => role === "user");
-    if (asked && !unknownChange) void restoreMessage(asked);
-  }, [lostConnection, session, isAdmin, error, unknownChange, queryClient]);
+  }, [lostConnection, session, isAdmin, error, queryClient]);
 
   // Ready to type, except on phones, where the keyboard would cover the chat
   React.useEffect(() => {
@@ -1866,7 +1951,10 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                       size="sm"
                       className="tabular-nums"
                       disabled={secondsLeft > 0}
-                      onClick={() => void regenerate()}
+                      onClick={() => {
+                        undoRestore();
+                        void regenerate();
+                      }}
                     >
                       {secondsLeft > 0
                         ? `Try again in ${secondsLeft}s`
@@ -1925,7 +2013,7 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                           size="icon-xs"
                           variant="secondary"
                           onClick={() => removeImage(image.url)}
-                          className="absolute top-1 right-1 size-5 rounded-full opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                          className="absolute top-1 right-1 size-5 rounded-full opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100"
                           aria-label={`Remove ${image.filename}`}
                         >
                           <IconX className="size-3" stroke={1.5} />
@@ -1981,7 +2069,7 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                     title="Stop"
                     disabled={changing && connection === "ok"}
                     onClick={() => {
-                      void stopSugar().then(() =>
+                      void stopSugar({ customer: !!session && !isAdmin }).then(() =>
                         // The last step may have finished before it stopped
                         queryClient.invalidateQueries({
                           queryKey: cartQueryKey,

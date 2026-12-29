@@ -13,3 +13,8 @@ export const redis =
   url && token
     ? new Redis({ url, token, retry: { retries: 1, backoff: () => 50 } })
     : null;
+
+// Never retries, for commands that would do their work twice, such as adding
+// to a list. The caller checks what went through and tries again itself.
+export const redisOnce =
+  url && token ? new Redis({ url, token, retry: false }) : null;
