@@ -93,6 +93,7 @@ import {
   type MyConcern,
 } from "@/lib/concerns";
 import { productsQueryKey } from "@/hooks/use-products";
+import { useSecondsUntil } from "@/hooks/use-seconds-until";
 import Link from "next/link";
 import { ProductImage } from "@/components/bakeshop/product-image";
 import { peso, tagList, type Category, type Product } from "@/lib/products";
@@ -122,6 +123,7 @@ import {
 } from "@/components/ui/table";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cartQueryKey } from "@/lib/cart";
+import { weeklyReportQueryKey } from "@/lib/weekly-report";
 import { useSession } from "@/lib/auth";
 import { FavoriteButton, RegularPrice } from "../bakeshop/product-card";
 import { usePathname } from "next/navigation";
@@ -411,7 +413,8 @@ const sugarChat = new Chat<ChatMessage>({
   onError: (error) => {
     const { retryAfter } = readSugarError(error);
     if (retryAfter) retryTimes.set(error, Date.now() + retryAfter * 1000);
-    settleLastReply();
+    settleLastReply({ blocked: retryAfter > 0 });
+    if (error instanceof TypeError) markUnanswered();
   },
 });
 
@@ -472,7 +475,8 @@ function isAnswer(part: ChatPart) {
 
 // A step that never got its result. Lookups are taken out. A change may have
 // gone through anyway, so it stays, marked so Sugar checks before repeating it.
-function settleStep(part: ChatPart): ChatPart[] {
+// A Confirm the message limit blocked never reached Sugar, so it's asked again.
+function settleStep(part: ChatPart, blocked: boolean): ChatPart[] {
   if (!isRunning(part)) return [part];
   if (
     !(isApprovalPart(part) || isCartChange(part)) ||
@@ -481,6 +485,16 @@ function settleStep(part: ChatPart): ChatPart[] {
     return [];
   const declined =
     part.state === "approval-responded" && !part.approval.approved;
+  if (blocked && part.state === "approval-responded" && !declined) {
+    const { id, signature } = part.approval;
+    return [
+      {
+        ...part,
+        state: "approval-requested",
+        approval: { id, signature },
+      } as ChatPart,
+    ];
+  }
   return [
     (declined
       ? { ...part, state: "output-denied" }
@@ -494,10 +508,10 @@ function settleStep(part: ChatPart): ChatPart[] {
 
 // Tidies a reply that was stopped or cut off. Claude refuses a chat with a
 // step left without a result, or a reply that ends in thinking.
-function settleLastReply() {
+function settleLastReply({ blocked = false } = {}) {
   const last = sugarChat.messages.at(-1);
   if (last?.role !== "assistant") return;
-  const settled = last.parts.flatMap(settleStep);
+  const settled = last.parts.flatMap((part) => settleStep(part, blocked));
   const parts = settled.slice(0, settled.findLastIndex(isAnswer) + 1);
   sugarChat.messages = [
     ...sugarChat.messages.slice(0, -1),
@@ -505,9 +519,28 @@ function settleLastReply() {
   ];
 }
 
+// A message that was stopped, or lost its connection, before any reply. It
+// stays on screen until the next message is sent.
+let unansweredId: string | undefined;
+
+function markUnanswered() {
+  const last = sugarChat.messages.at(-1);
+  unansweredId = last?.role === "user" ? last.id : undefined;
+}
+
 async function stopSugar() {
   await sugarChat.stop();
   settleLastReply();
+  markUnanswered();
+}
+
+// Sends a message without the unanswered one before it. Sugar may have acted
+// on that one already, and would do it again.
+function ask(message: Parameters<typeof sugarChat.sendMessage>[0]) {
+  if (unansweredId && sugarChat.messages.at(-1)?.id === unansweredId)
+    sugarChat.messages = sugarChat.messages.slice(0, -1);
+  unansweredId = undefined;
+  return sugarChat.sendMessage(message);
 }
 
 // The message being written. Kept outside the chat, so closing Sugar or
@@ -539,7 +572,7 @@ function useDraft() {
 
 // Sends a message as if the user typed it
 export function sendToSugar(text: string) {
-  void sugarChat.sendMessage({ text });
+  void ask({ text });
 }
 
 // Puts a message that got no reply back in the box, unless the user has
@@ -564,20 +597,6 @@ async function restoreMessage(message: ChatMessage) {
 // The last lost connection that was dealt with, so reopening Sugar doesn't
 // bring the message back again
 let handledLoss: Error | undefined;
-
-// Counts down to a time, in whole seconds
-function subscribeToSeconds(listener: () => void) {
-  const timer = setInterval(listener, 1000);
-  return () => clearInterval(timer);
-}
-
-function useSecondsUntil(time: number) {
-  return React.useSyncExternalStore(
-    subscribeToSeconds,
-    () => Math.max(0, Math.ceil((time - Date.now()) / 1000)),
-    () => 0,
-  );
-}
 
 // Starts over: waits for any reply in progress to stop, then clears the
 // messages and any error left from the last request. New chat keeps the
@@ -636,6 +655,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   shouldReduceMotion,
   openPreview,
   respondToApproval,
+  blockedUntil,
   waiting,
 }: {
   message: ChatMessage;
@@ -643,6 +663,8 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   shouldReduceMotion: boolean | null;
   openPreview: (image: PreviewImage) => void;
   respondToApproval: (id: string, approved: boolean) => void;
+  // When the message limit lets the user confirm again
+  blockedUntil: number;
   // Sent, and no reply has started yet
   waiting: boolean;
 }) {
@@ -1251,6 +1273,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
                   key={part.toolCallId}
                   part={part}
                   respond={respondToApproval}
+                  blockedUntil={blockedUntil}
                 />
               ))}
               {resultLinks.map((link) => (
@@ -1323,7 +1346,6 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
   );
   const {
     messages,
-    sendMessage,
     regenerate,
     status,
     error,
@@ -1332,6 +1354,13 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
 
   const respondToApproval = React.useCallback(
     (id: string, approved: boolean) => {
+      // The answer is only sent when its card is in the last message, so take
+      // out a message after it that got no reply
+      if (
+        (sugarChat.status === "error" || sugarChat.status === "ready") &&
+        sugarChat.messages.at(-1)?.role === "user"
+      )
+        sugarChat.messages = sugarChat.messages.slice(0, -1);
       void addToolApprovalResponse({ id, approved });
     },
     [addToolApprovalResponse],
@@ -1348,8 +1377,8 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
     if (session.user.role === "ADMIN" || session.user.role === "RIDER") return;
 
     sugarChat.messages = JSON.parse(saved);
-    void sendMessage({ text: "I've signed in now." });
-  }, [session, sendMessage]);
+    void ask({ text: "I've signed in now." });
+  }, [session]);
 
   const queryClient = useQueryClient();
   const lastParts = messages.at(-1)?.parts ?? [];
@@ -1514,9 +1543,8 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
       lastParts.some((part) => isApprovalPart(part) || isCartChange(part))
     );
 
-  const secondsLeft = useSecondsUntil(
-    (canRetry && error && retryTimes.get(error)) || 0,
-  );
+  const blockedUntil = (error && retryTimes.get(error)) || 0;
+  const secondsLeft = useSecondsUntil(blockedUntil);
   // The browser gives a TypeError when the network fails. The server may have
   // finished the reply anyway, changes included.
   const lostConnection = error instanceof TypeError;
@@ -1530,8 +1558,15 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
   const checkCart = lostConnection && !!session && !isAdmin;
 
   React.useEffect(() => {
-    if (!checkCart || handledLoss === error) return;
+    if (!lostConnection || !session || handledLoss === error) return;
     handledLoss = error;
+    if (isAdmin) {
+      void refreshAfterOrderChange(queryClient);
+      for (const queryKey of [adminConcernsQueryKey, weeklyReportQueryKey])
+        void queryClient.invalidateQueries({ queryKey });
+      return;
+    }
+
     for (const queryKey of [
       cartQueryKey,
       myOrdersQueryKey,
@@ -1543,7 +1578,7 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
     // After a Confirm tap the message was "yes", which isn't worth repeating
     const asked = sugarChat.messages.findLast(({ role }) => role === "user");
     if (asked && !unknownChange) void restoreMessage(asked);
-  }, [checkCart, error, unknownChange, queryClient]);
+  }, [lostConnection, session, isAdmin, error, unknownChange, queryClient]);
 
   // Ready to type, except on phones, where the keyboard would cover the chat
   React.useEffect(() => {
@@ -1556,19 +1591,10 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
 
     if (!canSend) return;
 
-    // Sending a message again after a lost connection replaces the first one
-    const last = messages.at(-1);
-    if (
-      lostConnection &&
-      last?.role === "user" &&
-      getMessageText(last) === draft.trim()
-    )
-      sugarChat.messages = messages.slice(0, -1);
-
     const dataTransfer = new DataTransfer();
     selectedImages.forEach(({ file }) => dataTransfer.items.add(file));
 
-    void sendMessage({
+    void ask({
       text: draft.trim(),
       files: dataTransfer.files,
     });
@@ -1626,7 +1652,7 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                       variant="outline"
                       className="h-10 justify-start gap-2.5 px-3.5 font-normal"
                       disabled={isBusy}
-                      onClick={() => void sendMessage({ text: question })}
+                      onClick={() => void ask({ text: question })}
                     >
                       <Icon className="text-brand-caramel" stroke={1.5} />
                       {question}
@@ -1651,6 +1677,7 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                       shouldReduceMotion={shouldReduceMotion}
                       openPreview={openPreview}
                       respondToApproval={respondToApproval}
+                      blockedUntil={blockedUntil}
                       waiting={
                         status === "submitted" &&
                         message.role === "user" &&
@@ -1676,13 +1703,11 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
               <IconWifiOff aria-hidden="true" />
               <AlertTitle>Connection lost</AlertTitle>
               <AlertDescription>
-                Please check{" "}
-                {!checkCart
-                  ? "if the change went through"
-                  : unknownChange
-                    ? "My orders"
-                    : "your cart"}{" "}
-                before asking again.
+                {checkCart
+                  ? `Please check ${unknownChange ? "My orders" : "your cart"} before asking again.`
+                  : isAdmin && unknownChange
+                    ? "Please check if the change went through before asking again."
+                    : "Sugar's reply was cut off."}
               </AlertDescription>
               {checkCart && (
                 <AlertAction className="top-2">
@@ -1712,6 +1737,8 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                 <AlertDescription>{sugarError.message}</AlertDescription>
                 {canRetry && (
                   <AlertAction
+                    // Or a screen reader reads out every second
+                    aria-live="off"
                     className={
                       sugarError.retryAfter
                         ? "static col-start-2 mt-2"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { IconChevronDown, IconMenu2 } from "@tabler/icons-react";
@@ -38,6 +38,12 @@ function CartButton() {
   // Sugar's "View cart" links here with ?cart=open
   const openFromLink = useSearchParams().get("cart") === "open";
   const [open, setOpen] = useState(false);
+
+  // Sugar may have changed the cart since it was last loaded
+  const { refreshCart } = cart;
+  useEffect(() => {
+    if (openFromLink) void refreshCart();
+  }, [openFromLink, refreshCart]);
 
   function showCartError(error: unknown) {
     drawerToast.add({ title: cartErrorMessage(error), type: "warning" });

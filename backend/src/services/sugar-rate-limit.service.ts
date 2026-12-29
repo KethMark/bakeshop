@@ -66,6 +66,29 @@ export async function countMessage(key: string, seconds: number) {
   return row!;
 }
 
+// A window's count and seconds left, without adding to it. Undefined once the
+// window has ended.
+async function readCount(key: string, seconds: number) {
+  const plan = db.raw.sql`
+    SELECT
+      "count",
+      GREATEST(1, CEIL(EXTRACT(EPOCH FROM
+        "windowStart" + make_interval(secs => ${seconds}) - now()
+      )))::int4 AS "retryAfter"
+    FROM "public"."SugarUsage"
+    WHERE "key" = ${key}
+      AND "windowStart" > now() - make_interval(secs => ${seconds})
+  `
+    .returnsRow({
+      count: { codecId: "pg/int4@1", nullable: false },
+      retryAfter: { codecId: "pg/int4@1", nullable: false },
+    })
+    .build();
+
+  const [row] = await db.query(plan);
+  return row;
+}
+
 // Rows for windows that ended over a day ago. Run now and then, not on every
 // message.
 export async function clearOldSugarUsage() {
@@ -87,15 +110,21 @@ export async function checkSugarLimit(
   let result: SugarLimitResult = { allowed: true };
 
   // The shortest window first. A message it blocks never reaches Claude, so
-  // it doesn't use up the daily allowance.
+  // the longer windows are only read, to tell the caller the longest wait.
   for (const [window, max] of SUGAR_LIMITS[caller]) {
-    const { count, retryAfter } = await countMessage(
-      `${who}:${window.name}`,
-      window.seconds,
-    );
-    if (count > max) {
-      result = { allowed: false, window: window.name, retryAfter };
-      break;
+    const key = `${who}:${window.name}`;
+    if (result.allowed) {
+      const { count, retryAfter } = await countMessage(key, window.seconds);
+      if (count > max)
+        result = { allowed: false, window: window.name, retryAfter };
+    } else {
+      const usage = await readCount(key, window.seconds);
+      if (usage && usage.count >= max)
+        result = {
+          allowed: false,
+          window: window.name,
+          retryAfter: usage.retryAfter,
+        };
     }
   }
 

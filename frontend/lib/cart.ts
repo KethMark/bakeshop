@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios, { isAxiosError } from "axios";
 
@@ -59,8 +60,10 @@ export function useCart() {
   }
 
   // If a change fails, get the real cart from the server again
-  const reload = () =>
-    queryClient.invalidateQueries({ queryKey: cartQueryKey });
+  const reload = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: cartQueryKey }),
+    [queryClient],
+  );
 
   const add = useMutation({
     scope,
