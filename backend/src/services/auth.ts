@@ -3,8 +3,10 @@ import { betterAuth } from "better-auth";
 import { Pool } from "pg";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
+import { z } from "zod";
 import { db } from "../prisma/db.js";
 import { sendEmail, signInCodeEmail } from "./email.service.js";
+import { countMessage, forwardedIp } from "./sugar-rate-limit.service.js";
 
 const databaseUrl = process.env["DATABASE_URL"];
 
@@ -17,6 +19,31 @@ function blockedError() {
     code: "ACCOUNT_BLOCKED",
     message: "This account is blocked.",
   });
+}
+
+// Sign-in codes per hour, so a script can't flood someone's inbox or use up
+// the shop's emails. better-auth's own limit (3 a minute per IP address) is
+// kept in each server's memory; these counts are shared. Phones on mobile data
+// can share an IP address, so that limit is higher.
+const CODES_PER_EMAIL = 5;
+const CODES_PER_IP = 30;
+
+async function limitCodes(email: string, ip: string | undefined) {
+  const limits: [string, number][] = [];
+  // First, so a blocked caller can't use up someone else's codes
+  if (ip) limits.push([`code:ip:${ip}`, CODES_PER_IP]);
+  // name+1@ and name+2@ reach the same inbox
+  limits.push([`code:email:${email.replace(/\+[^@]*@/, "@")}`, CODES_PER_EMAIL]);
+
+  for (const [key, max] of limits) {
+    const { count } = await countMessage(key, 60 * 60);
+    if (count > max) {
+      throw new APIError("TOO_MANY_REQUESTS", {
+        code: "TOO_MANY_CODES",
+        message: "Too many codes. Try again in an hour.",
+      });
+    }
+  }
 }
 
 // Requests for a sign-in code whose email couldn't be sent
@@ -67,6 +94,17 @@ export const auth = betterAuth({
         .include("block")
         .first();
       if (user?.block) throw blockedError();
+
+      // better-auth turns down anything else without sending an email
+      if (
+        ctx.body?.type === "sign-in" &&
+        z.email().max(254).safeParse(email).success
+      ) {
+        await limitCodes(
+          email,
+          forwardedIp(ctx.headers?.get("x-forwarded-for")),
+        );
+      }
     }),
     // The sign-in page asks the person to try again, instead of waiting for a
     // code that never comes

@@ -32,9 +32,16 @@ export type SugarLimitResult =
   | { allowed: true }
   | { allowed: false; window: string; retryAfter: number };
 
+// The caller's IP address from x-forwarded-for. On Vercel the first entry is
+// set by Vercel itself, so it can't be faked by the browser.
+export function forwardedIp(header: string | null | undefined) {
+  return header?.split(",")[0]?.trim();
+}
+
 // Counts one message in a window and returns the new count and how many
 // seconds are left in the window. A window that has ended starts again at 1.
-// Also counts feedback sends, under keys that start with "feedback:".
+// Also counts feedback, concerns, cake photos and sign-in codes, under keys
+// that start with "feedback:", "concern:", "cake-photo:" and "code:".
 export async function countMessage(key: string, seconds: number) {
   const plan = db.raw.sql`
     INSERT INTO "public"."SugarUsage" ("key", "windowStart", "count")

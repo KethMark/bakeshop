@@ -123,9 +123,11 @@ export default function LoginPage() {
           ? { title: blockedMessage, type: "error", timeout: 0 }
           : {
               title:
-                status === 429
-                  ? "Too many codes asked for. Please wait a minute and try again."
-                  : "Could not send the code. Please try again.",
+                code === "TOO_MANY_CODES"
+                  ? "Too many codes asked for. Try again in an hour, or sign in with Google."
+                  : status === 429
+                    ? "Too many codes asked for. Please wait a minute and try again."
+                    : "Could not send the code. Please try again.",
               type: "error",
             },
       );

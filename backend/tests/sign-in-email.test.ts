@@ -35,11 +35,12 @@ after(() => {
   resend.close();
 });
 
-function askForCode(email: string) {
+function askForCode(email: string, ip?: string) {
   return fetch(`${origin}/api/auth/email-otp/send-verification-otp`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
+      ...(ip && { "x-forwarded-for": ip }),
       origin: process.env["FRONTEND_ORIGIN"] ?? "http://localhost:3000",
     },
     body: JSON.stringify({ email, type: "sign-in" }),
@@ -70,5 +71,38 @@ describe("POST /api/auth/email-otp/send-verification-otp", () => {
   test("gives up on a send that stalls", { timeout: 20_000 }, async () => {
     resendAnswer = "stalls";
     assert.equal((await askForCode("ana@example.com")).status, 502);
+  });
+
+  test("sends one inbox 5 codes an hour, from any address", async () => {
+    for (let n = 1; n <= 5; n++) {
+      // The same inbox: capitals and +tags don't make it another one
+      const email = n % 2 ? `Ana+${n}@example.com` : "ana@example.com";
+      assert.equal((await askForCode(email, `203.0.113.${n}`)).status, 200);
+    }
+
+    const blocked = await askForCode("ana@example.com", "203.0.113.9");
+    assert.equal(blocked.status, 429);
+    assert.equal((await blocked.json()).code, "TOO_MANY_CODES");
+    assert.equal(sent.length, 5);
+
+    // Someone else still gets theirs
+    assert.equal((await askForCode("ben@example.com")).status, 200);
+  });
+
+  test("sends 30 codes an hour to one IP address", async () => {
+    for (let n = 1; n <= 30; n++) {
+      const { status } = await askForCode(`c${n}@example.com`, "203.0.113.1");
+      assert.equal(status, 200);
+    }
+
+    // Turned away without using up one of Ana's codes
+    for (let n = 1; n <= 6; n++) {
+      const { status } = await askForCode("ana@example.com", "203.0.113.1");
+      assert.equal(status, 429);
+    }
+    assert.equal(
+      (await askForCode("ana@example.com", "203.0.113.2")).status,
+      200,
+    );
   });
 });

@@ -5,18 +5,18 @@ import { auth } from "../services/auth.js";
 import {
   checkReplyLimit,
   checkSugarLimit,
+  forwardedIp,
 } from "../services/sugar-rate-limit.service.js";
 
 export type SugarSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 
-// The caller's IP address. On Vercel the first x-forwarded-for entry is set by
-// Vercel itself, so it can't be faked by the browser.
 export function clientIp(req: Request) {
   const forwarded = req.headers["x-forwarded-for"];
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)
-    ?.split(",")[0]
-    ?.trim();
-  return first || req.socket.remoteAddress || "unknown";
+  return (
+    forwardedIp(Array.isArray(forwarded) ? forwarded[0] : forwarded) ||
+    req.socket.remoteAddress ||
+    "unknown"
+  );
 }
 
 // Runs before the message body is read, so a blocked caller costs nothing.
