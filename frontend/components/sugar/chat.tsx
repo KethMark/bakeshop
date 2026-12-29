@@ -433,7 +433,7 @@ const sugarChat = new SugarChatState({
     const { retryAfter } = readSugarError(error);
     if (retryAfter) retryTimes.set(error, Date.now() + retryAfter * 1000);
     if (error instanceof TypeError) {
-      markUnanswered();
+      markUnanswered({ lost: true });
       restoreUnanswered();
     } else if (restoreCancelledCards()) return;
     settleLastReply({ blocked: retryAfter > 0 });
@@ -565,7 +565,14 @@ function isResultCard(part: ChatPart) {
     part.type === "tool-draftCustomCake" ||
     part.type === "tool-draftConcern" ||
     part.type === "tool-draftConcernReply" ||
-    part.type === "tool-draftFollowUp" ||
+    part.type === "tool-draftFollowUp"
+  );
+}
+
+// Lookups that show a card. After a lost connection they don't count as an
+// answer: the server may have gone on to change something.
+function isLookupCard(part: ChatPart) {
+  return (
     part.type === "tool-getMyOrders" ||
     part.type === "tool-viewCart" ||
     part.type === "tool-getMyConcerns"
@@ -574,7 +581,7 @@ function isResultCard(part: ChatPart) {
 
 // A reply that only looked things up hasn't answered yet, even if it said
 // "Let me check the menu" first
-function hasAnswered(message: ChatMessage) {
+function hasAnswered(message: ChatMessage, { lost }: { lost: boolean }) {
   return (
     message.parts.findLast(isAnswer)?.type === "text" ||
     message.parts.some(
@@ -582,7 +589,7 @@ function hasAnswered(message: ChatMessage) {
         ((isApprovalPart(part) || isCartChange(part)) &&
           part.state !== "input-streaming" &&
           !isUnasked(part)) ||
-        (isResultCard(part) &&
+        ((isResultCard(part) || (!lost && isLookupCard(part))) &&
           "state" in part &&
           part.state === "output-available"),
     )
@@ -594,12 +601,12 @@ function hasAnswered(message: ChatMessage) {
 let unansweredIds: string[] = [];
 
 // Runs before the reply is tidied, which takes out the step it was on
-function markUnanswered() {
+function markUnanswered({ lost }: { lost: boolean }) {
   const last = sugarChat.messages.at(-1);
   const reply = last?.role === "assistant" ? last : undefined;
   const asked = reply ? sugarChat.messages.at(-2) : last;
   unansweredIds =
-    asked?.role === "user" && !(reply && hasAnswered(reply))
+    asked?.role === "user" && !(reply && hasAnswered(reply, { lost }))
       ? [asked.id, ...(reply ? [reply.id] : [])]
       : [];
 }
@@ -628,11 +635,20 @@ async function stopSugar({ customer }: { customer: boolean }) {
   }
   const heard = sugarTransport.stopReply();
   await sugarChat.stop();
-  markUnanswered();
+  // Worked out before the reply is tidied, in case the server didn't hear Stop
+  markUnanswered({ lost: true });
+  const unansweredIfLost = unansweredIds;
+  markUnanswered({ lost: false });
   restoreUnanswered();
   settleLastReply();
   // The server may still be going, so the customer is asked to check
-  if (!(await heard) && customer && !isSugarBusy()) sugarChat.loseConnection();
+  if (!(await heard) && customer && !isSugarBusy()) {
+    if (unansweredIds.length === 0 && unansweredIfLost.length > 0) {
+      unansweredIds = unansweredIfLost;
+      restoreUnanswered();
+    }
+    sugarChat.loseConnection();
+  }
 }
 
 // Typing a message instead of confirming cancels the card. Its tap would never
