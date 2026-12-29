@@ -84,19 +84,21 @@ export async function checkSugarLimit(
   who: string,
   caller: SugarCaller,
 ): Promise<SugarLimitResult> {
-  let blocked: SugarLimitResult = { allowed: true };
+  let result: SugarLimitResult = { allowed: true };
 
-  // Every window is counted, so a burst still uses up the daily allowance
+  // The shortest window first. A message it blocks never reaches Claude, so
+  // it doesn't use up the daily allowance.
   for (const [window, max] of SUGAR_LIMITS[caller]) {
     const { count, retryAfter } = await countMessage(
       `${who}:${window.name}`,
       window.seconds,
     );
-    if (count > max && (blocked.allowed || retryAfter > blocked.retryAfter)) {
-      blocked = { allowed: false, window: window.name, retryAfter };
+    if (count > max) {
+      result = { allowed: false, window: window.name, retryAfter };
+      break;
     }
   }
 
   if (Math.random() < 0.01) void clearOldSugarUsage().catch(() => {});
-  return blocked;
+  return result;
 }

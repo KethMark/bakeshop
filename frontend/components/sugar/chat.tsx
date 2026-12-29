@@ -16,11 +16,17 @@ import {
   IconPlus,
   IconShoppingBag,
   IconSparkles,
+  IconWifiOff,
   IconX,
 } from "@tabler/icons-react";
 import Image from "next/image";
 import { getMessageText, shrinkPhoto } from "@/lib/ai";
-import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import {
   InputGroup,
   InputGroupAddon,
@@ -62,7 +68,7 @@ import {
   lastAssistantMessageIsCompleteWithApprovalResponses,
 } from "ai";
 import { Input } from "../ui/input";
-import { StepRow } from "./step-row";
+import { StepRow, UNKNOWN_RESULT } from "./step-row";
 import { ApprovalCard, isApprovalPart } from "./approval-card";
 import { CheckoutPreviewCard } from "./checkout-preview";
 import { CakeDraftCard } from "./cake-draft-card";
@@ -402,7 +408,16 @@ const sugarChat = new Chat<ChatMessage>({
     credentials: "include",
   }),
   sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+  onError: (error) => {
+    const { retryAfter } = readSugarError(error);
+    if (retryAfter) retryTimes.set(error, Date.now() + retryAfter * 1000);
+    settleLastReply();
+  },
 });
+
+// When each rate-limited message may be sent again. Kept with the error, so
+// the countdown carries on while Sugar is closed.
+const retryTimes = new WeakMap<Error, number>();
 
 const MotionMessageScrollerItem = motion.create(MessageScrollerItem);
 
@@ -423,7 +438,7 @@ function readSugarError(error: Error) {
   } catch {
     // Not JSON, e.g. the network is down
   }
-  return { message, limitedToday: retryAfter > 60 };
+  return { message, retryAfter, limitedToday: retryAfter > 60 };
 }
 
 type ChatPart = ChatMessage["parts"][number];
@@ -446,18 +461,53 @@ function isRunning(part: ChatPart) {
   );
 }
 
-// Stops the reply. A step cut off halfway is taken out, because the next
-// message can't be answered while one is left without a result.
-async function stopSugar() {
-  await sugarChat.stop();
+// Thinking, step markers and blank text don't count as an answer
+function isAnswer(part: ChatPart) {
+  return (
+    part.type !== "step-start" &&
+    part.type !== "reasoning" &&
+    !(part.type === "text" && !part.text.trim())
+  );
+}
+
+// A step that never got its result. Lookups are taken out. A change may have
+// gone through anyway, so it stays, marked so Sugar checks before repeating it.
+function settleStep(part: ChatPart): ChatPart[] {
+  if (!isRunning(part)) return [part];
+  if (
+    !(isApprovalPart(part) || isCartChange(part)) ||
+    part.state === "input-streaming"
+  )
+    return [];
+  const declined =
+    part.state === "approval-responded" && !part.approval.approved;
+  return [
+    (declined
+      ? { ...part, state: "output-denied" }
+      : {
+          ...part,
+          state: "output-error",
+          errorText: UNKNOWN_RESULT,
+        }) as ChatPart,
+  ];
+}
+
+// Tidies a reply that was stopped or cut off. Claude refuses a chat with a
+// step left without a result, or a reply that ends in thinking.
+function settleLastReply() {
   const last = sugarChat.messages.at(-1);
   if (last?.role !== "assistant") return;
-  const parts = last.parts.filter((part) => !isRunning(part));
-  const hasContent = parts.some((part) => part.type !== "step-start");
+  const settled = last.parts.flatMap(settleStep);
+  const parts = settled.slice(0, settled.findLastIndex(isAnswer) + 1);
   sugarChat.messages = [
     ...sugarChat.messages.slice(0, -1),
-    ...(hasContent ? [{ ...last, parts }] : []),
+    ...(parts.length > 0 ? [{ ...last, parts }] : []),
   ];
+}
+
+async function stopSugar() {
+  await sugarChat.stop();
+  settleLastReply();
 }
 
 // The message being written. Kept outside the chat, so closing Sugar or
@@ -490,6 +540,43 @@ function useDraft() {
 // Sends a message as if the user typed it
 export function sendToSugar(text: string) {
   void sugarChat.sendMessage({ text });
+}
+
+// Puts a message that got no reply back in the box, unless the user has
+// already started another one
+async function restoreMessage(message: ChatMessage) {
+  const images = await Promise.all(
+    message.parts
+      .filter((part) => part.type === "file")
+      .map(async ({ url, mediaType, filename = "photo" }) => {
+        const blob = await (await fetch(url)).blob();
+        const file = new File([blob], filename, { type: mediaType });
+        return { file, url: URL.createObjectURL(file), filename };
+      }),
+  );
+  updateDraft((draft) =>
+    draft.text || draft.images.length > 0
+      ? {}
+      : { text: getMessageText(message), images },
+  );
+}
+
+// The last lost connection that was dealt with, so reopening Sugar doesn't
+// bring the message back again
+let handledLoss: Error | undefined;
+
+// Counts down to a time, in whole seconds
+function subscribeToSeconds(listener: () => void) {
+  const timer = setInterval(listener, 1000);
+  return () => clearInterval(timer);
+}
+
+function useSecondsUntil(time: number) {
+  return React.useSyncExternalStore(
+    subscribeToSeconds,
+    () => Math.max(0, Math.ceil((time - Date.now()) / 1000)),
+    () => 0,
+  );
 }
 
 // Starts over: waits for any reply in progress to stop, then clears the
@@ -549,12 +636,15 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   shouldReduceMotion,
   openPreview,
   respondToApproval,
+  waiting,
 }: {
   message: ChatMessage;
   streaming: boolean;
   shouldReduceMotion: boolean | null;
   openPreview: (image: PreviewImage) => void;
   respondToApproval: (id: string, approved: boolean) => void;
+  // Sent, and no reply has started yet
+  waiting: boolean;
 }) {
   // Where the sign-in button brings the user back to
   const pathname = usePathname();
@@ -613,6 +703,18 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
             )}
           </MessageContent>
         </Message>
+        {/* Not a row of its own: when the reply replaced that row, the chat
+            jumped back to an old message */}
+        {waiting && (
+          <Message className="mt-6">
+            <SugarAvatar />
+            <MessageContent>
+              <Trace>
+                <ThinkingLine />
+              </Trace>
+            </MessageContent>
+          </Message>
+        )}
       </MotionMessageScrollerItem>
     );
   }
@@ -1412,6 +1514,37 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
       lastParts.some((part) => isApprovalPart(part) || isCartChange(part))
     );
 
+  const secondsLeft = useSecondsUntil(
+    (canRetry && error && retryTimes.get(error)) || 0,
+  );
+  // The browser gives a TypeError when the network fails. The server may have
+  // finished the reply anyway, changes included.
+  const lostConnection = error instanceof TypeError;
+  const unknownChange = lastParts.some(
+    (part) =>
+      isApprovalPart(part) &&
+      part.state === "output-error" &&
+      part.errorText === UNKNOWN_RESULT,
+  );
+  // Sugar can change a signed-in customer's cart without asking first
+  const checkCart = lostConnection && !!session && !isAdmin;
+
+  React.useEffect(() => {
+    if (!checkCart || handledLoss === error) return;
+    handledLoss = error;
+    for (const queryKey of [
+      cartQueryKey,
+      myOrdersQueryKey,
+      customCakesQueryKey,
+      productsQueryKey,
+    ])
+      void queryClient.invalidateQueries({ queryKey });
+
+    // After a Confirm tap the message was "yes", which isn't worth repeating
+    const asked = sugarChat.messages.findLast(({ role }) => role === "user");
+    if (asked && !unknownChange) void restoreMessage(asked);
+  }, [checkCart, error, unknownChange, queryClient]);
+
   // Ready to type, except on phones, where the keyboard would cover the chat
   React.useEffect(() => {
     if (autoFocus && window.matchMedia("(pointer: fine)").matches)
@@ -1422,6 +1555,15 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
     event.preventDefault();
 
     if (!canSend) return;
+
+    // Sending a message again after a lost connection replaces the first one
+    const last = messages.at(-1);
+    if (
+      lostConnection &&
+      last?.role === "user" &&
+      getMessageText(last) === draft.trim()
+    )
+      sugarChat.messages = messages.slice(0, -1);
 
     const dataTransfer = new DataTransfer();
     selectedImages.forEach(({ file }) => dataTransfer.items.add(file));
@@ -1464,7 +1606,7 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
     <MessageScrollerProvider autoScroll>
       <div className="@container relative flex h-full w-full flex-col [[data-slot=preview]:has(&)]:bg-background [[data-slot=preview]:has(&)>div]:p-0!">
         {isEmpty ? (
-          <Empty className="p-6">
+          <Empty className="min-h-0 justify-center-safe overflow-y-auto p-6">
             <EmptyHeader>
               <EmptyMedia className="size-11 rounded-full bg-brand-banner text-brand-caramel">
                 <IconSparkles className="size-5" stroke={1.5} />
@@ -1509,22 +1651,13 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                       shouldReduceMotion={shouldReduceMotion}
                       openPreview={openPreview}
                       respondToApproval={respondToApproval}
+                      waiting={
+                        status === "submitted" &&
+                        message.role === "user" &&
+                        index === messages.length - 1
+                      }
                     />
                   ))}
-                  {/* Sent, and no reply has started yet */}
-                  {status === "submitted" &&
-                    messages.at(-1)?.role === "user" && (
-                      <MessageScrollerItem messageId="sugar-thinking">
-                        <Message>
-                          <SugarAvatar />
-                          <MessageContent>
-                            <Trace>
-                              <ThinkingLine />
-                            </Trace>
-                          </MessageContent>
-                        </Message>
-                      </MessageScrollerItem>
-                    )}
                 </MessageScrollerContent>
               </MessageScrollerViewport>
               <MessageScrollerButton />
@@ -1533,28 +1666,74 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
         )}
 
         <div className="mx-auto w-full max-w-175 px-4 pt-2 @md:px-8">
-          {sugarError && (
+          {sugarError && (checkCart || (lostConnection && !canRetry)) ? (
             <Alert
               className={cn(
                 "mb-2",
-                canRetry && "has-data-[slot=alert-action]:pr-28",
+                checkCart && "has-data-[slot=alert-action]:pr-28",
               )}
             >
-              <IconAlertCircle aria-hidden="true" />
-              <AlertDescription>{sugarError.message}</AlertDescription>
-              {canRetry && (
+              <IconWifiOff aria-hidden="true" />
+              <AlertTitle>Connection lost</AlertTitle>
+              <AlertDescription>
+                Please check{" "}
+                {!checkCart
+                  ? "if the change went through"
+                  : unknownChange
+                    ? "My orders"
+                    : "your cart"}{" "}
+                before asking again.
+              </AlertDescription>
+              {checkCart && (
                 <AlertAction className="top-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void regenerate()}
+                  <Link
+                    href={unknownChange ? "/orders" : "/?cart=open"}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                    )}
                   >
-                    Try again
-                  </Button>
+                    {unknownChange ? "My orders" : "View cart"}
+                  </Link>
                 </AlertAction>
               )}
             </Alert>
+          ) : (
+            sugarError && (
+              <Alert
+                className={cn(
+                  "mb-2",
+                  canRetry &&
+                    (sugarError.retryAfter
+                      ? "has-data-[slot=alert-action]:pr-4"
+                      : "has-data-[slot=alert-action]:pr-28"),
+                )}
+              >
+                <IconAlertCircle aria-hidden="true" />
+                <AlertDescription>{sugarError.message}</AlertDescription>
+                {canRetry && (
+                  <AlertAction
+                    className={
+                      sugarError.retryAfter
+                        ? "static col-start-2 mt-2"
+                        : "top-2"
+                    }
+                  >
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="tabular-nums"
+                      disabled={secondsLeft > 0}
+                      onClick={() => void regenerate()}
+                    >
+                      {secondsLeft > 0
+                        ? `Try again in ${secondsLeft}s`
+                        : "Try again"}
+                    </Button>
+                  </AlertAction>
+                )}
+              </Alert>
+            )
           )}
           <form ref={formRef} onSubmit={onSubmit} className="w-full">
             <Input

@@ -18,6 +18,13 @@ import { type ApprovalPart, isApprovalPart } from "./approval-card";
 
 type ChatPart = ChatMessage["parts"][number];
 
+// The result of a change that was cut off before Sugar heard back. Claude
+// reads it too, so it checks before making the change again.
+export const UNKNOWN_RESULT =
+  "The connection was lost before the result arrived. This may or may not have gone through. Check before doing it again.";
+
+const unknownTitle = "Connection lost before this finished";
+
 const toolTitles = {
   "tool-getMenu": { running: "Checking the menu", done: "Checked the menu" },
   "tool-getDeliveryFee": {
@@ -320,7 +327,10 @@ function ChangeRow({ part }: { part: ApprovalPart }) {
           : cancelled
             ? "Cancelled. Nothing was changed"
             : failed
-              ? titles.failed
+              ? part.state === "output-error" &&
+                part.errorText === UNKNOWN_RESULT
+                ? unknownTitle
+                : titles.failed
               : done
                 ? titles.done
                 : titles.running}
@@ -362,7 +372,10 @@ function CartChangeRow({
           : output && !output.signedIn
             ? "Sign in needed"
             : failed
-              ? "Couldn't update your cart"
+              ? part.state === "output-error" &&
+                part.errorText === UNKNOWN_RESULT
+                ? unknownTitle
+                : "Couldn't update your cart"
               : "Updating your cart"}
       </TraceTitle>
     </TraceLine>
