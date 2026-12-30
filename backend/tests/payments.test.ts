@@ -439,6 +439,15 @@ describe("order limits", () => {
     assert.match((await order(51, "cod")).body.message, /up to 50 pieces online/);
     // Unpaid online orders don't use up cash on delivery
     assert.equal((await order(50)).status, 201);
-    assert.equal((await order(20, "cod")).status, 201);
+    assert.equal((await order(1, "cod")).status, 201);
+    assert.equal(
+      (await order(20, "cod")).body.message,
+      "You have 1 piece in open cash on delivery orders, so you can order up to 19 more. Or pay for this order by GCash or card.",
+    );
+    assert.equal((await order(19, "cod")).status, 201);
+    assert.equal(
+      (await order(1, "cod")).body.message,
+      "You have 20 pieces in open cash on delivery orders. You can order again once an order is delivered or cancelled. Or pay for this order by GCash or card.",
+    );
   });
 });

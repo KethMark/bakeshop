@@ -259,7 +259,7 @@ describe("customer: checkout", () => {
     assert.equal((await preview(10, 10)).error, undefined);
     assert.match((await preview(12, 12)).error, /up to 20 pieces in total/);
     await placeOrder(cookie, cake.id, 15);
-    assert.match((await preview(3, 3)).error, /up to 20 pieces in total/);
+    assert.match((await preview(3, 3)).error, /so you can order up to 5 more/);
   });
 
   test("places the previewed order and takes the stock", async () => {

@@ -388,6 +388,11 @@ describe("cash on delivery limits", () => {
       placed.find(({ status }) => status === 409)!.body.message,
       /3 open cash on delivery orders/,
     );
+    // Not how many pieces are left, because even a small order is refused
+    assert.match(
+      (await order(customer, cake.id, 18)).body.message,
+      /3 open cash on delivery orders/,
+    );
 
     // Another customer isn't affected
     const other = await signIn("Someone Else");
@@ -441,9 +446,20 @@ describe("cash on delivery limits", () => {
 
     // Counted across their open orders
     assert.equal((await order(customer, cake.id, 15)).status, 201);
-    assert.equal((await order(customer, tart.id, 6)).status, 409);
+    const sixMore = await order(customer, tart.id, 6);
+    assert.equal(sixMore.status, 409);
+    assert.equal(
+      sixMore.body.message,
+      "You have 15 pieces in open cash on delivery orders, so you can order up to 5 more. For a bigger order, please contact us.",
+    );
     await cancelNewest();
     assert.equal((await order(customer, tart.id, 20)).status, 201);
+    const noneLeft = await order(customer, cake.id);
+    assert.equal(noneLeft.status, 409);
+    assert.equal(
+      noneLeft.body.message,
+      "You have 20 pieces in open cash on delivery orders. You can order again once an order is delivered or cancelled.",
+    );
     assert.equal((await findProduct(cake.id))?.stock, 100);
     assert.equal((await findProduct(tart.id))?.stock, 80);
   });

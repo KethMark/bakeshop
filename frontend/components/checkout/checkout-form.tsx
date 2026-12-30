@@ -16,8 +16,9 @@ import { useMyOrders } from "@/lib/my-orders";
 import {
   MAX_COD_PIECES,
   MAX_ONLINE_PIECES,
+  MAX_OPEN_COD_ORDERS,
   MAX_UNPAID_ORDERS,
-  openCodPieces,
+  openCod,
   unpaidOrders,
 } from "@/lib/order-limits";
 import {
@@ -63,14 +64,16 @@ export function CheckoutForm({
   // The server checks these too, but it's better to know before trying
   const { data: orders = [] } = useMyOrders(!!session);
   const pieces = items.reduce((sum, { quantity }) => sum + quantity, 0);
-  const tooManyForCod = openCodPieces(orders) + pieces > MAX_COD_PIECES;
-  const payOnlineInstead = tooManyForCod && onlinePaymentsOn;
+  const cod = openCod(orders);
+  const overCodLimit =
+    cod.orders >= MAX_OPEN_COD_ORDERS || cod.pieces + pieces > MAX_COD_PIECES;
+  const payOnlineInstead = overCodLimit && onlinePaymentsOn;
   const paymentMethod =
     payOnlineInstead && chosenMethod === "cod" ? "gcash" : chosenMethod;
 
   let blockedBy: CheckoutLimitKind | null = null;
   if (paymentMethod === "cod") {
-    if (tooManyForCod) blockedBy = "cod";
+    if (overCodLimit) blockedBy = "cod";
   } else if (pieces > MAX_ONLINE_PIECES) blockedBy = "online";
   else if (unpaidOrders(orders) >= MAX_UNPAID_ORDERS) blockedBy = "unpaid";
   const limit = blockedBy ?? (payOnlineInstead ? "payOnline" : null);
@@ -165,7 +168,7 @@ export function CheckoutForm({
             codDisabled={payOnlineInstead}
           />
 
-          {limit && <CheckoutLimit kind={limit} />}
+          {limit && <CheckoutLimit kind={limit} cod={cod} />}
 
           <CheckoutOrderSummary
             subtotal={subtotal}

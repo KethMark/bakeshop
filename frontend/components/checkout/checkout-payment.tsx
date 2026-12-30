@@ -11,7 +11,7 @@ import { paymentMethods } from "@/lib/payment-methods";
 type CheckoutPaymentProps = {
   value: string;
   invalid: boolean;
-  // Too many pieces for cash on delivery
+  // Over a cash on delivery limit
   codDisabled: boolean;
   onMethodChange: (value: string) => void;
 };
