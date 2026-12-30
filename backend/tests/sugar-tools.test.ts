@@ -243,6 +243,25 @@ describe("customer: checkout", () => {
     assert.match(preview.error, /No saved delivery address/);
   });
 
+  test("says so before ordering more than 20 pieces", async () => {
+    const { cookie, userId } = await signedInCustomer();
+    await addAddress(cookie);
+    const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 50 });
+    const tart = await addProduct({ name: "Egg Tart", price: "40.00", stock: 50 });
+    const preview = (cakes: number, tarts: number) =>
+      run(customerTools(userId), "previewCheckout", {
+        items: [
+          { productId: cake.id, quantity: cakes },
+          { productId: tart.id, quantity: tarts },
+        ],
+      });
+
+    assert.equal((await preview(10, 10)).error, undefined);
+    assert.match((await preview(12, 12)).error, /up to 20 pieces in total/);
+    await placeOrder(cookie, cake.id, 15);
+    assert.match((await preview(3, 3)).error, /up to 20 pieces in total/);
+  });
+
   test("places the previewed order and takes the stock", async () => {
     const { cookie, userId } = await signedInCustomer();
     const addressId = await addAddress(cookie);

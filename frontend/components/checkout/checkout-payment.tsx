@@ -11,14 +11,21 @@ import { paymentMethods } from "@/lib/payment-methods";
 type CheckoutPaymentProps = {
   value: string;
   invalid: boolean;
+  // Too many pieces for cash on delivery
+  codDisabled: boolean;
   onMethodChange: (value: string) => void;
 };
 
 export function CheckoutPayment({
   value,
   invalid,
+  codDisabled,
   onMethodChange,
 }: CheckoutPaymentProps) {
+  const methods = paymentMethods.map((method) =>
+    method.value === "cod" ? { ...method, disabled: codDisabled } : method,
+  );
+
   return (
     <section>
       <h3 id="payment-methods-heading" className="mb-3 text-sm font-semibold">
@@ -33,7 +40,7 @@ export function CheckoutPayment({
         aria-invalid={invalid}
         required
       >
-        {paymentMethods.map((method) => (
+        {methods.map((method) => (
           <FieldLabel
             key={method.value}
             htmlFor={`payment-${method.value}`}

@@ -359,3 +359,86 @@ describe("cancelling", () => {
     assert.equal(refunds.length, 1);
   });
 });
+
+describe("order limits", () => {
+  async function customer() {
+    const cookie = await signIn();
+    const addressId = await addAddress(cookie);
+    const tart = await addProduct({ name: "Egg Tart", price: "40.00", stock: 500 });
+    const order = (quantity: number, paymentMethod = "gcash") =>
+      request("/orders", {
+        method: "POST",
+        cookie,
+        body: {
+          items: [{ productId: tart.id, quantity }],
+          addressId,
+          paymentMethod,
+        },
+      });
+    const waiting = () =>
+      db.orm.public.CustomerOrder.where({ status: "In process" })
+        .where((row) => row.paidAt.isNull())
+        .all();
+    return { cookie, tart, order, waiting };
+  }
+
+  test("a customer can have 2 orders waiting for payment", async () => {
+    const { cookie, order, waiting } = await customer();
+    assert.equal((await order(1)).status, 201);
+    assert.equal((await order(1)).status, 201);
+
+    const third = await order(1);
+    assert.equal(third.status, 409);
+    assert.equal(
+      third.body.message,
+      "You have 2 orders waiting for payment. Pay for one or cancel one on My orders first.",
+    );
+
+    // A paid one doesn't count, even before PayMongo's message arrives
+    checkouts.get((await waiting())[0]!.checkoutId!)!.payment = "paid";
+    assert.equal((await order(1)).status, 201);
+    assert.equal((await order(1)).status, 409);
+
+    const { id } = (await waiting())[0]!;
+    await request(`/orders/${id}/cancel`, { method: "POST", cookie });
+    assert.equal((await order(1)).status, 201);
+  });
+
+  test("only 2 of several sent at the same moment go through", async () => {
+    const { tart, order } = await customer();
+    const placed = await Promise.all(Array.from({ length: 5 }, () => order(3)));
+
+    assert.deepEqual(
+      placed.map(({ status }) => status).toSorted(),
+      [201, 201, 409, 409, 409],
+    );
+    assert.equal((await findProduct(tart.id))?.stock, 494);
+  });
+
+  test("an online order can have 50 pieces", async () => {
+    const { order } = await customer();
+    assert.equal((await order(50)).status, 201);
+
+    const tooMany = await order(51);
+    assert.equal(tooMany.status, 409);
+    assert.equal(
+      tooMany.body.message,
+      "You can order up to 50 pieces online at a time. For a bigger order, please contact us.",
+    );
+  });
+
+  test("a big cash on delivery order is sent to online payment", async () => {
+    const { order } = await customer();
+    const refused = await order(21, "cod");
+    assert.equal(refused.status, 409);
+    assert.equal(
+      refused.body.message,
+      "Cash on delivery is for up to 20 pieces in total. Please pay for this order by GCash or card.",
+    );
+    // Too big to pay online too
+    assert.match((await order(51, "cod")).body.message, /up to 50 pieces online/);
+    // Unpaid online orders don't use up cash on delivery
+    assert.equal((await order(50)).status, 201);
+    assert.equal((await order(20, "cod")).status, 201);
+  });
+});

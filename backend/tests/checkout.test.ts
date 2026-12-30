@@ -412,19 +412,39 @@ describe("cash on delivery limits", () => {
     assert.equal((await order(customer, cake.id)).status, 409);
   });
 
-  test("a customer can hold 20 pieces of a product", async () => {
+  test("a customer can hold 20 pieces in total", async () => {
     const customer = await readyToCheckOut({ stock: 100 });
-    const { cake } = customer;
+    const { cake, cookie, addressId } = customer;
     const tart = await addProduct({ name: "Egg Tart", price: "40.00", stock: 100 });
+    const both = (cakes: number, tarts: number) =>
+      placeOrder(cookie, {
+        items: [
+          { productId: cake.id, quantity: cakes },
+          { productId: tart.id, quantity: tarts },
+        ],
+        addressId,
+        paymentMethod: "cod",
+      });
+    const cancelNewest = async () => {
+      const { body: mine } = await request("/orders/mine", { cookie });
+      await request(`/orders/${mine[0].id}/cancel`, { method: "POST", cookie });
+    };
 
-    const tooMany = await order(customer, cake.id, 21);
+    const tooMany = await both(10, 11);
     assert.equal(tooMany.status, 409);
-    assert.match(tooMany.body.message, /up to 20 pieces of Ube Cake/);
+    assert.equal(
+      tooMany.body.message,
+      "Cash on delivery is for up to 20 pieces in total. For a bigger order, please contact us.",
+    );
+    assert.equal((await both(10, 10)).status, 201);
+    await cancelNewest();
 
+    // Counted across their open orders
     assert.equal((await order(customer, cake.id, 15)).status, 201);
-    assert.equal((await order(customer, cake.id, 6)).status, 409);
+    assert.equal((await order(customer, tart.id, 6)).status, 409);
+    await cancelNewest();
     assert.equal((await order(customer, tart.id, 20)).status, 201);
-    assert.equal((await order(customer, cake.id, 5)).status, 201);
-    assert.equal((await findProduct(cake.id))?.stock, 80);
+    assert.equal((await findProduct(cake.id))?.stock, 100);
+    assert.equal((await findProduct(tart.id))?.stock, 80);
   });
 });

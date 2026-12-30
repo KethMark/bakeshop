@@ -9,6 +9,7 @@ import {
 import { cacheUpToHere, claudeModel, claudeOptions } from "./ai-model.js";
 import { FOLLOW_UP_DAYS } from "./concern.service.js";
 import { LEAD_DAYS } from "./custom-cake.service.js";
+import { MAX_COD_PIECES, MAX_ONLINE_PIECES } from "./order.service.js";
 import { onlinePaymentsOn } from "./payment.service.js";
 import {
   ALIVE_EVERY_MS,
@@ -51,6 +52,7 @@ const photoRule = `Photos
 - To match a photo to our products, use getMenu and name the closest products we actually sell, or say plainly that we don't have anything similar.`;
 
 const customerPhotoRule = `${photoRule}
+- Only signed-in customers can send photos. If someone wants to show you one and can't, ask them to sign in first.
 - If the photo is a cake we don't sell, offer to make it as a custom cake.`;
 
 const confirmRule = `Changes that need confirming
@@ -117,6 +119,11 @@ Payment
   onlinePaymentsOn()
     ? "If the customer wants to pay by GCash or card, send them to the checkout page, where they can pick it."
     : "If the customer asks to pay by card or GCash, say those aren't available yet and that they can pay the rider in cash when it arrives."
+}
+- Cash on delivery is for up to ${MAX_COD_PIECES} pieces in total, counted across all of the customer's open cash on delivery orders (custom cakes don't count). ${
+  onlinePaymentsOn()
+    ? `For more, they pay by GCash or card on the checkout page, up to ${MAX_ONLINE_PIECES} pieces at a time.`
+    : "For more, offer to make the order smaller or suggest contacting the shop."
 }
 - An order with awaitingPayment true isn't placed until it's paid. They can pay it on My orders for about 30 minutes, then it's cancelled. Cancelling an order that was paid online refunds it in full.
 

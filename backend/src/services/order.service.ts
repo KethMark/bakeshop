@@ -15,6 +15,7 @@ import {
   checkMyPayments,
   giveUpUnpaid,
   isUnpaid,
+  onlinePaymentsOn,
   paymentDeadline,
   refundOrder,
   releaseUnpaidOrders,
@@ -81,20 +82,29 @@ export async function orderAddress(userId: string, addressId: number) {
 }
 
 // Cash on delivery takes the stock before anything is paid, so one account
-// can only hold so much of it. Bigger orders go through the contact form.
+// can only hold so much of it. Bigger orders are paid online or go through the
+// contact form. Keep in sync with frontend/lib/order-limits.ts, which shows
+// these before the order is placed.
 export const MAX_OPEN_COD_ORDERS = 3;
 export const MAX_COD_PIECES = 20;
+// An online order holds its stock for 30 minutes before it's paid
+export const MAX_UNPAID_ORDERS = 2;
+export const MAX_ONLINE_PIECES = 50;
 
-async function checkCodLimits(
-  tx: Transaction,
+const TOO_MANY_ONLINE = `You can order up to ${MAX_ONLINE_PIECES} pieces online at a time. For a bigger order, please contact us.`;
+
+const countPieces = (lines: { quantity: number }[]) =>
+  lines.reduce((sum, { quantity }) => sum + quantity, 0);
+
+// Why the customer can't order these items with cash on delivery, or null if
+// they can. Pieces are counted across all their open orders.
+export async function codProblem(
+  { orm }: Pick<Transaction, "orm">,
   customerId: number,
-  lines: OrderLine[],
+  lines: { quantity: number }[],
 ) {
-  // Two orders sent at the same time are checked one after the other
-  await lockCustomer(tx, customerId);
-
   const open = (
-    await tx.orm.public.CustomerOrder.where({ customerId, paymentMethod: "cod" })
+    await orm.public.CustomerOrder.where({ customerId, paymentMethod: "cod" })
       .where((order) => order.status.neq(ORDER_DONE))
       .where((order) => order.status.neq(ORDER_CANCELLED))
       .include("items")
@@ -104,26 +114,37 @@ async function checkCodLimits(
     // The shop agreed to each custom cake, and they take no stock
     .filter((order) => !order.cakeRequest);
 
+  const pieces = countPieces(lines);
+  const held = countPieces(open.flatMap((order) => order.items));
+  if (held + pieces > MAX_COD_PIECES) {
+    if (!onlinePaymentsOn()) {
+      return `Cash on delivery is for up to ${MAX_COD_PIECES} pieces in total. For a bigger order, please contact us.`;
+    }
+    // Too big to pay online too
+    if (pieces > MAX_ONLINE_PIECES) return TOO_MANY_ONLINE;
+    return `Cash on delivery is for up to ${MAX_COD_PIECES} pieces in total. Please pay for this order by GCash or card.`;
+  }
+
   if (open.length >= MAX_OPEN_COD_ORDERS) {
-    throw new OrderError(
-      409,
-      `You already have ${MAX_OPEN_COD_ORDERS} open cash on delivery orders. You can place another once one is delivered or cancelled.`,
-    );
+    return `You already have ${MAX_OPEN_COD_ORDERS} open cash on delivery orders. You can place another once one is delivered or cancelled.`;
   }
+  return null;
+}
 
-  for (const { productId, quantity } of lines) {
-    const held = open
-      .flatMap((order) => order.items)
-      .filter((item) => item.productId === productId)
-      .reduce((sum, item) => sum + item.quantity, 0);
-    if (held + quantity <= MAX_COD_PIECES) continue;
+// Why the customer can't place another online order, or null if they can.
+// Paid orders don't count.
+async function unpaidProblem({ orm }: Transaction, customerId: number) {
+  const waiting = await orm.public.CustomerOrder.where({
+    customerId,
+    status: ORDER_IN_PROCESS,
+  })
+    .where((order) => order.paymentMethod.neq("cod"))
+    .where((order) => order.paidAt.isNull())
+    .all();
 
-    const product = await tx.orm.public.Product.where({ id: productId }).first();
-    throw new OrderError(
-      409,
-      `You can have up to ${MAX_COD_PIECES} pieces of ${product?.name ?? "a product"} in cash on delivery orders at a time. For a bigger order, please contact us.`,
-    );
-  }
+  return waiting.length >= MAX_UNPAID_ORDERS
+    ? `You have ${MAX_UNPAID_ORDERS} orders waiting for payment. Pay for one or cancel one on My orders first.`
+    : null;
 }
 
 type PricedLine = {
@@ -202,14 +223,28 @@ export async function placeOrder(
   ]);
   const { customerId } = address;
 
+  if (paymentMethod !== "cod" && countPieces(items) > MAX_ONLINE_PIECES) {
+    throw new OrderError(409, TOO_MANY_ONLINE);
+  }
+
   // The same lock order for everyone, so two orders can't block each other
   const lines = [...items].sort((a, b) => a.productId - b.productId);
 
-  // Stock held by orders nobody paid for is free again
-  await releaseUnpaidOrders();
+  await Promise.all([
+    // Stock held by orders nobody paid for is free again
+    releaseUnpaidOrders(),
+    // An order paid just now doesn't count as waiting for payment
+    paymentMethod !== "cod" && checkMyPayments(customerId),
+  ]);
 
   const placed = await db.transaction(async (tx) => {
-    if (paymentMethod === "cod") await checkCodLimits(tx, customerId, lines);
+    // Orders sent at the same time are checked one after the other
+    await lockCustomer(tx, customerId);
+    const problem =
+      paymentMethod === "cod"
+        ? await codProblem(tx, customerId, lines)
+        : await unpaidProblem(tx, customerId);
+    if (problem) throw new OrderError(409, problem);
 
     const priced: PricedLine[] = [];
 
