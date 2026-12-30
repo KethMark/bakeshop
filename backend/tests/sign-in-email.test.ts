@@ -89,6 +89,33 @@ describe("POST /api/auth/email-otp/send-verification-otp", () => {
     assert.equal((await askForCode("ben@example.com")).status, 200);
   });
 
+  test("sees through Gmail's dots and its other name", async () => {
+    for (let n = 1; n <= 5; n++) {
+      assert.equal((await askForCode("ana.cruz@gmail.com")).status, 200);
+    }
+    // The code still goes to the address as it was written
+    assert.equal(sent[0]!.to, "ana.cruz@gmail.com");
+    assert.equal((await askForCode("anacruz@googlemail.com")).status, 429);
+
+    // Elsewhere, dots make another inbox
+    for (const email of ["ana.cruz@example.com", "anacruz@example.com"]) {
+      for (let n = 1; n <= 3; n++) {
+        assert.equal((await askForCode(email)).status, 200);
+      }
+    }
+  });
+
+  test("refuses an email that's too long, without sending a code", async () => {
+    const domain = `${"d".repeat(60)}.`.repeat(3) + "example.com";
+    const email = (length: number) =>
+      `${"a".repeat(length - domain.length - 1)}@${domain}`;
+
+    const refused = await askForCode(email(255));
+    assert.equal(refused.status, 400);
+    assert.equal((await refused.json()).message, "Enter a valid email address.");
+    assert.equal(sent.length, 0);
+  });
+
   test("sends 30 codes an hour to one IP address", async () => {
     for (let n = 1; n <= 30; n++) {
       const { status } = await askForCode(`c${n}@example.com`, "203.0.113.1");

@@ -25,6 +25,8 @@ const linkStyles =
 const RESEND_WAIT = 60;
 const CODE_LENGTH = 6;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The longest an email address can be, checked by the server too
+const MAX_EMAIL_LENGTH = 254;
 
 // Where a signed-in person goes next: the server sends them on by role, and
 // a customer back to the page in ?next=, such as where they were chatting
@@ -140,7 +142,7 @@ export default function LoginPage() {
   const submitEmail = async (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim().toLowerCase();
-    if (!emailPattern.test(to)) {
+    if (!emailPattern.test(to) || to.length > MAX_EMAIL_LENGTH) {
       setEmailError("Enter a valid email address.");
       return;
     }

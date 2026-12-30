@@ -61,6 +61,8 @@ const MAX_DAYS_AHEAD = 90;
 // Photos Sugar reads for one account per day, because each costs Claude
 // credits
 export const CAKE_PHOTOS_PER_DAY = 10;
+// Sent requests, from the Custom cake page and Sugar together
+export const CAKE_REQUESTS_PER_DAY = 5;
 
 // Drafts nobody sent are cleared after a week, with their photos
 const DRAFT_DAYS = 7;
@@ -266,7 +268,7 @@ export async function createDraft(
   file: Buffer | null,
   given?: { details: CakeDetails; sugarNotes: string },
 ) {
-  // In the chat, Sugar's own message limit covers the photo
+  // In the chat, Sugar's own photo limit covers it
   if (!given) {
     const { count } = await countMessage(
       `cake-photo:user:${userId}:${DAY.name}`,
@@ -381,11 +383,23 @@ export async function sendRequest(
     updatedAt: new Date(),
   };
 
-  if (code) {
-    const draft = await myRequest(userId, code);
-    if (draft.status !== "Draft") {
-      throw new CustomCakeError(409, "This request was already sent.");
-    }
+  const draft = code ? await myRequest(userId, code) : null;
+  if (draft && draft.status !== "Draft") {
+    throw new CustomCakeError(409, "This request was already sent.");
+  }
+
+  const { count } = await countMessage(
+    `cake-request:user:${userId}:${DAY.name}`,
+    DAY.seconds,
+  );
+  if (count > CAKE_REQUESTS_PER_DAY) {
+    throw new CustomCakeError(
+      429,
+      "You've sent a lot of cake requests today. Please try again tomorrow, or email us.",
+    );
+  }
+
+  if (draft) {
     const row = await db.orm.public.CustomCakeRequest.where({
       id: draft.id,
     }).update(fields);

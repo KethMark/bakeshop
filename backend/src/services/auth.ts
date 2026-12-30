@@ -27,13 +27,25 @@ function blockedError() {
 // can share an IP address, so that limit is higher.
 const CODES_PER_EMAIL = 5;
 const CODES_PER_IP = 30;
+// The longest an email address can be
+const MAX_EMAIL_LENGTH = 254;
+
+// The inbox an email reaches, for counting only. name+1@ and name+2@ reach the
+// same one, and Gmail ignores dots and has two names for its own address.
+function inboxOf(email: string) {
+  const at = email.lastIndexOf("@");
+  const name = email.slice(0, at).replace(/\+.*$/, "");
+  const domain = email.slice(at + 1);
+  return domain === "gmail.com" || domain === "googlemail.com"
+    ? `${name.replaceAll(".", "")}@gmail.com`
+    : `${name}@${domain}`;
+}
 
 async function limitCodes(email: string, ip: string | undefined) {
   const limits: [string, number][] = [];
   // First, so a blocked caller can't use up someone else's codes
   if (ip) limits.push([`code:ip:${ip}`, CODES_PER_IP]);
-  // name+1@ and name+2@ reach the same inbox
-  limits.push([`code:email:${email.replace(/\+[^@]*@/, "@")}`, CODES_PER_EMAIL]);
+  limits.push([`code:email:${inboxOf(email)}`, CODES_PER_EMAIL]);
 
   for (const [key, max] of limits) {
     const { count } = await countMessage(key, 60 * 60);
@@ -90,16 +102,19 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/email-otp/send-verification-otp") return;
       const email = String(ctx.body?.email ?? "").toLowerCase();
+      if (email.length > MAX_EMAIL_LENGTH) {
+        throw new APIError("BAD_REQUEST", {
+          code: "INVALID_EMAIL",
+          message: "Enter a valid email address.",
+        });
+      }
       const user = await db.orm.public.User.where({ email })
         .include("block")
         .first();
       if (user?.block) throw blockedError();
 
       // better-auth turns down anything else without sending an email
-      if (
-        ctx.body?.type === "sign-in" &&
-        z.email().max(254).safeParse(email).success
-      ) {
+      if (ctx.body?.type === "sign-in" && z.email().safeParse(email).success) {
         await limitCodes(
           email,
           forwardedIp(ctx.headers?.get("x-forwarded-for")),
