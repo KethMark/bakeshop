@@ -62,6 +62,51 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   )
 }
 
+// Whether an address is a page of our own shop, not another website or the API
+function isShopPage(href: string) {
+  try {
+    const { origin, pathname } = new URL(href, window.location.origin)
+    return origin === window.location.origin && !pathname.startsWith("/api/")
+  } catch {
+    return false
+  }
+}
+
+// A customer's message could trick Sugar into writing a link to another
+// website, so only our own pages can be tapped. Any other address is plain
+// text and shown in full, because the link's text could say something else.
+function SugarLink({
+  href,
+  className,
+  children,
+}: {
+  href?: string
+  className?: string
+  children?: ReactNode
+}) {
+  if (href && isShopPage(href)) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          "font-medium text-primary underline underline-offset-4 hover:opacity-80",
+          className
+        )}
+      >
+        {children}
+      </a>
+    )
+  }
+
+  const text = getText(children)
+  // Written as just the address, like "www.example.com" or an email
+  const isAddress =
+    !href || [text, `http://${text}`, `mailto:${text}`].includes(href)
+  return isAddress ? <>{children}</> : <>{children} ({href})</>
+}
+
 const components: Components = {
   h1: ({ className, ...props }) => (
     <h1
@@ -84,16 +129,10 @@ const components: Components = {
   p: ({ className, ...props }) => (
     <p className={cn("leading-relaxed not-first:mt-3", className)} {...props} />
   ),
-  a: ({ className, ...props }) => (
-    <a
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        "font-medium text-primary underline underline-offset-4 hover:opacity-80",
-        className
-      )}
-      {...props}
-    />
+  a: ({ href, className, children }) => (
+    <SugarLink href={href} className={className}>
+      {children}
+    </SugarLink>
   ),
   ul: ({ className, ...props }) => (
     <ul className={cn("my-3 list-disc space-y-1 pl-6", className)} {...props} />

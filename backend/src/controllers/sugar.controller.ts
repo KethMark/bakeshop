@@ -3,6 +3,11 @@ import { UI_MESSAGE_STREAM_HEADERS } from "ai";
 
 import type { SugarSession } from "../middlewares/sugar-rate-limit.js";
 import {
+  CHAT_PHOTOS_PER_DAY,
+  chatPhotosLeft,
+  countChatPhotos,
+} from "../services/sugar-photo.service.js";
+import {
   claimReply,
   hasReply,
   openReply,
@@ -11,7 +16,7 @@ import {
   stopReply,
 } from "../services/sugar-reply.service.js";
 import { streamSugarReply } from "../services/sugar.service.js";
-import { checkSugarMessages } from "../validators/sugar.validator.js";
+import { checkSugarMessages, newestPhotos } from "../validators/sugar.validator.js";
 
 // The key of one of the caller's own replies. The browser makes up the ID, so
 // it can ask for the reply even if it never heard back.
@@ -26,7 +31,9 @@ function ownReplyKey(res: Response, replyId: unknown) {
 export async function chatWithSugar(req: Request, res: Response) {
   const session = res.locals["sugarSession"] as SugarSession;
   const role = session?.user.role === "ADMIN" ? "admin" : "customer";
-  const problem = checkSugarMessages(req.body?.messages);
+  const problem = checkSugarMessages(req.body?.messages, {
+    guest: !session,
+  });
   if (problem) {
     res.status(problem.status).json(problem.body);
     return;
@@ -38,6 +45,24 @@ export async function chatWithSugar(req: Request, res: Response) {
   if (key && !(await claimReply(key))) {
     await sendSavedReply(res, key, 0);
     return;
+  }
+
+  // After the check above, so a message sent twice is only counted once
+  if (session && role === "customer") {
+    const photosLeft = await countChatPhotos(
+      session.user.id,
+      newestPhotos(req.body.messages),
+    );
+    if (photosLeft !== null) {
+      res.status(429).json({
+        message:
+          photosLeft === 0
+            ? `You've sent ${CHAT_PHOTOS_PER_DAY} photos today. You can send more tomorrow, or keep chatting without photos.`
+            : `You can send up to ${CHAT_PHOTOS_PER_DAY} photos a day. You have ${photosLeft} left today.`,
+        photosLeft,
+      });
+      return;
+    }
   }
 
   const reply = key
@@ -55,6 +80,19 @@ export async function chatWithSugar(req: Request, res: Response) {
   } finally {
     await reply?.close();
   }
+}
+
+// How many photos a customer can still send today, so the chat can say it
+// before they send one. null means there is no daily limit.
+export async function getPhotosLeft(_req: Request, res: Response) {
+  const session = res.locals["sugarSession"] as SugarSession;
+  res.json({
+    left: !session
+      ? 0
+      : session.user.role === "ADMIN"
+        ? null
+        : await chatPhotosLeft(session.user.id),
+  });
 }
 
 // Sends the rest of a reply to a browser that lost its connection. ?received

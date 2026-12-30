@@ -40,8 +40,9 @@ export function forwardedIp(header: string | null | undefined) {
 
 // Counts one message in a window and returns the new count and how many
 // seconds are left in the window. A window that has ended starts again at 1.
-// Also counts feedback, concerns, cake photos and sign-in codes, under keys
-// that start with "feedback:", "concern:", "cake-photo:" and "code:".
+// Also counts feedback, concerns, cake photos and requests, chat photos and
+// sign-in codes, under keys that start with "feedback:", "concern:",
+// "cake-photo:", "cake-request:", "chat-photo:" and "code:".
 export async function countMessage(key: string, seconds: number) {
   const plan = db.raw.sql`
     INSERT INTO "public"."SugarUsage" ("key", "windowStart", "count")
@@ -75,7 +76,7 @@ export async function countMessage(key: string, seconds: number) {
 
 // A window's count and seconds left, without adding to it. Undefined once the
 // window has ended.
-async function readCount(key: string, seconds: number) {
+export async function readCount(key: string, seconds: number) {
   const plan = db.raw.sql`
     SELECT
       "count",
