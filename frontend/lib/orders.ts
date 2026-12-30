@@ -4,6 +4,7 @@ import axios, { isAxiosError } from "axios";
 import { productsQueryKey } from "@/hooks/use-products";
 import { API_ORIGIN } from "@/lib/api-urls";
 import { cartQueryKey } from "@/lib/cart";
+import { myOrdersQueryKey } from "@/lib/my-orders";
 import type { Product } from "@/lib/products";
 
 export type OrderLine = {
@@ -42,6 +43,9 @@ export function usePlaceOrder() {
           { withCredentials: true },
         )
       ).data,
+    // Checkout says why, if it's an order limit
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: myOrdersQueryKey }),
     // Stock and cart may have changed whether or not the order went through
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: cartQueryKey });

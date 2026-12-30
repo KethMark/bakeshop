@@ -12,12 +12,23 @@ import { drawerToast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth";
 import { pickAddress, useAddresses } from "@/lib/addresses";
 import { checkoutSchema } from "@/lib/checkout-schema";
+import { useMyOrders } from "@/lib/my-orders";
+import {
+  MAX_COD_PIECES,
+  MAX_ONLINE_PIECES,
+  MAX_OPEN_COD_ORDERS,
+  MAX_UNPAID_ORDERS,
+  openCod,
+  unpaidOrders,
+} from "@/lib/order-limits";
 import {
   orderErrorMessage,
   usePlaceOrder,
   type OrderLine,
 } from "@/lib/orders";
+import { onlinePaymentsOn } from "@/lib/payment-methods";
 import { CheckoutAddress } from "./checkout-address";
+import { CheckoutLimit, type CheckoutLimitKind } from "./checkout-limit";
 import { CheckoutOrderSummary } from "./checkout-order-summary";
 import { CheckoutPayment } from "./checkout-payment";
 
@@ -42,7 +53,7 @@ export function CheckoutForm({
   const address = pickAddress(addresses, chosenId);
   const placeOrder = usePlaceOrder();
   const [isLeaving, startLeaving] = useTransition();
-  const [paymentMethod, setPaymentMethod] = useState("cod");
+  const [chosenMethod, setChosenMethod] = useState("cod");
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const [isPaying, setIsPaying] = useState(false);
@@ -50,9 +61,28 @@ export function CheckoutForm({
   // Stays true until the next page shows, so an order can't be sent twice
   const isPlacing = placeOrder.isPending || isLeaving || isPaying;
 
+  // The server checks these too, but it's better to know before trying
+  const { data: orders = [] } = useMyOrders(!!session);
+  const pieces = items.reduce((sum, { quantity }) => sum + quantity, 0);
+  const cod = openCod(orders);
+  const overCodLimit =
+    cod.orders >= MAX_OPEN_COD_ORDERS || cod.pieces + pieces > MAX_COD_PIECES;
+  const payOnlineInstead = overCodLimit && onlinePaymentsOn;
+  const paymentMethod =
+    payOnlineInstead && chosenMethod === "cod" ? "gcash" : chosenMethod;
+
+  let blockedBy: CheckoutLimitKind | null = null;
+  if (paymentMethod === "cod") {
+    if (overCodLimit) blockedBy = "cod";
+  } else if (pieces > MAX_ONLINE_PIECES) blockedBy = "online";
+  else if (unpaidOrders(orders) >= MAX_UNPAID_ORDERS) blockedBy = "unpaid";
+  const limit = blockedBy ?? (payOnlineInstead ? "payOnline" : null);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isPlacing) return;
+    // The contact form opened from here is a form of its own
+    if (event.target !== event.currentTarget) return;
+    if (isPlacing || blockedBy) return;
 
     if (!session && !isSessionPending) {
       router.push("/login");
@@ -133,14 +163,18 @@ export function CheckoutForm({
 
           <CheckoutPayment
             value={paymentMethod}
-            onMethodChange={setPaymentMethod}
+            onMethodChange={setChosenMethod}
             invalid={submitAttempted && !paymentMethod}
+            codDisabled={payOnlineInstead}
           />
+
+          {limit && <CheckoutLimit kind={limit} cod={cod} />}
 
           <CheckoutOrderSummary
             subtotal={subtotal}
             shippingFee={shippingFee}
             isPlacing={isPlacing}
+            blocked={blockedBy !== null}
             payOnline={paymentMethod !== "cod"}
           />
         </form>

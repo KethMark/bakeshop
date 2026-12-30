@@ -21,6 +21,7 @@ import {
 } from "@tabler/icons-react";
 import Image from "next/image";
 import { getMessageText, shrinkPhoto } from "@/lib/ai";
+import axios from "axios";
 import {
   Alert,
   AlertAction,
@@ -107,7 +108,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { categoryLinks } from "@/lib/product-filters";
 import { API_ORIGIN } from "@/lib/api-urls";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { refreshAfterOrderChange } from "@/lib/admin-orders";
 import type { OrderStatus } from "@/lib/order-status";
 import { IconArrowUpRight } from "@tabler/icons-react"; // add to the existing tabler import
@@ -430,12 +431,13 @@ const sugarChat = new SugarChatState({
   transport: sugarTransport,
   sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
   onError: (error) => {
-    const { retryAfter } = readSugarError(error);
+    const { retryAfter, photosRefused } = readSugarError(error);
     if (retryAfter) retryTimes.set(error, Date.now() + retryAfter * 1000);
     if (error instanceof TypeError) {
       markUnanswered({ lost: true });
       restoreUnanswered();
     } else if (restoreCancelledCards()) return;
+    else if (photosRefused && takeBackLastMessage()) return;
     settleLastReply({ blocked: retryAfter > 0 });
   },
 });
@@ -452,6 +454,13 @@ function readSugarError(error: Error) {
   let message = "Sugar couldn't answer right now. Please try again.";
   // Seconds until the limit lifts: up to a minute, or the rest of the day
   let retryAfter = 0;
+  // Sending it again won't help: only a new chat does
+  let tooLong = false;
+  // Too many photos for today, or a guest's photo: the message goes back in
+  // the box, to be sent without them
+  let photosRefused = false;
+  // Only signed-in customers can send photos
+  let signIn = false;
   try {
     const body: unknown = JSON.parse(error.message);
     if (body && typeof body === "object") {
@@ -459,11 +468,21 @@ function readSugarError(error: Error) {
         message = body.message;
       if ("retryAfter" in body && typeof body.retryAfter === "number")
         retryAfter = body.retryAfter;
+      if ("tooLong" in body) tooLong = body.tooLong === true;
+      if ("signIn" in body) signIn = body.signIn === true;
+      photosRefused = signIn || "photosLeft" in body;
     }
   } catch {
     // Not JSON, e.g. the network is down
   }
-  return { message, retryAfter, limitedToday: retryAfter > 60 };
+  return {
+    message,
+    retryAfter,
+    limitedToday: retryAfter > 60,
+    tooLong,
+    photosRefused,
+    signIn,
+  };
 }
 
 type ChatPart = ChatMessage["parts"][number];
@@ -700,6 +719,16 @@ function restoreCancelledCards() {
   return true;
 }
 
+// Takes a message the server refused out of the chat, and puts it back in the
+// box
+function takeBackLastMessage() {
+  const last = sugarChat.messages.at(-1);
+  if (last?.role !== "user") return false;
+  sugarChat.messages = sugarChat.messages.slice(0, -1);
+  void restoreMessage(last);
+  return true;
+}
+
 // Sends nothing while Sugar is busy: a new message would take over from the
 // reply being written, and the result of its change would be lost
 async function ask(message: Parameters<typeof sugarChat.sendMessage>[0]) {
@@ -761,15 +790,21 @@ function undoRestore() {
 }
 
 // Puts a message that got no reply back in the box, above anything the user
-// has written since
-async function restoreMessage(message: ChatMessage) {
+// has written since. arrived is whether Sugar may have received it, and
+// counted its photos.
+async function restoreMessage(message: ChatMessage, { arrived = false } = {}) {
   const images = await Promise.all(
     message.parts
       .filter((part) => part.type === "file")
       .map(async ({ url, mediaType, filename = "photo" }) => {
         const blob = await (await fetch(url)).blob();
         const file = new File([blob], filename, { type: mediaType });
-        return { file, url: URL.createObjectURL(file), filename };
+        return {
+          file,
+          url: URL.createObjectURL(file),
+          filename,
+          counted: arrived,
+        };
       }),
   );
   const before = savedDraft;
@@ -785,7 +820,7 @@ function restoreUnanswered() {
   const asked = sugarChat.messages.find(
     ({ id, role }) => role === "user" && unansweredIds.includes(id),
   );
-  if (asked) void restoreMessage(asked);
+  if (asked) void restoreMessage(asked, { arrived: true });
 }
 
 // The last lost connection that was dealt with, so reopening Sugar doesn't
@@ -824,7 +859,39 @@ function saveChatForSignIn() {
 }
 
 type PreviewImage = { url: string; filename: string };
-type SelectedImage = PreviewImage & { file: File };
+// counted: sent before, so sending it again doesn't use up today's photos
+type SelectedImage = PreviewImage & { file: File; counted?: boolean };
+
+// The server checks both limits too. Keep in sync with
+// backend/src/validators/sugar.validator.ts and sugar-photo.service.ts.
+const MAX_CHAT_PHOTOS = 10;
+const PHOTOS_PER_DAY = 10;
+
+// Photos in the chat, without a message that will be taken out of it when the
+// next one is sent
+const countPhotos = (messages: ChatMessage[]) =>
+  messages
+    .filter(({ id }) => !unansweredIds.includes(id))
+    .flatMap(({ parts }) => parts)
+    .filter((part) => part.type === "file").length;
+
+const photosLeftQueryKey = (userId?: string) =>
+  ["sugar", "photos-left", userId] as const;
+
+// How many photos the customer can still send today. null means no limit.
+function usePhotosLeft(userId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: photosLeftQueryKey(userId),
+    queryFn: async () => {
+      const { data } = await axios.get<{ left: number | null }>(
+        `${API_ORIGIN}/api/v1/sugar/photos`,
+        { withCredentials: true },
+      );
+      return data.left;
+    },
+    enabled: enabled && !!userId,
+  }).data;
+}
 
 function SugarAvatar() {
   return (
@@ -1574,6 +1641,8 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
     void ask({ text: "I've signed in now." });
   }, [session]);
 
+  // Where the sign-in button brings the user back to
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const lastParts = messages.at(-1)?.parts ?? [];
   // Counts, so each new change refreshes the pages again
@@ -1726,10 +1795,35 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const shouldReduceMotion = useReducedMotion();
   const photosTooBig = !photosFit(selectedImages.map(({ file }) => file));
+
+  const isGuest = !session && !sessionPending;
+  const [askedToSignIn, setAskedToSignIn] = React.useState(false);
+  const photosLeft = usePhotosLeft(
+    session?.user.id,
+    !isAdmin && selectedImages.length > 0,
+  );
+  const newPhotos = selectedImages.filter(({ counted }) => !counted).length;
+  const chatPhotos = countPhotos(messages);
+  // Why these photos can't be sent, shown before the customer tries
+  const photoProblem =
+    selectedImages.length === 0 || isGuest
+      ? null
+      : !isAdmin && typeof photosLeft === "number" && newPhotos > photosLeft
+        ? photosLeft === 0
+          ? `You've sent ${PHOTOS_PER_DAY} photos today. You can send more tomorrow, or keep chatting without photos.`
+          : `You can send up to ${PHOTOS_PER_DAY} photos a day. You have ${photosLeft} left today.`
+        : chatPhotos >= MAX_CHAT_PHOTOS
+          ? `This chat has ${MAX_CHAT_PHOTOS} photos. Start a new chat to send more.`
+          : chatPhotos + selectedImages.length > MAX_CHAT_PHOTOS
+            ? `You can send up to ${MAX_CHAT_PHOTOS} photos in one chat. Please remove some.`
+            : photosTooBig
+              ? "These photos are too big to send together. Please remove some."
+              : null;
   const canSend =
     (draft.trim().length > 0 || selectedImages.length > 0) &&
     !isBusy &&
-    !photosTooBig;
+    !photoProblem &&
+    !(isGuest && selectedImages.length > 0);
   const isEmpty = messages.length === 0;
   // A change that has started can't be called back, so let it finish
   const changing = isBusy && lastParts.some(isChangeRunning);
@@ -1747,11 +1841,16 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
     error && !(lostConnection && isEmpty && !checkCart)
       ? readSugarError(error)
       : undefined;
+  const signInForPhotos =
+    isGuest &&
+    (askedToSignIn || selectedImages.length > 0 || !!sugarError?.signIn);
   // Asking again could repeat a change the failed reply already made
   const canRetry =
     sugarError &&
     !isEmpty &&
     !sugarError.limitedToday &&
+    !sugarError.tooLong &&
+    !sugarError.photosRefused &&
     !(
       messages.at(-1)?.role === "assistant" &&
       lastParts.some((part) => isApprovalPart(part) || isCartChange(part))
@@ -1804,6 +1903,12 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
       files: dataTransfer.files,
     });
 
+    if (typeof photosLeft === "number")
+      queryClient.setQueryData(
+        photosLeftQueryKey(session?.user.id),
+        photosLeft - newPhotos,
+      );
+    setAskedToSignIn(false);
     updateDraft(() => emptyDraft);
   }
 
@@ -1939,7 +2044,10 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
               )}
             </Alert>
           ) : (
-            sugarError && (
+            sugarError &&
+            // Said by the alerts below
+            !(sugarError.signIn && signInForPhotos) &&
+            !(sugarError.photosRefused && photoProblem) && (
               <Alert
                 className={cn(
                   "mb-2",
@@ -1981,12 +2089,26 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
               </Alert>
             )
           )}
-          {photosTooBig && (
+          {photoProblem && (
             <Alert className="mb-2">
               <IconAlertCircle aria-hidden="true" />
-              <AlertDescription>
-                These photos are too big to send together. Please remove some.
-              </AlertDescription>
+              <AlertDescription>{photoProblem}</AlertDescription>
+            </Alert>
+          )}
+          {signInForPhotos && (
+            <Alert className="mb-2 has-data-[slot=alert-action]:pr-28">
+              <IconAlertCircle aria-hidden="true" />
+              <AlertDescription>Sign in to send photos.</AlertDescription>
+              <AlertAction className="top-2">
+                <Link
+                  href={`/login?next=${encodeURIComponent(pathname)}`}
+                  // Sugar carries on with the chat after signing in
+                  onClick={isEmpty ? undefined : saveChatForSignIn}
+                  className={buttonVariants({ size: "sm" })}
+                >
+                  Sign in
+                </Link>
+              </AlertAction>
             </Alert>
           )}
           <form ref={formRef} onSubmit={onSubmit} className="w-full">
@@ -2046,7 +2168,12 @@ export function SugarChat({ autoFocus = false }: { autoFocus?: boolean }) {
                   className="rounded-full"
                   aria-label="Add photos"
                   title="Add photos"
-                  onClick={() => fileInputRef.current?.click()}
+                  disabled={sessionPending}
+                  onClick={() => {
+                    // Before they choose a photo they can't send
+                    if (isGuest) setAskedToSignIn(true);
+                    else fileInputRef.current?.click();
+                  }}
                 >
                   <IconPlus className="size-5" stroke={1.5} />
                 </InputGroupButton>

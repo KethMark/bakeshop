@@ -25,6 +25,8 @@ const linkStyles =
 const RESEND_WAIT = 60;
 const CODE_LENGTH = 6;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The longest an email address can be, checked by the server too
+const MAX_EMAIL_LENGTH = 254;
 
 // Where a signed-in person goes next: the server sends them on by role, and
 // a customer back to the page in ?next=, such as where they were chatting
@@ -123,9 +125,11 @@ export default function LoginPage() {
           ? { title: blockedMessage, type: "error", timeout: 0 }
           : {
               title:
-                status === 429
-                  ? "Too many codes asked for. Please wait a minute and try again."
-                  : "Could not send the code. Please try again.",
+                code === "TOO_MANY_CODES"
+                  ? "Too many codes asked for. Try again in an hour, or sign in with Google."
+                  : status === 429
+                    ? "Too many codes asked for. Please wait a minute and try again."
+                    : "Could not send the code. Please try again.",
               type: "error",
             },
       );
@@ -138,7 +142,7 @@ export default function LoginPage() {
   const submitEmail = async (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim().toLowerCase();
-    if (!emailPattern.test(to)) {
+    if (!emailPattern.test(to) || to.length > MAX_EMAIL_LENGTH) {
       setEmailError("Enter a valid email address.");
       return;
     }

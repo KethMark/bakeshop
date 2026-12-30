@@ -358,3 +358,109 @@ describe("POST /orders", () => {
     assert.equal(status, 401);
   });
 });
+
+describe("cash on delivery limits", () => {
+  const order = (
+    { cookie, addressId }: { cookie: string; addressId: number },
+    productId: number,
+    quantity = 1,
+  ) =>
+    placeOrder(cookie, {
+      items: [{ productId, quantity }],
+      addressId,
+      paymentMethod: "cod",
+    });
+
+  test("a customer can have 3 open orders", async () => {
+    const customer = await readyToCheckOut({ stock: 50 });
+    const { cake, cookie } = customer;
+
+    // All at once, so the count can't be beaten by sending them together
+    const placed = await Promise.all(
+      Array.from({ length: 5 }, () => order(customer, cake.id)),
+    );
+    assert.deepEqual(
+      placed.map(({ status }) => status).toSorted(),
+      [201, 201, 201, 409, 409],
+    );
+    assert.equal((await findProduct(cake.id))?.stock, 47);
+    assert.match(
+      placed.find(({ status }) => status === 409)!.body.message,
+      /3 open cash on delivery orders/,
+    );
+    // Not how many pieces are left, because even a small order is refused
+    assert.match(
+      (await order(customer, cake.id, 18)).body.message,
+      /3 open cash on delivery orders/,
+    );
+
+    // Another customer isn't affected
+    const other = await signIn("Someone Else");
+    assert.equal(
+      (
+        await order(
+          { cookie: other, addressId: await addAddress(other) },
+          cake.id,
+        )
+      ).status,
+      201,
+    );
+
+    // A cancelled or delivered order makes room for another
+    const { body: mine } = await request("/orders/mine", { cookie });
+    await request(`/orders/${mine[0].id}/cancel`, { method: "POST", cookie });
+    assert.equal((await order(customer, cake.id)).status, 201);
+    await db.orm.public.CustomerOrder.where({ id: mine[1].id }).update({
+      status: "Done",
+    });
+    assert.equal((await order(customer, cake.id)).status, 201);
+    assert.equal((await order(customer, cake.id)).status, 409);
+  });
+
+  test("a customer can hold 20 pieces in total", async () => {
+    const customer = await readyToCheckOut({ stock: 100 });
+    const { cake, cookie, addressId } = customer;
+    const tart = await addProduct({ name: "Egg Tart", price: "40.00", stock: 100 });
+    const both = (cakes: number, tarts: number) =>
+      placeOrder(cookie, {
+        items: [
+          { productId: cake.id, quantity: cakes },
+          { productId: tart.id, quantity: tarts },
+        ],
+        addressId,
+        paymentMethod: "cod",
+      });
+    const cancelNewest = async () => {
+      const { body: mine } = await request("/orders/mine", { cookie });
+      await request(`/orders/${mine[0].id}/cancel`, { method: "POST", cookie });
+    };
+
+    const tooMany = await both(10, 11);
+    assert.equal(tooMany.status, 409);
+    assert.equal(
+      tooMany.body.message,
+      "Cash on delivery is for up to 20 pieces in total. For a bigger order, please contact us.",
+    );
+    assert.equal((await both(10, 10)).status, 201);
+    await cancelNewest();
+
+    // Counted across their open orders
+    assert.equal((await order(customer, cake.id, 15)).status, 201);
+    const sixMore = await order(customer, tart.id, 6);
+    assert.equal(sixMore.status, 409);
+    assert.equal(
+      sixMore.body.message,
+      "You have 15 pieces in open cash on delivery orders, so you can order up to 5 more. For a bigger order, please contact us.",
+    );
+    await cancelNewest();
+    assert.equal((await order(customer, tart.id, 20)).status, 201);
+    const noneLeft = await order(customer, cake.id);
+    assert.equal(noneLeft.status, 409);
+    assert.equal(
+      noneLeft.body.message,
+      "You have 20 pieces in open cash on delivery orders. You can order again once an order is delivered or cancelled.",
+    );
+    assert.equal((await findProduct(cake.id))?.stock, 100);
+    assert.equal((await findProduct(tart.id))?.stock, 80);
+  });
+});

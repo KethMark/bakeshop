@@ -419,3 +419,88 @@ describe("Sugar: custom cakes", () => {
     assert.deepEqual(result, { signedIn: false });
   });
 });
+
+describe("POST /custom-cakes/photo", () => {
+  const sendPhoto = (cookie: string) => {
+    const form = new FormData();
+    // Not a real photo, so it's turned down before storage or Claude is used
+    form.append("image", new Blob(["not a photo"], { type: "image/png" }), "cake.png");
+    return request("/custom-cakes/photo", { method: "POST", cookie, body: form });
+  };
+
+  test("reads 10 photos per account a day", async () => {
+    const cookie = await signIn();
+    for (let sent = 1; sent <= 10; sent++) {
+      assert.equal((await sendPhoto(cookie)).status, 422);
+    }
+
+    const blocked = await sendPhoto(cookie);
+    assert.equal(blocked.status, 429);
+    assert.match(blocked.body.message, /enough photos for today/);
+
+    assert.equal((await sendPhoto(await signIn("Someone Else"))).status, 422);
+  });
+});
+
+describe("sending requests", () => {
+  test("an account can send 5 a day, from the page and Sugar together", async () => {
+    const cookie = await signIn();
+    const sugar = customerTools(await userIdOf(cookie));
+    for (let n = 1; n <= 4; n++) {
+      assert.equal((await sendRequest(cookie, cake)).status, 201);
+    }
+    // One that can't be sent isn't counted
+    assert.equal((await sendRequest(cookie, { ...cake, flavor: null })).status, 422);
+    const fifth = await run(sugar, "sendCustomCakeRequest", {
+      code: null,
+      details: cake,
+    });
+    assert.ok(fifth.code);
+
+    const message =
+      "You've sent a lot of cake requests today. Please try again tomorrow, or email us.";
+    const sixth = await sendRequest(cookie, cake);
+    assert.equal(sixth.status, 429);
+    assert.equal(sixth.body.message, message);
+    assert.deepEqual(
+      await run(sugar, "sendCustomCakeRequest", { code: null, details: cake }),
+      { signedIn: true, error: message },
+    );
+
+    assert.equal(
+      (await sendRequest(await signIn("Someone Else"), cake)).status,
+      201,
+    );
+  });
+});
+
+describe("cash on delivery limits", () => {
+  test("don't count custom cakes the shop agreed to", async () => {
+    const { cookie, addressId, code } = await pricedRequest();
+    const accepted = await request(`/custom-cakes/${code}/accept`, {
+      method: "POST",
+      cookie,
+      body: { addressId },
+    });
+    assert.equal(accepted.status, 201);
+
+    const tart = await addProduct({ name: "Egg Tart", price: "40.00", stock: 50 });
+    const order = async (quantity: number) => {
+      const { status } = await request("/orders", {
+        method: "POST",
+        cookie,
+        body: {
+          items: [{ productId: tart.id, quantity }],
+          addressId,
+          paymentMethod: "cod",
+        },
+      });
+      return status;
+    };
+    // 3 orders and 20 pieces, besides the cake
+    for (const quantity of [1, 1, 18]) {
+      assert.equal(await order(quantity), 201);
+    }
+    assert.equal(await order(1), 409);
+  });
+});

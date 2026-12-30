@@ -313,6 +313,11 @@ async function priceCheckout(
     return { error: "List each product once." };
   }
 
+  const customer = await cartService.findCustomer(userId);
+  const problem =
+    customer && (await orderService.codProblem(db, customer.id, wanted));
+  if (problem) return { error: problem };
+
   const address = addressId
     ? addresses.find((saved) => saved.id === addressId)
     : addresses[0];

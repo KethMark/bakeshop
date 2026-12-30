@@ -5,6 +5,8 @@ type CheckoutOrderSummaryProps = {
   subtotal: number;
   shippingFee: number;
   isPlacing: boolean;
+  // Over an order limit, which is explained above the total
+  blocked: boolean;
   payOnline: boolean;
 };
 
@@ -12,6 +14,7 @@ export function CheckoutOrderSummary({
   subtotal,
   shippingFee,
   isPlacing,
+  blocked,
   payOnline,
 }: CheckoutOrderSummaryProps) {
   return (
@@ -35,7 +38,7 @@ export function CheckoutOrderSummary({
       <Button
         type="submit"
         className="h-11 w-full rounded-full text-base"
-        disabled={isPlacing}
+        disabled={isPlacing || blocked}
       >
         {isPlacing
           ? "Placing order…"

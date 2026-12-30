@@ -191,11 +191,13 @@ describe("GET /admin/orders", () => {
   test("lists open orders and orders from the last 90 days, not older finished ones", async () => {
     const cake = await addProduct({ name: "Ube Cake", price: "450.00", stock: 10 });
     const customer = await signIn();
+    // One customer can only have 3 open orders
+    const other = await signIn("Someone Else");
     const [recent, oldOpen, oldDone, oldCancelled] = [
       await placeOrder(customer, [{ productId: cake.id, quantity: 1 }]),
       await placeOrder(customer, [{ productId: cake.id, quantity: 1 }]),
-      await placeOrder(customer, [{ productId: cake.id, quantity: 1 }]),
-      await placeOrder(customer, [{ productId: cake.id, quantity: 1 }]),
+      await placeOrder(other, [{ productId: cake.id, quantity: 1 }]),
+      await placeOrder(other, [{ productId: cake.id, quantity: 1 }]),
     ];
     const longAgo = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000);
     await db.orm.public.CustomerOrder.where({ id: oldOpen }).update({ createdAt: longAgo, status: "Baking" });

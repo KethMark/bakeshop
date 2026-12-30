@@ -35,6 +35,15 @@ describe("GET /post-login", () => {
     for (const next of ["https://evil.example/", "//evil.example/", "http://"]) {
       assert.equal(await redirectFor(next, cookie), `${frontend}/`);
     }
+    // Paths on the shop's own site that look like another site's address
+    for (const next of [
+      "/.//evil.example/",
+      "/x/..//evil.example/",
+      "/.\\\\evil.example/",
+    ]) {
+      const location = await redirectFor(next, cookie);
+      assert.equal(new URL(location!, frontend).origin, frontend, next);
+    }
   });
 
   test("sends staff to their own pages whatever the next page", async () => {

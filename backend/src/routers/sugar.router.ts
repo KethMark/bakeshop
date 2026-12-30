@@ -2,6 +2,7 @@ import { Router, type ErrorRequestHandler } from "express";
 
 import {
   chatWithSugar,
+  getPhotosLeft,
   resumeReply,
   stopSugarReply,
 } from "../controllers/sugar.controller.js";
@@ -9,6 +10,7 @@ import {
 export const sugarRouter: Router = Router();
 
 sugarRouter.post("/", chatWithSugar);
+sugarRouter.get("/photos", getPhotosLeft);
 sugarRouter.get("/replies/:replyId", resumeReply);
 sugarRouter.delete("/replies/:replyId", stopSugarReply);
 

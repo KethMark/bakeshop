@@ -29,7 +29,9 @@ export async function postLogin(
         : session.user.role === "RIDER"
           ? "/rider"
           : next?.origin === new URL(frontendOrigin).origin
-            ? next.pathname + next.search
+            ? // The whole checked address: a path like "//evil.example" on its
+              // own would be read as another site
+              next.href
             : "/";
 
     res.redirect(new URL(path, frontendOrigin).toString());
